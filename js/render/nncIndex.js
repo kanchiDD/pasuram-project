@@ -1,10 +1,9 @@
 // nncIndex.js — index builder with expand/collapse
-import { getKoilThirumozhi, getKoilThiruvaimozhi, getVazhiChildren } from "../utils/sectUtils.js";
+import { getKoilThirumozhi, getKoilThiruvaimozhi } from "../utils/sectUtils.js";
 import { t as uiText } from "../utils/uiStrings.js";
 
 
 
-// All 34 vazhi thirunamam entries with their vazhi_id
 
 // ── Register handlers ─────────────────────────────────────────────────────────
 export function registerIndexHandlers() {
@@ -112,24 +111,9 @@ export function buildIndex(items) {
     ) {
       continue;
 
-    // ── Vazhi — render as expandable dropdown with all 34 entries ────────────
-    } else if (item.item_type === "vazhi") {
-      const childHtml = getVazhiChildren().map(v =>
-        `<div class="nnc-idx-item child"
-          onclick="window._nncGoVazhi(${v.vazhi_id})">${v.name}</div>`
-      ).join("");
-
-      html += `
-        <div class="nnc-idx-item group" data-gkey="vazhi"
-          onclick="window._nncGroup('vazhi')">
-          ${item.display_label}
-          <span class="nnc-idx-arrow" id="nnc-arr-vazhi">▶</span>
-        </div>
-        <div class="nnc-idx-children" id="nnc-ch-vazhi">
-          ${childHtml}
-        </div>`;
-
     // ── Everything else → standalone ──────────────────────────────────────────
+    // (Vazhi thirunamam included: the acharya is chosen inside its box, by tab
+    //  and dropdown, so the index just goes to the box.)────────────────────────────────────────
     } else {
       const isComing = item.item_type === "coming_soon" && !item.is_active;
       html += `

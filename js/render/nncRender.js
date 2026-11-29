@@ -552,31 +552,136 @@ export async function renderFixed(refValue, label, anchor) {
 }
 
 // ── Render vazhi thirunamam ───────────────────────────────────────────────────
+// Tabs and a dropdown, as on the Thaniyan & Vazhi page: the reader picks one
+// acharya and reads his thaniyan and vazhi thirunamam (and any naal pattu that is
+// recited on its own — the Upadesa Rathinamalai verses and thongal are left out
+// by recital=1). Tabs per reader:
+//   Thenkalai        ஆசார்ய பரம்பரை · முதலியாண்டான் திருமாளிகை · வானமாமலை மடம்
+//   Vadakalai        ஆசார்ய பரம்பரை · ஆண்டவன் ஆஶ்ரமம் · பரகால மடம்
+//   Vadakalai Madam  ஆசார்ய பரம்பரை · அஹோபில மடம்
+// Labels in every script — the same set the Vazhi page uses (transliterate_db.py).
+const VZ_LABELS = {
+  ta: {"th": "தனியன்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "main": "ஆசார்ய பரம்பரை", "VMM": "வானமாமலை மடம்", "pattam": "பட்டம்", "MT": "முதலியாண்டான் திருமாளிகை", "AA": "ஆண்டவன் ஆஶ்ரமம்", "PM": "பரகால மடம்", "AM": "அஹோபில மடம்"},
+  te: {"th": "తనియన్", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "main": "ఆచార్య పరంబరై", "VMM": "వానమామలై మడం", "pattam": "పట్టం", "MT": "ముదలియాండాన్ తిరుమాళిగై", "AA": "ఆండవన్ ఆశ్రమం", "PM": "పరకాల మడం", "AM": "అహోబిల మడం"},
+  kn: {"th": "ತನಿಯನ್", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "pattam": "ಪಟ್ಟಂ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "PM": "ಪರಕಾಲ ಮಡಂ", "AM": "ಅಹೋಬಿಲ ಮಡಂ"},
+  ml: {"th": "തനിയൻ", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "main": "ആചാര്യ പരംബരൈ", "VMM": "വാനമാമലൈ മഡം", "pattam": "പട്ടം", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "AA": "ആണ്ഡവൻ ആശ്രമം", "PM": "പരകാല മഡം", "AM": "അഹോബില മഡം"},
+  deva: {"th": "तनियन्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "main": "आचार्य परम्बरै", "VMM": "वानमामलै मडम्", "pattam": "पट्टम्", "MT": "मुदलियाण्डान् तिरुमाळिगै", "AA": "आण्डवन् आश्रमम्", "PM": "परकाल मडम्", "AM": "अहोबिल मडम्"},
+  iast: {"th": "taniyan", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "main": "ācārya parambarai", "VMM": "vānamāmalai maḍam", "pattam": "paṭṭam", "MT": "mudaliyāṇḍān tirumāl̤igai", "AA": "āṇḍavan āśramam", "PM": "parakāla maḍam", "AM": "ahobila maḍam"},
+  gu: {"th": "તનિયન્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "main": "આચાર્ય પરમ્બરૈ", "VMM": "વાનમામલૈ મડમ્", "pattam": "પટ્ટમ્", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "AA": "આણ્ડવન્ આશ્રમમ્", "PM": "પરકાલ મડમ્", "AM": "અહોબિલ મડમ્"},
+  bn: {"th": "তনিয়ন্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "main": "আচার্য পরম্বরৈ", "VMM": "বানমামলৈ মডম্", "pattam": "পট্টম্", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "AA": "আণ্ডবন্ আশ্রমম্", "PM": "পরকাল মডম্", "AM": "অহোবিল মডম্"}
+};
+function vzL(key) {
+  let sc = "ta";
+  try { sc = (localStorage.getItem("script") || "ta").toLowerCase(); } catch (e) {}
+  if (sc === "hi") sc = "deva";
+  return (VZ_LABELS[sc] || VZ_LABELS.ta)[key] || VZ_LABELS.ta[key];
+}
+function vzSect()  { try { return localStorage.getItem("sect") === "V" ? "V" : "T"; } catch (e) { return "T"; } }
+function vzMadam() { try { return (localStorage.getItem("subsect") || "") === "madam"; } catch (e) { return false; } }
+function vzTabs() {
+  if (vzSect() === "T") return ["", "MT", "VMM"];
+  return vzMadam() ? ["", "AM"] : ["", "AA", "PM"];
+}
+const VZ_PATTAM_TABS = ["VMM", "AM", "PM"];   // these lists show "Nம் பட்டம்"
+const _vz = { tab: null, idx: 0, data: {} };  // data: tab → acharyas
+
+function vzGetTab() {
+  let t = "";
+  try { t = localStorage.getItem("nnc_vazhi_tab") || ""; } catch (e) {}
+  return vzTabs().includes(t) ? t : "";
+}
+async function vzLoad(tab) {
+  if (_vz.data[tab]) return _vz.data[tab];
+  const sub = vzMadam() ? "&subsect=madam" : "";
+  const url = `${API}/vazhi-thaniyan?sect=${vzSect()}${sub}&recital=1${tab ? "&lineage=" + tab : ""}`;
+  const data = await fetch(url).then(r => r.json());
+  _vz.data[tab] = (Array.isArray(data) ? data : []).filter(a => (a.thaniyans || []).length || (a.vazhis || []).length || (a.naalpattu || []).length);
+  return _vz.data[tab];
+}
+function vzOptionLabel(a, i, tab) {
+  if (VZ_PATTAM_TABS.includes(tab) && a.pattam_no > 0) return `${a.pattam_no}. ${a.canonical_name}`;
+  if (tab) return a.canonical_name;
+  return `${i + 1}. ${a.canonical_name}`;
+}
+function vzTitle(a, tab) {
+  if (VZ_PATTAM_TABS.includes(tab) && a.pattam_no > 0) {
+    const ta = (vzL("pattam") === VZ_LABELS.ta.pattam);
+    return (ta ? `${a.pattam_no}ம் ${vzL("pattam")}` : `${vzL("pattam")} ${a.pattam_no}`) + " · " + a.canonical_name;
+  }
+  return a.canonical_name;
+}
+// Thaniyan: one card per śloka (a line ending || / ॥ closes it)
+function vzThaniyanHTML(lines) {
+  let out = "", buf = [];
+  const flush = () => {
+    if (!buf.length) return;
+    out += `<div class="nnc-sloka-card">${buf.map(t => `<div class="nnc-fixed-line">${t}</div>`).join("")}</div>`;
+    buf = [];
+  };
+  for (const l of lines || []) {
+    const t = String(l || "").trim();
+    if (!t) continue;
+    buf.push(t);
+    if (/(\|\||॥)$/.test(t)) flush();
+  }
+  flush();
+  return out;
+}
+function vzVerseHTML(lines) {
+  return `<div class="nnc-vazhi-group-card">${(lines || []).map(t => `<div class="nnc-vazhi-line">${t}</div>`).join("")}</div>`;
+}
+function vzCardHTML(a, tab) {
+  if (!a) return "";
+  const sec = (label, body) => body ? `<div class="nnc-vz-sec"><div class="nnc-vz-sec-title">${label}</div>${body}</div>` : "";
+  const th = (a.thaniyans || []).map(t => vzThaniyanHTML(t.lines)).join("");
+  const vz = (a.vazhis    || []).map(v => vzVerseHTML(v.lines)).join("");
+  const np = (a.naalpattu || []).map(v => vzVerseHTML(v.lines)).join("");
+  return `
+    <div class="nnc-vazhi-name">${vzTitle(a, tab)}</div>
+    ${a.alias_name ? `<div class="nnc-vz-alias">${a.alias_name}</div>` : ""}
+    ${sec(vzL("th"), th)}${sec(vzL("vz"), vz)}${sec(vzL("np"), np)}`;
+}
+function vzBodyHTML() {
+  const tab  = _vz.tab;
+  const list = _vz.data[tab] || [];
+  const idx  = Math.min(Math.max(_vz.idx, 0), Math.max(list.length - 1, 0));
+  _vz.idx = idx;
+  const tabs = vzTabs().map(t =>
+    `<button type="button" class="nnc-vz-tab${t === tab ? " on" : ""}" onclick="window._nncVzTab('${t}')">${t ? vzL(t) : vzL("main")}</button>`
+  ).join("");
+  const opts = list.map((a, i) =>
+    `<option value="${i}"${i === idx ? " selected" : ""}>${vzOptionLabel(a, i, tab)}</option>`).join("");
+  return `
+    <div class="nnc-vz-tabs">${tabs}</div>
+    <div class="nnc-vz-pick">
+      <button type="button" class="nnc-vz-step" onclick="window._nncVzStep(-1)" ${idx <= 0 ? "disabled" : ""}>◀</button>
+      <select class="nnc-vz-select" onchange="window._nncVzPick(this.value)">${opts}</select>
+      <button type="button" class="nnc-vz-step" onclick="window._nncVzStep(1)" ${idx >= list.length - 1 ? "disabled" : ""}>▶</button>
+    </div>
+    <div class="nnc-vz-card">${vzCardHTML(list[idx], tab)}</div>`;
+}
+function vzRedraw() {
+  const el = document.getElementById("nnc-vz-body");
+  if (el) el.innerHTML = vzBodyHTML();
+}
+window._nncVzTab = async (t) => {
+  if (!vzTabs().includes(t)) t = "";
+  _vz.tab = t; _vz.idx = 0;
+  try { localStorage.setItem("nnc_vazhi_tab", t); } catch (e) {}
+  try { await vzLoad(t); } catch (e) { _vz.data[t] = []; }
+  vzRedraw();
+};
+window._nncVzPick = (i) => { _vz.idx = Number(i) || 0; vzRedraw(); };
+window._nncVzStep = (d) => { _vz.idx += d; vzRedraw(); };
+
 export async function renderVazhi(label, anchor) {
   try {
-    const entries = await fetch(`${API}/nithyanusandhanam?sub=vazhi`).then(r=>r.json());
-    const html = entries.map(e => {
-      // Group lines by vazhi_group; each group sits in its own bordered card
-      const groups = {};
-      for (const l of (e.lines || [])) {
-        const g = l.vazhi_group || 1;
-        if (!groups[g]) groups[g] = [];
-        groups[g].push(l);
-      }
-      const lHtml = Object.keys(groups).sort((a, b) => Number(a) - Number(b)).map(g =>
-        `<div class="nnc-vazhi-group-card">` +
-          groups[g].map(l => `<div class="nnc-vazhi-line">${l.line_text || ""}</div>`).join("") +
-        `</div>`
-      ).join("");
-      return `<div class="nnc-vazhi-entry" id="vazhi-item-${e.vazhi_id}">
-        <div class="nnc-vazhi-name">${e.name||""}</div>
-        <div class="nnc-vazhi-lines">${lHtml}</div>
-      </div>`;
-    }).join("");
+    _vz.tab = vzGetTab(); _vz.idx = 0; _vz.data = {};
+    await vzLoad(_vz.tab);
     return `
       <div class="nnc-section-box" ${anchor}>
         <div class="nnc-section-heading">${label}</div>
-        <div class="nnc-section-inner">${html}</div>
+        <div class="nnc-section-inner" id="nnc-vz-body">${vzBodyHTML()}</div>
       </div>`;
   } catch { return comingSoonBox(label, anchor); }
 }

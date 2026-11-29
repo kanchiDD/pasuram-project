@@ -79,6 +79,18 @@ export function injectNNCCSS() {
     .nnc-vazhi-group-card { background:#fffdf6; border:1px solid #e0c98a; border-radius:8px; padding:10px 14px; margin-bottom:6px; }
     .nnc-vazhi-lines { font-size:var(--nf,15px) !important; line-height:1.8; text-align:left; }
     .nnc-vazhi-line { display:block; font-size:var(--nf,15px) !important; text-align:left; line-height:1.8; }
+    /* Vazhi thirunamam — tabs + dropdown, one acharya at a time */
+    .nnc-vz-tabs { display:flex; border:1.5px solid #b38b2e; border-radius:10px; overflow:hidden; margin:4px 0 10px; }
+    .nnc-vz-tab { flex:1; padding:9px 6px; border:0; background:#fffdf5; color:#7a4d00; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit; line-height:1.3; }
+    .nnc-vz-tab + .nnc-vz-tab { border-left:1.5px solid #b38b2e; }
+    .nnc-vz-tab.on { background:#7a4d00; color:#fff; }
+    .nnc-vz-pick { display:flex; gap:6px; align-items:center; margin-bottom:12px; }
+    .nnc-vz-select { flex:1; min-width:0; padding:9px 10px; border:1.5px solid #e8c060; border-radius:8px; background:#fff; color:#3a2000; font-size:14px; font-family:inherit; }
+    .nnc-vz-step { width:38px; height:38px; flex-shrink:0; border:1.5px solid #b38b2e; border-radius:8px; background:#fff8e8; color:#7a4d00; font-size:14px; cursor:pointer; }
+    .nnc-vz-step:disabled { opacity:0.35; cursor:default; }
+    .nnc-vz-alias { font-size:13px; color:#8a6a3a; margin:-2px 0 8px; }
+    .nnc-vz-sec { margin-top:10px; }
+    .nnc-vz-sec-title { font-size:12px; font-weight:700; color:#b38b2e; text-align:center; letter-spacing:0.05em; padding-bottom:4px; margin-bottom:8px; border-bottom:1px solid #e8d090; }
     /* ── Madal ── */
     /* Madal body wrapper — same flex+gap pattern as recital.html's .r-madal-body */
     .nnc-madal-body { display:flex; flex-direction:column; gap:6px; }
