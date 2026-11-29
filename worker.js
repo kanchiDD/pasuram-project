@@ -4343,8 +4343,10 @@ async function handleVazhiThaniyan(request, env) {
     const url  = new URL(request.url);
     const sect = url.searchParams.get("sect") === "V" ? "V" : "T";
 
-    // Lineage tab: no param = main guru parampara; lineage=VMM = Vanamamalai mutt (in pattam order)
-    const lineage = url.searchParams.get("lineage") === "VMM" ? "VMM" : "";
+    // Lineage tab: no param = main guru parampara; lineage=VMM = Vanamamalai mutt,
+    // lineage=MT = Mudaliyandan Thirumaligai (both in pattam_no order)
+    const lp = url.searchParams.get("lineage");
+    const lineage = (lp === "VMM" || lp === "MT") ? lp : "";
 
     // Vadakalai sub-groups shown after the common list (main list only, never on the VMM tab):
     //   plain Vadakalai -> AA = Andavan Ashramam;  Vadakalai + subsect=madam -> AM = Ahobila Madam
@@ -4369,7 +4371,8 @@ async function handleVazhiThaniyan(request, env) {
       return rows.map(r => ({ ...r, line_text: map[r[idKey] + "|" + r.line_no] ?? r.line_text }));
     }
 
-    // Tenkalai: acharya_id order.  Vadakalai: sort_v order (prapatti), rows without sort_v after them.
+    // Tenkalai: acharya_id order, or sort_t where set (to slot a later row in, e.g. 2.1 = after id 2).
+    // Vadakalai: sort_v order (prapatti), rows without sort_v after them.
     const acharyas = await env.db.prepare(`
       SELECT
         acharya_id,
@@ -4390,7 +4393,7 @@ async function handleVazhiThaniyan(request, env) {
         CASE WHEN COALESCE(lineage, '') <> ?2 THEN COALESCE(pattam_no, 0)
              WHEN ?2 <> '' THEN COALESCE(pattam_no, 0)
              WHEN ?1 = 'V' THEN COALESCE(sort_v, 1000000 + acharya_id)
-             ELSE acharya_id END
+             ELSE COALESCE(sort_t, acharya_id) END
     `).bind(sect, lineage, extra).all();
 
     const thaniyan = await env.db.prepare(`
@@ -4539,6 +4542,7 @@ async function handleVazhiThaniyan(request, env) {
 
   }
 }
+
 
 // ── /voice/entity-tags — NEW ADDITION ──────────────────
 // Called by voiceSearch.js to fetch all searchable entity tags

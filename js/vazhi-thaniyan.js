@@ -24,17 +24,18 @@ const VT_SCRIPTS = [
 const VT_VALID = ["te", "ml", "kn", "deva", "iast", "gu", "bn"];
 // Section headings: தனியன், வாழித்திருநாமம், நாள்பாட்டு, தொங்கல், திருநக்ஷத்திரம்;
 // then the two tabs (ஆசார்ய பரம்பரை, வானமாமலை மடம்) and பட்டம்;
-// then the two Vadakalai sub-headings (ஆண்டவன் ஆஶ்ரமம் / அஹோபில மடம் வாழித் திருநாமங்கள்)
+// then the two Vadakalai sub-headings (ஆண்டவன் ஆஶ்ரமம் / அஹோபில மடம் வாழித் திருநாமங்கள்);
+// then the Mudaliyandan Thirumaligai tab name and its heading
 // (made with transliterate_db.py, same sound rules as the text)
 const VT_LABELS = {
-  ta:   ["தனியன்", "வாழித்திருநாமம்", "நாள்பாட்டு", "தொங்கல்", "திருநக்ஷத்திரம்", "ஆசார்ய பரம்பரை", "வானமாமலை மடம்", "பட்டம்", "ஆண்டவன் ஆஶ்ரமம் வாழித் திருநாமங்கள்", "அஹோபில மடம் வாழித் திருநாமங்கள்"],
-  te:   ["తనియన్", "వాఴిత్తిరునామం", "నాళ్బాట్టు", "తొంగల్", "తిరునక్షత్తిరం", "ఆచార్య పరంబరై", "వానమామలై మడం", "పట్టం", "ఆండవన్ ఆశ్రమం వాఴిత్ తిరునామంగళ్", "అహోబిల మడం వాఴిత్ తిరునామంగళ్"],
-  kn:   ["ತನಿಯನ್", "ವಾೞಿತ್ತಿರುನಾಮಂ", "ನಾಳ್ಬಾಟ್ಟು", "ತೊಂಗಲ್", "ತಿರುನಕ್ಷತ್ತಿರಂ", "ಆಚಾರ್ಯ ಪರಂಬರೈ", "ವಾನಮಾಮಲೈ ಮಡಂ", "ಪಟ್ಟಂ", "ಆಂಡವನ್ ಆಶ್ರಮಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಅಹೋಬಿಲ ಮಡಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್"],
-  ml:   ["തനിയൻ", "വാഴിത്തിരുനാമം", "നാൾബാട്ടു", "തൊംഗൽ", "തിരുനക്ഷത്തിരം", "ആചാര്യ പരംബരൈ", "വാനമാമലൈ മഡം", "പട്ടം", "ആണ്ഡവൻ ആശ്രമം വാഴിത് തിരുനാമംഗൾ", "അഹോബില മഡം വാഴിത് തിരുനാമംഗൾ"],
-  deva: ["तनियन्", "वाऴित्तिरुनामम्", "नाळ्बाट्टु", "तॊङ्गल्", "तिरुनक्षत्तिरम्", "आचार्य परम्बरै", "वानमामलै मडम्", "पट्टम्", "आण्डवन् आश्रमम् वाऴित् तिरुनामङ्गळ्", "अहोबिल मडम् वाऴित् तिरुनामङ्गळ्"],
-  iast: ["taniyan", "vāḻittirunāmam", "nāl̤bāṭṭu", "tŏṅgal", "tirunakṣattiram", "ācārya parambarai", "vānamāmalai maḍam", "paṭṭam", "āṇḍavan āśramam vāḻit tirunāmaṅgal̤", "ahobila maḍam vāḻit tirunāmaṅgal̤"],
-  gu:   ["તનિયન્", "વાળ઼િત્તિરુનામમ્", "નાળ્બાટ્ટુ", "તોઙ્ગલ્", "તિરુનક્ષત્તિરમ્", "આચાર્ય પરમ્બરૈ", "વાનમામલૈ મડમ્", "પટ્ટમ્", "આણ્ડવન્ આશ્રમમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "અહોબિલ મડમ્ વાળ઼િત્ તિરુનામઙ્ગળ્"],
-  bn:   ["তনিয়ন্", "বাষ়িত্তিরুনামম্", "নাল়্বাট্টু", "তোঙ্গল্", "তিরুনক্ষত্তিরম্", "আচার্য পরম্বরৈ", "বানমামলৈ মডম্", "পট্টম্", "আণ্ডবন্ আশ্রমম্ বাষ়িৎ তিরুনামঙ্গল়্", "অহোবিল মডম্ বাষ়িৎ তিরুনামঙ্গল়্"]
+  ta:   ["தனியன்", "வாழித்திருநாமம்", "நாள்பாட்டு", "தொங்கல்", "திருநக்ஷத்திரம்", "ஆசார்ய பரம்பரை", "வானமாமலை மடம்", "பட்டம்", "ஆண்டவன் ஆஶ்ரமம் வாழித் திருநாமங்கள்", "அஹோபில மடம் வாழித் திருநாமங்கள்", "முதலியாண்டான் திருமாளிகை", "முதலியாண்டான் திருமாளிகை வாழித் திருநாமங்கள்"],
+  te:   ["తనియన్", "వాఴిత్తిరునామం", "నాళ్బాట్టు", "తొంగల్", "తిరునక్షత్తిరం", "ఆచార్య పరంబరై", "వానమామలై మడం", "పట్టం", "ఆండవన్ ఆశ్రమం వాఴిత్ తిరునామంగళ్", "అహోబిల మడం వాఴిత్ తిరునామంగళ్", "ముదలియాండాన్ తిరుమాళిగై", "ముదలియాండాన్ తిరుమాళిగై వాఴిత్ తిరునామంగళ్"],
+  kn:   ["ತನಿಯನ್", "ವಾೞಿತ್ತಿರುನಾಮಂ", "ನಾಳ್ಬಾಟ್ಟು", "ತೊಂಗಲ್", "ತಿರುನಕ್ಷತ್ತಿರಂ", "ಆಚಾರ್ಯ ಪರಂಬರೈ", "ವಾನಮಾಮಲೈ ಮಡಂ", "ಪಟ್ಟಂ", "ಆಂಡವನ್ ಆಶ್ರಮಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಅಹೋಬಿಲ ಮಡಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್"],
+  ml:   ["തനിയൻ", "വാഴിത്തിരുനാമം", "നാൾബാട്ടു", "തൊംഗൽ", "തിരുനക്ഷത്തിരം", "ആചാര്യ പരംബരൈ", "വാനമാമലൈ മഡം", "പട്ടം", "ആണ്ഡവൻ ആശ്രമം വാഴിത് തിരുനാമംഗൾ", "അഹോബില മഡം വാഴിത് തിരുനാമംഗൾ", "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ വാഴിത് തിരുനാമംഗൾ"],
+  deva: ["तनियन्", "वाऴित्तिरुनामम्", "नाळ्बाट्टु", "तॊङ्गल्", "तिरुनक्षत्तिरम्", "आचार्य परम्बरै", "वानमामलै मडम्", "पट्टम्", "आण्डवन् आश्रमम् वाऴित् तिरुनामङ्गळ्", "अहोबिल मडम् वाऴित् तिरुनामङ्गळ्", "मुदलियाण्डान् तिरुमाळिगै", "मुदलियाण्डान् तिरुमाळिगै वाऴित् तिरुनामङ्गळ्"],
+  iast: ["taniyan", "vāḻittirunāmam", "nāl̤bāṭṭu", "tŏṅgal", "tirunakṣattiram", "ācārya parambarai", "vānamāmalai maḍam", "paṭṭam", "āṇḍavan āśramam vāḻit tirunāmaṅgal̤", "ahobila maḍam vāḻit tirunāmaṅgal̤", "mudaliyāṇḍān tirumāl̤igai", "mudaliyāṇḍān tirumāl̤igai vāḻit tirunāmaṅgal̤"],
+  gu:   ["તનિયન્", "વાળ઼િત્તિરુનામમ્", "નાળ્બાટ્ટુ", "તોઙ્ગલ્", "તિરુનક્ષત્તિરમ્", "આચાર્ય પરમ્બરૈ", "વાનમામલૈ મડમ્", "પટ્ટમ્", "આણ્ડવન્ આશ્રમમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "અહોબિલ મડમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "મુદલિયાણ્ડાન્ તિરુમાળિગૈ વાળ઼િત્ તિરુનામઙ્ગળ્"],
+  bn:   ["তনিয়ন্", "বাষ়িত্তিরুনামম্", "নাল়্বাট্টু", "তোঙ্গল্", "তিরুনক্ষত্তিরম্", "আচার্য পরম্বরৈ", "বানমামলৈ মডম্", "পট্টম্", "আণ্ডবন্ আশ্রমম্ বাষ়িৎ তিরুনামঙ্গল়্", "অহোবিল মডম্ বাষ়িৎ তিরুনামঙ্গল়্", "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ বাষ়িৎ তিরুনামঙ্গল়্"]
 };
 // "Noto Sans" after each script font so the Tamil subscript digits always render.
 const VT_FONT = {
@@ -94,16 +95,18 @@ function vtDrawScripts() {
 }
 function vtL(i) { return (VT_LABELS[vtGetScript()] || VT_LABELS.ta)[i]; }
 
-// ── LINEAGE TABS: main guru parampara | Vanamamalai mutt (Tenkalai only) ──
+// ── LINEAGE TABS: main guru parampara | Vanamamalai mutt | Mudaliyandan Thirumaligai (Tenkalai only) ──
+const VT_LINEAGES = ["VMM", "MT"];
+const VT_TAB_LABEL = { VMM: 6, MT: 10 };
 function vtSect() {
   try { return localStorage.getItem("sect") === "V" ? "V" : "T"; } catch (e) { return "T"; }
 }
 function vtGetLineage() {
   if (vtSect() !== "T") return "";
-  try { return localStorage.getItem("vt_lineage") === "VMM" ? "VMM" : ""; } catch (e) { return ""; }
+  try { const l = localStorage.getItem("vt_lineage"); return VT_LINEAGES.includes(l) ? l : ""; } catch (e) { return ""; }
 }
 function vtSetLineage(l) {
-  try { if (l === "VMM") localStorage.setItem("vt_lineage", "VMM"); else localStorage.removeItem("vt_lineage"); } catch (e) {}
+  try { if (VT_LINEAGES.includes(l)) localStorage.setItem("vt_lineage", l); else localStorage.removeItem("vt_lineage"); } catch (e) {}
 }
 function vtDrawTabs() {
   const box = document.getElementById("vtTabs");
@@ -113,7 +116,8 @@ function vtDrawTabs() {
   const cur = vtGetLineage();
   box.innerHTML =
     `<button type="button" class="vt-tab${cur === "" ? " on" : ""}" data-l="">${vtL(5)}</button>` +
-    `<button type="button" class="vt-tab${cur === "VMM" ? " on" : ""}" data-l="VMM">${vtL(6)}</button>`;
+    `<button type="button" class="vt-tab${cur === "VMM" ? " on" : ""}" data-l="VMM">${vtL(6)}</button>` +
+    `<button type="button" class="vt-tab${cur === "MT" ? " on" : ""}" data-l="MT">${vtL(10)}</button>`;
   box.querySelectorAll(".vt-tab").forEach(b => b.onclick = () => vtSwitchLineage(b.dataset.l));
 }
 window.vtSwitchLineage = function (l) {
@@ -125,10 +129,11 @@ window.vtSwitchLineage = function (l) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   loadVazhiThaniyan();
 };
-// Card / dropdown title: "1. name" in the main list; "1ம் பட்டம் · name" in the mutt list.
+// Card / dropdown title: "1. name" in the main list; "1ம் பட்டம் · name" in the mutt list;
+// the Mudaliyandan list shows the name only (it carries the booklet's own generation number).
 // In the Vadakalai list the numbering starts again at 1 under each sub-heading (a._n, set in vtNumber).
 function vtTitle(a, i) {
-  if (vtGetLineage() && a.pattam_no) {
+  if (vtGetLineage() === "VMM" && a.pattam_no) {
     const p = vtGetScript() === "ta" ? `${a.pattam_no}ம் ${vtL(7)}` : `${vtL(7)} ${a.pattam_no}`;
     return `${p} · ${a.canonical_name}`;
   }
@@ -138,7 +143,7 @@ function vtTitle(a, i) {
 
 // ── VADAKALAI SUB-GROUPS: AA = Andavan Ashramam, AM = Ahobila Madam (the worker sends
 //    them after the common list, with a.lineage set). Heading text by group:
-const VT_GROUP_LABEL = { AA: 8, AM: 9 };
+const VT_GROUP_LABEL = { AA: 8, AM: 9, MT: 11 };
 function vtGroupHead(a, prev) {
   const g = a.lineage || "";
   if (!VT_GROUP_LABEL[g] || (prev && (prev.lineage || "") === g)) return "";
@@ -295,8 +300,8 @@ function renderCard(a, i) {
       ${a.alias_name ? `<div class="vt-alias${vtIsLatest(a) ? " now" : ""}">${esc(a.alias_name)}</div>` : ""}
       ${birth ? `<div class="vt-birth-info">${vtL(4)} &nbsp;|&nbsp; ${birth}</div>` : ""}
       ${sections}
-      ${a.see_lineage === "VMM" && vtSect() === "T"
-        ? `<button type="button" class="vt-see" onclick="vtSwitchLineage('VMM')">${vtL(6)} →</button>` : ""}
+      ${VT_TAB_LABEL[a.see_lineage] && vtSect() === "T"
+        ? `<button type="button" class="vt-see" onclick="vtSwitchLineage('${a.see_lineage}')">${vtL(VT_TAB_LABEL[a.see_lineage])} →</button>` : ""}
     </div>
   `;
 }
