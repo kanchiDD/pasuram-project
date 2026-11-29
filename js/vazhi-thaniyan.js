@@ -116,8 +116,8 @@ function vtDrawTabs() {
   const cur = vtGetLineage();
   box.innerHTML =
     `<button type="button" class="vt-tab${cur === "" ? " on" : ""}" data-l="">${vtL(5)}</button>` +
-    `<button type="button" class="vt-tab${cur === "VMM" ? " on" : ""}" data-l="VMM">${vtL(6)}</button>` +
-    `<button type="button" class="vt-tab${cur === "MT" ? " on" : ""}" data-l="MT">${vtL(10)}</button>`;
+    `<button type="button" class="vt-tab${cur === "MT" ? " on" : ""}" data-l="MT">${vtL(10)}</button>` +
+    `<button type="button" class="vt-tab${cur === "VMM" ? " on" : ""}" data-l="VMM">${vtL(6)}</button>`;
   box.querySelectorAll(".vt-tab").forEach(b => b.onclick = () => vtSwitchLineage(b.dataset.l));
 }
 window.vtSwitchLineage = function (l) {
