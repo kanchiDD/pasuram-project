@@ -5067,8 +5067,18 @@ async function handleVazhiThaniyan(request, env) {
     const url  = new URL(request.url);
     const sect = url.searchParams.get("sect") === "V" ? "V" : "T";
 
-    // Lineage tab: no param = main guru parampara; lineage=VMM = Vanamamalai mutt (in pattam order)
-    const lineage = url.searchParams.get("lineage") === "VMM" ? "VMM" : "";
+    // Lineage tab: no param = main guru parampara; otherwise one tab, in pattam_no order:
+    //   VMM = Vanamamalai mutt, MT = Mudaliyandan Thirumaligai (Tenkalai);
+    //   AA = Andavan Ashramam, PM = Parakala Madam (Vadakalai); AM = Ahobila Madam (Vadakalai Madam).
+    // The page decides which tabs a reader sees.
+    const lp = url.searchParams.get("lineage");
+    const lineage = ["VMM", "MT", "AA", "PM", "AM"].includes(lp) ? lp : "";
+    const extra   = "#none";   // no group appended after the main list any more: each lineage is its own tab
+
+    // recital=1 (Nithyanusandhanam): only what is recited on its own — no thongal, and no vazhi /
+    // naal pattu marked recital_skip (the Upadesa Rathinamalai verses, recited as part of that work).
+    const forRecital = url.searchParams.get("recital") === "1";
+    const skipSql    = forRecital ? "AND COALESCE(m.recital_skip, 0) = 0" : "";
 
     // Script (?script=te|kn|ml|deva|iast|gu|bn) — text from text_script, made offline by
     // transliterate_db.py. Lines are keyed "parent id|line_no", acharya_master by acharya_id.
@@ -5088,7 +5098,8 @@ async function handleVazhiThaniyan(request, env) {
       return rows.map(r => ({ ...r, line_text: map[r[idKey] + "|" + r.line_no] ?? r.line_text }));
     }
 
-    // Tenkalai: acharya_id order.  Vadakalai: sort_v order (prapatti), rows without sort_v after them.
+    // Tenkalai: acharya_id order, or sort_t where set (to slot a later row in, e.g. 2.1 = after id 2).
+    // Vadakalai: sort_v order (prapatti), rows without sort_v after them.
     const acharyas = await env.db.prepare(`
       SELECT
         acharya_id,
@@ -5100,14 +5111,17 @@ async function handleVazhiThaniyan(request, env) {
         sort_v,
         pattam_no,
         alias_name,
-        see_lineage
+        see_lineage,
+        COALESCE(lineage, '') AS lineage
       FROM acharya_master
-      WHERE COALESCE(lineage, '') = ?2
+      WHERE COALESCE(lineage, '') IN (?2, ?3)
       ORDER BY
-        CASE WHEN ?2 <> '' THEN COALESCE(pattam_no, 0)
+        CASE WHEN COALESCE(lineage, '') = ?2 THEN 0 ELSE 1 END,
+        CASE WHEN COALESCE(lineage, '') <> ?2 THEN COALESCE(pattam_no, 0)
+             WHEN ?2 <> '' THEN COALESCE(pattam_no, 0)
              WHEN ?1 = 'V' THEN COALESCE(sort_v, 1000000 + acharya_id)
-             ELSE acharya_id END
-    `).bind(sect, lineage).all();
+             ELSE COALESCE(sort_t, acharya_id) END
+    `).bind(sect, lineage, extra).all();
 
     const thaniyan = await env.db.prepare(`
       SELECT
@@ -5136,7 +5150,7 @@ async function handleVazhiThaniyan(request, env) {
       FROM acharya_vazhi_thirunamam_master m
       JOIN acharya_vazhi_thirunamam_line_master l
         ON m.vazhi_id = l.vazhi_id
-      WHERE m.sect IS NULL OR m.sect = ?1
+      WHERE (m.sect IS NULL OR m.sect = ?1) ${skipSql}
       ORDER BY
         m.acharya_id,
         m.vazhi_id,
@@ -5153,14 +5167,14 @@ async function handleVazhiThaniyan(request, env) {
       FROM acharya_naalpattu_master m
       JOIN acharya_naalpattu_line_master l
         ON m.naalpattu_id = l.naalpattu_id
-      WHERE m.sect IS NULL OR m.sect = ?1
+      WHERE (m.sect IS NULL OR m.sect = ?1) ${skipSql}
       ORDER BY
         m.acharya_id,
         m.naalpattu_id,
         l.line_no
     `).bind(sect).all();
 
-    const thongal = await env.db.prepare(`
+    const thongal = forRecital ? { results: [] } : await env.db.prepare(`
       SELECT
         m.acharya_id,
         m.thongal_id,
@@ -5177,13 +5191,13 @@ async function handleVazhiThaniyan(request, env) {
         l.line_no
     `).bind(sect).all();
 
-    // Group flat rows into nested { acharya_id: { id: { title, lines[] } } }
+    // Group flat rows into nested { acharya_id: { id: { id, title, lines[] } } }
     function groupById(rows, idKey) {
       const map = {};
       rows.forEach(r => {
         if (!map[r.acharya_id]) map[r.acharya_id] = {};
         if (!map[r.acharya_id][r[idKey]])
-          map[r.acharya_id][r[idKey]] = { title: r.title, lines: [] };
+          map[r.acharya_id][r[idKey]] = { id: r[idKey], title: r.title, lines: [] };
         map[r.acharya_id][r[idKey]].lines.push(r.line_text);
       });
       return map;
@@ -5216,6 +5230,7 @@ async function handleVazhiThaniyan(request, env) {
         pattam_no:      a.pattam_no,
         alias_name:     a.alias_name ? nm(a, "alias_name") : null,
         see_lineage:    a.see_lineage,
+        lineage:        a.lineage,
         thaniyans:      Object.values(thanMap[a.acharya_id]    || {}),
         vazhis:         Object.values(vazhiMap[a.acharya_id]   || {}),
         naalpattu:      Object.values(naalMap[a.acharya_id]    || {}),

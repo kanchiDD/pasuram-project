@@ -4351,6 +4351,11 @@ async function handleVazhiThaniyan(request, env) {
     const lineage = ["VMM", "MT", "AA", "PM", "AM"].includes(lp) ? lp : "";
     const extra   = "#none";   // no group appended after the main list any more: each lineage is its own tab
 
+    // recital=1 (Nithyanusandhanam): only what is recited on its own — no thongal, and no vazhi /
+    // naal pattu marked recital_skip (the Upadesa Rathinamalai verses, recited as part of that work).
+    const forRecital = url.searchParams.get("recital") === "1";
+    const skipSql    = forRecital ? "AND COALESCE(m.recital_skip, 0) = 0" : "";
+
     // Script (?script=te|kn|ml|deva|iast|gu|bn) — text from text_script, made offline by
     // transliterate_db.py. Lines are keyed "parent id|line_no", acharya_master by acharya_id.
     // Tamil (no param) reads nothing extra; a line with no conversion stays Tamil.
@@ -4421,7 +4426,7 @@ async function handleVazhiThaniyan(request, env) {
       FROM acharya_vazhi_thirunamam_master m
       JOIN acharya_vazhi_thirunamam_line_master l
         ON m.vazhi_id = l.vazhi_id
-      WHERE m.sect IS NULL OR m.sect = ?1
+      WHERE (m.sect IS NULL OR m.sect = ?1) ${skipSql}
       ORDER BY
         m.acharya_id,
         m.vazhi_id,
@@ -4438,14 +4443,14 @@ async function handleVazhiThaniyan(request, env) {
       FROM acharya_naalpattu_master m
       JOIN acharya_naalpattu_line_master l
         ON m.naalpattu_id = l.naalpattu_id
-      WHERE m.sect IS NULL OR m.sect = ?1
+      WHERE (m.sect IS NULL OR m.sect = ?1) ${skipSql}
       ORDER BY
         m.acharya_id,
         m.naalpattu_id,
         l.line_no
     `).bind(sect).all();
 
-    const thongal = await env.db.prepare(`
+    const thongal = forRecital ? { results: [] } : await env.db.prepare(`
       SELECT
         m.acharya_id,
         m.thongal_id,
@@ -4462,13 +4467,13 @@ async function handleVazhiThaniyan(request, env) {
         l.line_no
     `).bind(sect).all();
 
-    // Group flat rows into nested { acharya_id: { id: { title, lines[] } } }
+    // Group flat rows into nested { acharya_id: { id: { id, title, lines[] } } }
     function groupById(rows, idKey) {
       const map = {};
       rows.forEach(r => {
         if (!map[r.acharya_id]) map[r.acharya_id] = {};
         if (!map[r.acharya_id][r[idKey]])
-          map[r.acharya_id][r[idKey]] = { title: r.title, lines: [] };
+          map[r.acharya_id][r[idKey]] = { id: r[idKey], title: r.title, lines: [] };
         map[r.acharya_id][r[idKey]].lines.push(r.line_text);
       });
       return map;
