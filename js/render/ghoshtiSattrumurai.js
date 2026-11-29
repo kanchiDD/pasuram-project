@@ -11,11 +11,11 @@
 //     (always) -> Upadesa Rathinamalai (optional) -> Thiruvaimozhi
 //     Nootrandhadhi (optional)
 //  5. Fixed text: pothu saatru / iyal saatru -- shown as toggles
-//  6. Vazhi Thirunamam -- heading checkboxes, multi-select
+//  6. Vazhi Thirunamam -- tabs per sampradaya, tick boxes, chosen list ▲▼
 //  7. "Add my Sattrumurai" -- compiles + appends to ghoshti, saves
 // ═══════════════════════════════════════════════════════════════════
 
-import { getUserSect, VAZHI_GHOSHTI_ALL, FIXED_DEFS_GHOSHTI, getDefaultFixedTextState } from "../utils/sectUtils.js";
+import { getUserSect, FIXED_DEFS_GHOSHTI, getDefaultFixedTextState } from "../utils/sectUtils.js";
 import { t as uiText } from "../utils/uiStrings.js";
 
 const WORKER_GET = "https://cacheproxy.kanchitrust.workers.dev";
@@ -283,6 +283,21 @@ function injectCSS() {
     .gsat-vazhi-grid { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
     .gsat-vazhi-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4a2c00; }
     .gsat-vazhi-item input[type="checkbox"] { width: 17px; height: 17px; accent-color: #7a4d00; cursor: pointer; flex-shrink: 0; }
+    .gsat-av-chosen-wrap { background: #fffbf0; border: 1.5px solid #e8c060; border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; }
+    .gsat-av-chosen { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #efdca8; font-size: 13px; color: #4a2c00; }
+    .gsat-av-chosen:last-child { border-bottom: none; }
+    .gsat-av-chosen.fixed { opacity: 0.85; flex-wrap: wrap; }
+    .gsat-av-no { min-width: 18px; font-size: 11px; font-weight: 700; color: #b38b2e; }
+    .gsat-av-name { flex: 1; min-width: 0; font-weight: 600; }
+    .gsat-av-btn { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #d8c48a; border-radius: 6px; background: #fff; color: #7a4d00; cursor: pointer; font-size: 12px; flex-shrink: 0; }
+    .gsat-av-btn.off { opacity: 0.3; pointer-events: none; }
+    .gsat-av-btn.x { color: #c0392b; border-color: #e8b0b0; }
+    .gsat-av-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+    .gsat-av-tab { padding: 7px 12px; border: 1.5px solid #b38b2e; border-radius: 16px; background: #fffdf5; color: #7a4d00; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .gsat-av-tab.on { background: #7a4d00; color: #fff; }
+    .gsat-av-list { display: flex; flex-direction: column; gap: 6px; }
+    .gsat-av-box { border: 1.5px dashed #c9a227; border-radius: 10px; padding: 6px 10px 8px; margin-bottom: 8px; background: #fffdf6; }
+    .gsat-av-box-head { font-size: 12px; font-weight: 700; color: #b38b2e; margin-bottom: 4px; }
     .gsat-save-btn { width: 100%; padding: 14px; background: #7a4d00; color: #fef0c0; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; font-family: "Noto Sans Tamil","Segoe UI",Arial,sans-serif; }
     .gsat-save-btn:hover { background: #5a3a00; }
     .gsat-save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -301,13 +316,7 @@ let gsatState = {
   autoIncludedKeys: new Set(),
   fixedText: { pothu: true, iyal: false, muktaka: false, surnikai: false },
   fixedTextLines: {},
-  selectedVaazhis: new Set(),
-  vazhiLines: {},
-  // vazhi_id -> Set of vazhi_group numbers to recite. A vazhi with no
-  // entry here recites every group it has, so nothing changes for the
-  // 34 vazhis that only have one.
-  vazhiGroupSel: {},
-  allVaazhis: [],
+  av: null,          // vazhi thirunamam: tabs, data, chosen list (see gavInit)
   fixedOrder: [2, 1],
   ana: { active: false, margazhi: false },  // Anadhyayana state for this ghoshti's date
   isTemple: false,                          // Temple ghoshti → Anadhyayana never applies
@@ -334,21 +343,17 @@ export async function renderGhoshtiSattrumurai(container, ghoshtiId, ghoshtiMeta
     gsatState.fixedText.surnikai = (seg === "T" || seg === "BOTH");
   }
   gsatState.fixedTextLines = {};
-  gsatState.vazhiLines = {};
-  gsatState.vazhiGroupSel = {};
   // Fixed saatru order by segment (fixed_id 2=iyal, 1=Thenkalai pothu, 5=Vadakalai pothu).
   // Iyal saatru is recited only in Thenkalai (and Both); Vadakalai/Madam omit it.
   gsatState.fixedOrder = gsatState.segment === "T"  ? [2, 1]
                        : gsatState.segment === "V"  ? [5]
                        : gsatState.segment === "VM" ? [5]
                        : [2, 1, 5]; // BOTH
-  gsatState.selectedVaazhis = new Set();
 
   container.innerHTML = '<div class="gsat-loading"><span class="gsat-lotus">LOTUS</span>${uiText("preparingSattrumurai")}</div>'.replace('LOTUS','\uD83E\uDE77');
 
-  // Vazhi list from sectUtils — includes all (T+V) for ghoshti
-  // Ghoshti is multi-sect; user selects what they need
-  gsatState.allVaazhis = VAZHI_GHOSHTI_ALL;
+  // Vazhi thirunamam — per this ghoshti's segment, from the Thaniyan & Vazhi tables
+  await gavInit();
 
   // Mangalams default-checked per this ghoshti's segment:
   //   T → Mukthaka | V → Desika | VM → Desika + Adivan | BOTH → leave as-is
@@ -849,141 +854,244 @@ function renderFixedTextSection() {
   return html + `</div>`;
 }
 
-function _vazhiIsDesikaNaalpaattu(v) {
-  const n = v.author_name || "";
-  return /நிகமாந்த|தேஶிக|தேசிக/.test(n) && /நாள்பாட்டு/.test(n);
+// ── Vazhi thirunamam — the Thaniyan & Vazhi page's tables ─────────────────
+// Only vazhi thirunamam (and the naal pattu recited on their own — the
+// Upadesa Rathinamalai verses never come here). No thaniyan, no thongal.
+// Outside the Anadhyayana rule. Nothing is ticked to start with; the host
+// ticks, and orders the chosen ones with ▲ ▼.
+//   T     tabs ஆசார்ய பரம்பரை · முதலியாண்டான் திருமாளிகை · வானமாமலை மடம்
+//         (திருமங்கைமன்னன் வடிவழகு சூர்ணிகை right after திருமங்கையாழ்வார்)
+//   V     the Vadakalai general list + a box for ஸ்ரீ பெரிய ஆண்டவன்
+//   VM    the Vadakalai general list; the Adivan Satakopa vazhi is added
+//         automatically as the very last item of the sattrumurai
+//   BOTH  the three Tenkalai tabs + the Vadakalai list + the Periya Andavan box
+// Saved in vazhi_blocks as { av_kind, av_id, acharya_id, author_name, lines };
+// the Adivan block carries at_end: 1 so the recital page puts it last.
+const GAV_LABELS = {
+  ta: {"main": "ஆசார்ய பரம்பரை", "MT": "முதலியாண்டான் திருமாளிகை", "VMM": "வானமாமலை மடம்", "AA": "ஆண்டவன் ஆஶ்ரமம்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "T": "தென்கலை", "V": "வடகலை"},
+  te: {"main": "ఆచార్య పరంబరై", "MT": "ముదలియాండాన్ తిరుమాళిగై", "VMM": "వానమామలై మడం", "AA": "ఆండవన్ ఆశ్రమం", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "T": "తెన్గలై", "V": "వడగలై"},
+  kn: {"main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "T": "ತೆನ್ಗಲೈ", "V": "ವಡಗಲೈ"},
+  ml: {"main": "ആചാര്യ പരംബരൈ", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "VMM": "വാനമാമലൈ മഡം", "AA": "ആണ്ഡവൻ ആശ്രമം", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "T": "തെൻഗലൈ", "V": "വഡഗലൈ"},
+  deva: {"main": "आचार्य परम्बरै", "MT": "मुदलियाण्डान् तिरुमाळिगै", "VMM": "वानमामलै मडम्", "AA": "आण्डवन् आश्रमम्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "T": "तॆन्गलै", "V": "वडगलै"},
+  iast: {"main": "ācārya parambarai", "MT": "mudaliyāṇḍān tirumāl̤igai", "VMM": "vānamāmalai maḍam", "AA": "āṇḍavan āśramam", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "T": "tĕngalai", "V": "vaḍagalai"},
+  gu: {"main": "આચાર્ય પરમ્બરૈ", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "VMM": "વાનમામલૈ મડમ્", "AA": "આણ્ડવન્ આશ્રમમ્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "T": "તેન્ગલૈ", "V": "વડગલૈ"},
+  bn: {"main": "আচার্য পরম্বরৈ", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "VMM": "বানমামলৈ মডম্", "AA": "আণ্ডবন্ আশ্রমম্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "T": "তেন্গলৈ", "V": "বডগলৈ"}
+};
+function gavL(k) {
+  let sc = "ta";
+  try { sc = (localStorage.getItem("script") || "ta").toLowerCase(); } catch (e) {}
+  if (sc === "hi") sc = "deva";
+  return (GAV_LABELS[sc] || GAV_LABELS.ta)[k] || GAV_LABELS.ta[k];
 }
-function _vazhiIsAndal(v) {
-  return /ஆண்டாள்/.test(v.author_name || "");
-}
-// Vazhi visibility by this ghoshti's segment:
-//   T  → all EXCEPT Desika Naalpaattu
-//   V/VM → ONLY Andal + Andal Naalpaattu + Desika Naalpaattu
-//   BOTH → all
-function _vazhiAllowedBySegment(v) {
+const GAV_SURNIKAI_NAME = "திருமங்கைமன்னன் வடிவழகு சூர்ணிகை";
+const GAV_THIRUMANGAI_ID = 14;     // திருமங்கையாழ்வார் — the சூர்ணிகை follows him
+
+function gavTabs() {
   const seg = gsatState.segment || "BOTH";
-  if (seg === "BOTH") return true;
-  if (seg === "T")    return !_vazhiIsDesikaNaalpaattu(v);
-  return _vazhiIsAndal(v) || _vazhiIsDesikaNaalpaattu(v);   // V or VM
+  const t = [["T|", gavL("main")], ["T|MT", gavL("MT")], ["T|VMM", gavL("VMM")]];
+  if (seg === "T") return t;
+  if (seg === "V" || seg === "VM") return [["V|", gavL("main")]];
+  return [["T|", gavL("T") + " · " + gavL("main")], t[1], t[2], ["V|", gavL("V") + " · " + gavL("main")]];
 }
+function gavHasAndavan() { const s = gsatState.segment || "BOTH"; return s === "V" || s === "BOTH"; }
+function gavHasSurnikai() { const s = gsatState.segment || "BOTH"; return s === "T" || s === "BOTH"; }
 
-// ── Vazhi groups ──────────────────────────────────────────────────────────
-// A single vazhi_id can hold several vazhi thirunamam, separated by
-// vazhi_group in vazhi_thirunamam_line_master — Nammazhwar has 3,
-// Ramanuja 4, Nampillai and Thirumangai Azhwar 2 each. Only some are
-// recited on a given occasion, so each one gets its own checkbox.
-function _vazhiGroups(vazhiId) {
-  const d = gsatState.vazhiLines[vazhiId];
-  if (!d || !Array.isArray(d.lines)) return [];
-  return [...new Set(d.lines.map(l => Number(l.vazhi_group) || 1))]
-           .sort((a, b) => a - b);
+async function gavFetch(sect, lineage) {
+  const res  = await fetch(`${WORKER_POST}/recital/acharya-vazhi?sect=${sect}${lineage ? "&lineage=" + lineage : ""}`);
+  const data = await res.json();
+  return Array.isArray(data.acharyas) ? data.acharyas : [];
 }
-
-// No entry means every group is on — so a vazhi behaves exactly as it
-// did before this feature until the host actually deselects something.
-function _vazhiGroupOn(vazhiId, g) {
-  const sel = gsatState.vazhiGroupSel[vazhiId];
-  return !sel || sel.has(g);
+// rank = the item's place in the lists (tab, acharya, verse) — a newly ticked
+// item goes into the chosen list at its natural place, so the order is right
+// to start with and ▲ ▼ is only needed for exceptions.
+function gavRegister(list, tabNo) {
+  list.forEach((a, ai) => (a.items || []).forEach((it, ii) => {
+    const key = it.kind + ":" + it.id;
+    gsatState.av.info[key] = { kind: it.kind, id: it.id, acharya_id: a.acharya_id, name: a.name, lines: it.lines || [],
+                               rank: tabNo * 100000 + ai * 10 + ii };
+    if (a.acharya_id === GAV_THIRUMANGAI_ID && tabNo === 0) gsatState.av.rankSurnikai = tabNo * 100000 + ai * 10 + 9;
+  }));
 }
-
-// The lines actually recited for one vazhi, in line order.
-function _vazhiSelectedLines(vazhiId) {
-  const d = gsatState.vazhiLines[vazhiId];
-  if (!d || !Array.isArray(d.lines)) return [];
-  const sel = gsatState.vazhiGroupSel[vazhiId];
-  if (!sel) return d.lines;
-  return d.lines.filter(l => sel.has(Number(l.vazhi_group) || 1));
+function gavRankOf(key) {
+  if (key === "fx:4") return gsatState.av.rankSurnikai ?? 1e9;
+  const it = gsatState.av.info[key];
+  return it && it.rank != null ? it.rank : 1e9;
 }
-
-window.gsatToggleVazhiGroup = function(vazhiId, g, checked) {
-  const groups = _vazhiGroups(vazhiId);
-  if (!gsatState.vazhiGroupSel[vazhiId]) {
-    gsatState.vazhiGroupSel[vazhiId] = new Set(groups);
+function gavInsert(key) {
+  const sel = gsatState.av.sel;
+  if (sel.includes(key)) return;
+  const r  = gavRankOf(key);
+  const at = sel.findIndex(k => gavRankOf(k) > r);
+  if (at < 0) sel.push(key); else sel.splice(at, 0, key);
+}
+async function gavLoad(tabKey) {
+  if (gsatState.av.data[tabKey]) return;
+  const [sect, lineage] = tabKey.split("|");
+  try { gsatState.av.data[tabKey] = await gavFetch(sect, lineage); }
+  catch (e) { gsatState.av.data[tabKey] = []; }
+  gavRegister(gsatState.av.data[tabKey], gavTabs().findIndex(t => t[0] === tabKey));
+}
+async function gavInit() {
+  gsatState.av = { tab: gavTabs()[0][0], data: {}, sel: [], info: {}, andavan: null, adivan: null, rankSurnikai: null };
+  await gavLoad(gsatState.av.tab);
+  if (gavHasAndavan()) {
+    try {
+      const aa = await gavFetch("V", "AA");
+      gsatState.av.andavan = aa.find(a => a.pattam_no === 1) || null;   // ஸ்ரீ பெரிய ஆண்டவன்
+      if (gsatState.av.andavan) gavRegister([gsatState.av.andavan], 9);   // after every tab
+    } catch (e) {}
   }
-  const sel = gsatState.vazhiGroupSel[vazhiId];
-  if (checked) sel.add(Number(g)); else sel.delete(Number(g));
-
-  // Clearing the last group means the vazhi is not being recited at all,
-  // so drop the vazhi itself rather than leaving an empty block behind.
-  if (!sel.size) {
-    gsatState.selectedVaazhis.delete(vazhiId);
-    delete gsatState.vazhiGroupSel[vazhiId];
+  if (gsatState.segment === "VM") {
+    try {
+      const r = await fetch(`${WORKER_POST}/recital/acharya-vazhi?adivan=1`).then(x => x.json());
+      gsatState.av.adivan = r && r.item ? r.item : null;
+    } catch (e) {}
   }
+  // The சூர்ணிகை is on by default for Tenkalai / Both (as before): fetch its
+  // lines now and put it in the chosen list.
+  if (gavHasSurnikai() && gsatState.fixedText.surnikai) {
+    if (!gsatState.fixedTextLines[4]) {
+      try {
+        const res  = await fetch(`${WORKER_POST}/recital/fixed-text?id=4`);
+        const data = await res.json();
+        if (data.success) gsatState.fixedTextLines[4] = data.lines;
+      } catch (e) {}
+    }
+    gsatState.av.sel.push("fx:4");
+  }
+}
+
+function gavRerender() {
   const container = document.querySelector(".gsat-wrap")?.parentElement;
   if (container) render(container);
+}
+// Keep the சூர்ணிகை in the chosen list in step with its tick box
+function gavSyncSurnikai() {
+  const sel = gsatState.av.sel;
+  const at  = sel.indexOf("fx:4");
+  const on  = !!gsatState.fixedText.surnikai;
+  if (!on && at >= 0) sel.splice(at, 1);
+  if (on && at < 0) gavInsert("fx:4");
+}
+
+window.gsatAvTab = async function(tabKey) {
+  if (!gavTabs().some(t => t[0] === tabKey)) return;
+  gsatState.av.tab = tabKey;
+  await gavLoad(tabKey);
+  gavRerender();
+};
+window.gsatAvToggle = function(key, checked) {
+  const sel = gsatState.av.sel;
+  const at  = sel.indexOf(key);
+  if (checked) gavInsert(key);
+  if (!checked && at >= 0) sel.splice(at, 1);
+  gavRerender();
+};
+window.gsatAvMove = function(i, d) {
+  const sel = gsatState.av.sel, j = i + d;
+  if (j < 0 || j >= sel.length) return;
+  [sel[i], sel[j]] = [sel[j], sel[i]];
+  gavRerender();
+};
+window.gsatAvRemove = function(i) {
+  const key = gsatState.av.sel[i];
+  if (key === "fx:4") gsatState.fixedText.surnikai = false;
+  gsatState.av.sel.splice(i, 1);
+  gavRerender();
 };
 
-function renderVazhiSection() {
-  if (!gsatState.allVaazhis.length) {
-    return `<div class="gsat-section"><div class="gsat-section-head">\uD83C\uDF1F \u0bb5\u0bbe\u0bb4\u0bbf \u0ba4\u0bbf\u0bb0\u0bc1\u0ba8\u0bbe\u0bae\u0bae\u0bcd</div><div class="gsat-empty-note">\u0bb5\u0bbe\u0bb4\u0bbf \u0baa\u0b9f\u0bcd\u0b9f\u0bbf\u0baf\u0bb2\u0bcd \u0b8f\u0bb1\u0bcd\u0bb1 \u0bae\u0bc1\u0b9f\u0bbf\u0baf\u0bb5\u0bbf\u0bb2\u0bcd\u0bb2\u0bc8</div></div>`;
-  }
-  const items = gsatState.allVaazhis.filter(_vazhiAllowedBySegment).map(v => {
-    // ── Fixed_id 4 special item ──────────────────────────────
-    if (v.is_fixed && v.fixed_id === 4) {
-      const isOn    = gsatState.fixedText.surnikai;
-      const vData   = gsatState.fixedTextLines[4];
-      const isLoaded = vData && vData.length > 0;
-      const linesHtml = isOn && isLoaded
-        ? `<div style="width:100%;padding:4px 0 0 27px">${vData.map(l => {
-            const text = _lineText(l);
-        if (!text) return "";
-            const endsWithBar = _mangalamGap(text);
-            return `<div style="font-size:12px;color:#4a2c00;line-height:1.7;padding:2px 6px;background:#fef8e8;border-radius:4px;margin-bottom:2px">${escHtml(text)}</div>${endsWithBar ? '<div style="height:6px"></div>' : ''}`;
-          }).join("")}</div>`
-        : "";
-      return `<div class="gsat-vazhi-item" style="flex-wrap:wrap;${isOn ? 'opacity:0.75' : ''};border-top:1px dashed #e8c060;padding-top:6px;margin-top:4px">
-        <input type="checkbox" id="gsat-fixed-surnikai" ${isOn ? "checked" : ""}
-          onchange="gsatToggleFixedText('surnikai',4,this.checked)">
-        <label for="gsat-fixed-surnikai" style="cursor:pointer;font-weight:600;color:#7a4d00">${escHtml(v.author_name)}</label>
-        ${linesHtml}
-      </div>`;
-    }
-    // ── Regular vazhi item ───────────────────────────────────
-    const isOn    = gsatState.selectedVaazhis.has(v.vazhi_id);
-    const vData   = gsatState.vazhiLines[v.vazhi_id];
-    const isLoaded = vData && vData.lines && vData.lines.length > 0;
-    const authorName = escHtml(v.author_name || ("Vazhi " + v.vazhi_id));
-    let linesHtml = "";
-    if (isOn && isLoaded) {
-      // Group lines by vazhi_group, add blank line between groups
-      const groups = {};
-      vData.lines.forEach(l => {
-        const g = Number(l.vazhi_group) || 1;
-        if (!groups[g]) groups[g] = [];
-        groups[g].push(l);
-      });
-      const gKeys = Object.keys(groups).sort((a,b) => Number(a)-Number(b));
-      // More than one vazhi thirunamam under this author — each gets its
-      // own checkbox so only the ones being recited are saved. With a
-      // single group there is nothing to choose, so no checkbox is shown.
-      const multi = gKeys.length > 1;
-      linesHtml = `<div style="width:100%;padding:6px 0 0 27px;display:flex;flex-direction:column;gap:6px">`;
-      gKeys.forEach((gk, gi) => {
-        const g   = Number(gk);
-        const on  = !multi || _vazhiGroupOn(v.vazhi_id, g);
-        const box = multi
-          ? `<label style="display:flex;align-items:center;gap:7px;margin-bottom:5px;cursor:pointer">
-               <input type="checkbox" ${on ? "checked" : ""}
-                 onchange="gsatToggleVazhiGroup(${v.vazhi_id},${g},this.checked)">
-               <span style="font-size:11px;font-weight:700;color:#b38b2e">${gi + 1}</span>
-             </label>`
-          : "";
-        linesHtml += `<div style="border:1px solid #e0c98a;border-radius:8px;padding:8px 12px;`
-          + `background:${on ? "#fffdf6" : "#f6f4ef"};font-size:14px;`
-          + `color:${on ? "#4a2c00" : "#a89c86"};line-height:1.9">`
-          + box
-          + groups[g].map(l => `<div>${escHtml(l.line_text)}</div>`).join("")
-          + `</div>`;
-      });
-      linesHtml += `</div>`;
-    }
-    return `<div class="gsat-vazhi-item" style="flex-wrap:wrap;${isOn ? 'opacity:0.75' : ''}">
-      <input type="checkbox" id="gsat-vazhi-${v.vazhi_id}" ${isOn ? "checked" : ""} onchange="gsatToggleVazhi(${v.vazhi_id},this.checked)">
-      <label for="gsat-vazhi-${v.vazhi_id}" style="cursor:pointer;font-weight:${isOn ? '700' : '400'}">${authorName}</label>
-      ${linesHtml}
+function gavLinesHTML(lines) {
+  return `<div style="width:100%;padding:4px 0 0 27px"><div style="border:1px solid #e0c98a;border-radius:8px;padding:8px 12px;background:#fffdf6;font-size:14px;color:#4a2c00;line-height:1.9">`
+    + (lines || []).map(l => `<div>${escHtml(_lineText(l))}</div>`).join("") + `</div></div>`;
+}
+// Label of one item: the acharya's name, plus which verse when he has more than one
+function gavItemLabel(key) {
+  if (key === "fx:4") return GAV_SURNIKAI_NAME;
+  const it = gsatState.av.info[key];
+  if (!it) return key;
+  const same = Object.values(gsatState.av.info).filter(x => x.acharya_id === it.acharya_id);
+  if (same.length < 2 && it.kind === "vz") return it.name;
+  const ofKind = same.filter(x => x.kind === it.kind);
+  const n = ofKind.length > 1 ? " " + (ofKind.findIndex(x => x.id === it.id) + 1) : "";
+  return `${it.name} — ${gavL(it.kind)}${n}`;
+}
+function gavAcharyaHTML(a) {
+  const sel   = gsatState.av.sel;
+  const items = a.items || [];
+  const one   = items.length === 1 && items[0].kind === "vz";
+  const box = (it, label) => {
+    const key = it.kind + ":" + it.id, on = sel.includes(key);
+    const idAttr = "gsat-av-" + it.kind + "-" + it.id;
+    return `<div class="gsat-vazhi-item" style="flex-wrap:wrap">
+      <input type="checkbox" id="${idAttr}" ${on ? "checked" : ""} onchange="gsatAvToggle('${key}',this.checked)">
+      <label for="${idAttr}" style="cursor:pointer;font-weight:${on ? "700" : "400"}">${escHtml(label)}</label>
+      ${on ? gavLinesHTML(it.lines) : ""}
     </div>`;
-  }).join("");
-  return `<div class="gsat-section"><div class="gsat-section-head">\uD83C\uDF1F \u0bb5\u0bbe\u0bb4\u0bbf \u0ba4\u0bbf\u0bb0\u0bc1\u0ba8\u0bbe\u0bae\u0bae\u0bcd <span style="font-size:11px;color:#9a7a50;font-weight:400">(\u0baa\u0bb2\u0bb5\u0bb1\u0bcd\u0bb1\u0bc8 \u0ba4\u0bc7\u0bb0\u0bcd\u0bb5\u0bc1 \u0b9a\u0bc6\u0baf\u0bcd\u0baf\u0bb2\u0bbe\u0bae\u0bcd)</span></div><div class="gsat-vazhi-grid">${items}</div></div>`;
+  };
+  if (one) return box(items[0], a.name);
+  const counts = {};
+  items.forEach(it => { counts[it.kind] = (counts[it.kind] || 0) + 1; });
+  const seen = {};
+  return `<div style="padding:4px 0">
+      <div style="font-size:13px;font-weight:700;color:#4a2c00;margin-bottom:4px">${escHtml(a.name)}</div>
+      <div style="padding-left:12px;display:flex;flex-direction:column;gap:4px">
+        ${items.map(it => {
+          seen[it.kind] = (seen[it.kind] || 0) + 1;
+          return box(it, gavL(it.kind) + (counts[it.kind] > 1 ? " " + seen[it.kind] : ""));
+        }).join("")}
+      </div>
+    </div>`;
+}
+function gavSurnikaiHTML() {
+  const isOn = !!gsatState.fixedText.surnikai;
+  const vData = gsatState.fixedTextLines[4];
+  return `<div class="gsat-vazhi-item" style="flex-wrap:wrap;border-top:1px dashed #e8c060;border-bottom:1px dashed #e8c060;padding:6px 0;margin:2px 0">
+      <input type="checkbox" id="gsat-fixed-surnikai" ${isOn ? "checked" : ""} onchange="gsatToggleFixedText('surnikai',4,this.checked)">
+      <label for="gsat-fixed-surnikai" style="cursor:pointer;font-weight:600;color:#7a4d00">${escHtml(GAV_SURNIKAI_NAME)}</label>
+      ${isOn && vData && vData.length ? gavLinesHTML(vData) : ""}
+    </div>`;
+}
+function renderVazhiSection() {
+  const av = gsatState.av;
+  if (!av) return "";
+  const head = `<div class="gsat-section-head">🌟 வாழி திருநாமம் <span style="font-size:11px;color:#9a7a50;font-weight:400">(பலவற்றை தேர்வு செய்யலாம்)</span></div>`;
+
+  // Chosen — in recital order, ▲ ▼ to move, ✕ to drop
+  const chosen = av.sel.length
+    ? av.sel.map((k, i) => `<div class="gsat-av-chosen">
+          <span class="gsat-av-no">${i + 1}</span>
+          <span class="gsat-av-name">${escHtml(gavItemLabel(k))}</span>
+          <span class="gsat-av-btn${i === 0 ? " off" : ""}" onclick="gsatAvMove(${i},-1)">▲</span>
+          <span class="gsat-av-btn${i === av.sel.length - 1 ? " off" : ""}" onclick="gsatAvMove(${i},1)">▼</span>
+          <span class="gsat-av-btn x" onclick="gsatAvRemove(${i})">✕</span>
+        </div>`).join("")
+    : `<div class="gsat-empty-note" style="padding:6px 0">Nothing chosen yet — tick below</div>`;
+  const adivan = av.adivan
+    ? `<div class="gsat-av-chosen fixed"><span class="gsat-av-no">★</span><span class="gsat-av-name">${escHtml(av.adivan.name)}</span><span style="font-size:11px;color:#9a7a50">added at the very end</span></div>`
+    : "";
+
+  const tabs = gavTabs();
+  const tabRow = tabs.length > 1
+    ? `<div class="gsat-av-tabs">${tabs.map(([k, l]) => `<span class="gsat-av-tab${k === av.tab ? " on" : ""}" onclick="gsatAvTab('${k}')">${escHtml(l)}</span>`).join("")}</div>`
+    : "";
+  const list = (av.data[av.tab] || []).map(a => {
+    let h = gavAcharyaHTML(a);
+    if (av.tab === "T|" && gavHasSurnikai() && a.acharya_id === GAV_THIRUMANGAI_ID) h += gavSurnikaiHTML();
+    return h;
+  }).join("") || `<div class="gsat-empty-note">வாழி பட்டியல் ஏற்ற முடியவில்லை</div>`;
+
+  const andavan = gavHasAndavan() && av.andavan
+    ? `<div class="gsat-av-box"><div class="gsat-av-box-head">${escHtml(gavL("AA"))}</div>${gavAcharyaHTML(av.andavan)}</div>`
+    : "";
+
+  return `<div class="gsat-section">${head}
+      <div class="gsat-vazhi-grid">
+        <div class="gsat-av-chosen-wrap">${chosen}${adivan}</div>
+        ${andavan}
+        ${tabRow}
+        <div class="gsat-av-list">${list}</div>
+      </div>
+    </div>`;
 }
 
 // Null-safe line text: rows may be strings, {line_text} objects, or
@@ -1090,6 +1198,7 @@ window.gsatToggleFixedText = async function(key, fid, checked) {
       if (data.success) gsatState.fixedTextLines[fid] = data.lines;
     } catch(e) {}
   }
+  if (fid === 4) gavSyncSurnikai();   // the சூர்ணிகை sits in the chosen vazhi list
   const container = document.querySelector(".gsat-wrap")?.parentElement;
   if (container) render(container);
 };
@@ -1165,22 +1274,6 @@ window.gsatToggleMadalBlock = function(itemKey, checked) {
     item.lines.forEach(l => { l.checked = checked; });
     item.blockChecked = checked;
   }
-};
-window.gsatToggleVazhi = async function(id, checked) {
-  if (checked) {
-    gsatState.selectedVaazhis.add(id);
-    if (!gsatState.vazhiLines[id]) {
-      try {
-        const res  = await fetch(`${WORKER_POST}/recital/vazhi-lines?id=${id}`);
-        const data = await res.json();
-        if (data.success) gsatState.vazhiLines[id] = { author_name: data.author_name, lines: data.lines };
-      } catch(e) {}
-    }
-  } else {
-    gsatState.selectedVaazhis.delete(id);
-  }
-  const container = document.querySelector(".gsat-wrap")?.parentElement;
-  if (container) render(container);
 };
 
 // ── Re-order my sattrumurai — shown at finalize, heading blocks only ──
@@ -1308,27 +1401,23 @@ window.gsatSave = async function() {
     fixed_blocks.push({ fixed_id: fid, lines });
   });
 
-  // Build vazhi blocks in selection order
+  // Vazhi blocks in the chosen order (the host's ▲ ▼ order). The சூர்ணிகை
+  // keeps its old block shape; the vazhi carry av_kind / av_id so the other
+  // scripts can be read back. Adivan (Vadakalai Madam) goes last of all.
   const vazhi_blocks = [];
-  gsatState.allVaazhis.forEach(v => {
-    if (v.is_fixed) return; // fixed_id 4 handled separately
-    if (!gsatState.selectedVaazhis.has(v.vazhi_id)) return;
-    const vData = gsatState.vazhiLines[v.vazhi_id];
-    if (!vData) return;
-    // Only the groups the host kept ticked. Same block shape as before —
-    // just fewer lines — so the worker and saved ghoshtis are unaffected.
-    const lines = _vazhiSelectedLines(v.vazhi_id);
-    if (!lines.length) return;
-    vazhi_blocks.push({ vazhi_id: v.vazhi_id, author_name: vData.author_name, lines });
-  });
-
-  // Fixed_id 4 (surnikai) — after vazhi_id 37
-  if (gsatState.fixedText.surnikai && gsatState.fixedTextLines[4]) {
-    const idx37 = vazhi_blocks.findIndex(v => v.vazhi_id === 37);
-    const surnikaiBlock = { fixed_id: 4, lines: gsatState.fixedTextLines[4], author_name: "திருமங்கைமன்னன் வடிவழகு சூர்ணிகை" };
-    if (idx37 >= 0) vazhi_blocks.splice(idx37 + 1, 0, surnikaiBlock);
-    else vazhi_blocks.push(surnikaiBlock);
+  for (const key of (gsatState.av?.sel || [])) {
+    if (key === "fx:4") {
+      if (gsatState.fixedText.surnikai && gsatState.fixedTextLines[4])
+        vazhi_blocks.push({ fixed_id: 4, lines: gsatState.fixedTextLines[4], author_name: GAV_SURNIKAI_NAME });
+      continue;
+    }
+    const it = gsatState.av.info[key];
+    if (!it || !it.lines.length) continue;
+    vazhi_blocks.push({ av_kind: it.kind, av_id: it.id, acharya_id: it.acharya_id, author_name: it.name, lines: it.lines });
   }
+  const ad = gsatState.segment === "VM" ? gsatState.av?.adivan : null;
+  if (ad && ad.lines && ad.lines.length)
+    vazhi_blocks.push({ av_kind: ad.kind, av_id: ad.id, acharya_id: ad.acharya_id, author_name: ad.name, lines: ad.lines, at_end: 1 });
 
   // Muktaka mangalam
   const muktaka_lines = gsatState.fixedText.muktaka && gsatState.fixedTextLines[3]
@@ -1338,7 +1427,7 @@ window.gsatSave = async function() {
     ghoshti_id:   gsatState.ghoshtiId,
     pasurams:     sequence,
     explicit:     Object.keys(gsatState.explicitToggles).filter(k => gsatState.explicitToggles[k]),
-    vaazhis:      [...gsatState.selectedVaazhis],
+    vaazhis:      [],
     fixed_text_1: gsatState.fixedText.pothu,
     fixed_text_2: gsatState.fixedText.iyal,
     fixed_blocks,

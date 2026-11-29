@@ -934,8 +934,17 @@
         });
         html += "</div></div>";
       });
-      (data.vazhi_blocks||[]).forEach(vb => {
-        html += '<div class="gsat-section-r"><div class="gsat-section-head-r">' + escH(vb.author_name||"") + "</div>";
+      // Vazhi thirunamam. A block marked at_end (the Adivan Satakopa vazhi of a
+      // Vadakalai Madam ghoshti) is held back and shown after the mangalams.
+      // Consecutive blocks of the same acharya share one heading.
+      const _vzAll  = data.vazhi_blocks || [];
+      const _vzMain = _vzAll.filter(vb => !vb.at_end);
+      const _vzEnd  = _vzAll.filter(vb => vb.at_end);
+      const _vzSame = (a, b) => a && b && a.acharya_id != null && a.acharya_id === b.acharya_id;
+      _vzMain.forEach((vb, vi) => {
+        const _cont = _vzSame(_vzMain[vi - 1], vb);
+        if (_cont) html = html.replace(/<\/div>$/, "");   // reopen the previous acharya's section
+        else html += '<div class="gsat-section-r"><div class="gsat-section-head-r">' + escH(vb.author_name||"") + "</div>";
         const groups = {};
         (vb.lines||[]).forEach(l => { const g=l.vazhi_group||1; if(!groups[g]) groups[g]=[]; groups[g].push(l); });
         let vh = "";
@@ -1017,6 +1026,13 @@
         html += _renderMangalamLines(mLines);
         html += '<div style="text-align:center;font-size:12px;color:#7a5a20;padding:8px 0;font-style:italic">' + escH(mClose) + '</div></div>';
       }
+      // ── the Adivan Satakopa vazhi — the very last item (Vadakalai Madam) ──
+      _vzEnd.forEach(vb => {
+        html += '<div class="gsat-section-r"><div class="gsat-section-head-r">' + escH(vb.author_name||"") + "</div>";
+        html += '<div style="background:#fffdf6;border:1px solid #e0c98a;border-radius:8px;padding:10px 14px;margin:0 12px 6px">';
+        (vb.lines||[]).forEach(l => { html += '<span class="gsat-pasuram-line-r" style="display:block;font-size:14px;line-height:1.9;color:#4a2c00">' + escH((l && l.line_text != null) ? l.line_text : l) + "</span>"; });
+        html += "</div></div>";
+      });
       html += '<span class="gsat-sat-back-r" onclick="showRecital()" style="margin-top:24px">← Back to Recital</span>';
       html += "</div>";
       return html;
