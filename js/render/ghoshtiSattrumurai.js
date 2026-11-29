@@ -793,8 +793,22 @@ function _explicitAllowedBySegment(sec) {
   return true;
 }
 
+// Anadhyayana Kalam: இராமானுச நூற்றந்தாதி (section 24) is not recited, so it
+// cannot be added — the same rule the plan itself follows.
+function _explicitBlockedByAna(sec) {
+  const ana = gsatState.ana || { active: false };
+  return ana.active && !gsatState.isTemple && Number(sec.section_id) === 24;
+}
+
 function renderExplicitToggles() {
   const items = EXPLICIT_SECTIONS.filter(_explicitAllowedBySegment).map(sec => {
+    if (_explicitBlockedByAna(sec)) {
+      return `<div class="gsat-toggle-item" style="flex-wrap:wrap;opacity:0.55">
+        <input type="checkbox" disabled>
+        <label style="cursor:default">${escHtml(sec.label)}</label>
+        <div style="width:100%;padding-left:27px;font-size:11px;color:#9a7a50">Not recited during Anadhyayana Kalam 🙏</div>
+      </div>`;
+    }
     const isAuto = gsatState.autoIncludedKeys?.has(sec.key);
     if (isAuto) {
       return `<div class="gsat-toggle-item" style="opacity:0.45;pointer-events:none">
@@ -862,11 +876,12 @@ function renderFixedTextSection() {
 //   T     tabs ஆசார்ய பரம்பரை · முதலியாண்டான் திருமாளிகை · வானமாமலை மடம்
 //         (திருமங்கைமன்னன் வடிவழகு சூர்ணிகை right after திருமங்கையாழ்வார்)
 //   V     the Vadakalai general list + a box for ஸ்ரீ பெரிய ஆண்டவன்
-//   VM    the Vadakalai general list; the Adivan Satakopa vazhi is added
-//         automatically as the very last item of the sattrumurai
+//   VM    the Vadakalai general list with ஸ்ரீ ஆதிவண் ஶடகோப ஜீயர் in his
+//         chronological place; Swami Desikan's first vazhi and the Adivan
+//         vazhi come ticked. Placed after the Vadakalai pothu saatru and
+//         before the ஸ்ரீதேஶிக மங்களம் (the usual vazhi place).
 //   BOTH  the three Tenkalai tabs + the Vadakalai list + the Periya Andavan box
-// Saved in vazhi_blocks as { av_kind, av_id, acharya_id, author_name, lines };
-// the Adivan block carries at_end: 1 so the recital page puts it last.
+// Saved in vazhi_blocks as { av_kind, av_id, acharya_id, author_name, lines }.
 const GAV_LABELS = {
   ta: {"main": "ஆசார்ய பரம்பரை", "MT": "முதலியாண்டான் திருமாளிகை", "VMM": "வானமாமலை மடம்", "AA": "ஆண்டவன் ஆஶ்ரமம்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "T": "தென்கலை", "V": "வடகலை"},
   te: {"main": "ఆచార్య పరంబరై", "MT": "ముదలియాండాన్ తిరుమాళిగై", "VMM": "వానమామలై మడం", "AA": "ఆండవన్ ఆశ్రమం", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "T": "తెన్గలై", "V": "వడగలై"},
@@ -885,6 +900,8 @@ function gavL(k) {
 }
 const GAV_SURNIKAI_NAME = "திருமங்கைமன்னன் வடிவழகு சூர்ணிகை";
 const GAV_THIRUMANGAI_ID = 14;     // திருமங்கையாழ்வார் — the சூர்ணிகை follows him
+const GAV_DESIKAN_ID     = 65;     // ஸ்ரீ வேதாந்த தேசிகன் — his first vazhi comes ticked for the Madam
+const GAV_NAYINAR_ID     = 66;     // ஸ்ரீ நயினாராசாரியார் — the Adivan Jeeyar follows him in the Madam list
 
 function gavTabs() {
   const seg = gsatState.segment || "BOTH";
@@ -929,22 +946,37 @@ async function gavLoad(tabKey) {
   const [sect, lineage] = tabKey.split("|");
   try { gsatState.av.data[tabKey] = await gavFetch(sect, lineage); }
   catch (e) { gsatState.av.data[tabKey] = []; }
+  // Madam: ஸ்ரீ ஆதிவண் ஶடகோப ஜீயர் joins the Vadakalai list in his place
+  const ad = gsatState.av.adivan;
+  if (tabKey === "V|" && gsatState.segment === "VM" && ad) {
+    const list = gsatState.av.data[tabKey];
+    const card = { acharya_id: ad.acharya_id, name: ad.name, items: [{ kind: ad.kind, id: ad.id, lines: ad.lines }] };
+    const at = list.findIndex(a => a.acharya_id === GAV_NAYINAR_ID);
+    list.splice(at >= 0 ? at + 1 : list.length, 0, card);
+  }
   gavRegister(gsatState.av.data[tabKey], gavTabs().findIndex(t => t[0] === tabKey));
 }
 async function gavInit() {
   gsatState.av = { tab: gavTabs()[0][0], data: {}, sel: [], info: {}, andavan: null, adivan: null, rankSurnikai: null };
+  if (gsatState.segment === "VM") {
+    try {
+      const r = await fetch(`${WORKER_POST}/recital/acharya-vazhi?adivan=1`).then(x => x.json());
+      gsatState.av.adivan = r && r.item ? r.item : null;
+    } catch (e) {}
+  }
   await gavLoad(gsatState.av.tab);
+  // Madam: Swami Desikan's first vazhi and the Adivan vazhi come ticked
+  if (gsatState.segment === "VM") {
+    const desikan = (gsatState.av.data["V|"] || []).find(a => a.acharya_id === GAV_DESIKAN_ID);
+    const first   = desikan && (desikan.items || []).find(it => it.kind === "vz");
+    if (first) gavInsert("vz:" + first.id);
+    if (gsatState.av.adivan) gavInsert("vz:" + gsatState.av.adivan.id);
+  }
   if (gavHasAndavan()) {
     try {
       const aa = await gavFetch("V", "AA");
       gsatState.av.andavan = aa.find(a => a.pattam_no === 1) || null;   // ஸ்ரீ பெரிய ஆண்டவன்
       if (gsatState.av.andavan) gavRegister([gsatState.av.andavan], 9);   // after every tab
-    } catch (e) {}
-  }
-  if (gsatState.segment === "VM") {
-    try {
-      const r = await fetch(`${WORKER_POST}/recital/acharya-vazhi?adivan=1`).then(x => x.json());
-      gsatState.av.adivan = r && r.item ? r.item : null;
     } catch (e) {}
   }
   // The சூர்ணிகை is on by default for Tenkalai / Both (as before): fetch its
@@ -1066,9 +1098,6 @@ function renderVazhiSection() {
           <span class="gsat-av-btn x" onclick="gsatAvRemove(${i})">✕</span>
         </div>`).join("")
     : `<div class="gsat-empty-note" style="padding:6px 0">Nothing chosen yet — tick below</div>`;
-  const adivan = av.adivan
-    ? `<div class="gsat-av-chosen fixed"><span class="gsat-av-no">★</span><span class="gsat-av-name">${escHtml(av.adivan.name)}</span><span style="font-size:11px;color:#9a7a50">added at the very end</span></div>`
-    : "";
 
   const tabs = gavTabs();
   const tabRow = tabs.length > 1
@@ -1086,7 +1115,7 @@ function renderVazhiSection() {
 
   return `<div class="gsat-section">${head}
       <div class="gsat-vazhi-grid">
-        <div class="gsat-av-chosen-wrap">${chosen}${adivan}</div>
+        <div class="gsat-av-chosen-wrap">${chosen}</div>
         ${andavan}
         ${tabRow}
         <div class="gsat-av-list">${list}</div>
@@ -1203,9 +1232,14 @@ window.gsatToggleFixedText = async function(key, fid, checked) {
   if (container) render(container);
 };
 window.gsatToggleExplicit = async function(key, checked) {
-  gsatState.explicitToggles[key] = checked;
   const sec = EXPLICIT_SECTIONS.find(s => s.key === key);
   if (!sec) return;
+  if (checked && _explicitBlockedByAna(sec)) {
+    alert("Adiyen, இராமானுச நூற்றந்தாதி is not recited during Anadhyayana Kalam, so its sattrumurai cannot be added. 🙏");
+    gavRerender();
+    return;
+  }
+  gsatState.explicitToggles[key] = checked;
   const groupKey = `explicit_${key}`;
 
   if (checked) {
@@ -1403,7 +1437,7 @@ window.gsatSave = async function() {
 
   // Vazhi blocks in the chosen order (the host's ▲ ▼ order). The சூர்ணிகை
   // keeps its old block shape; the vazhi carry av_kind / av_id so the other
-  // scripts can be read back. Adivan (Vadakalai Madam) goes last of all.
+  // scripts can be read back.
   const vazhi_blocks = [];
   for (const key of (gsatState.av?.sel || [])) {
     if (key === "fx:4") {
@@ -1415,9 +1449,6 @@ window.gsatSave = async function() {
     if (!it || !it.lines.length) continue;
     vazhi_blocks.push({ av_kind: it.kind, av_id: it.id, acharya_id: it.acharya_id, author_name: it.name, lines: it.lines });
   }
-  const ad = gsatState.segment === "VM" ? gsatState.av?.adivan : null;
-  if (ad && ad.lines && ad.lines.length)
-    vazhi_blocks.push({ av_kind: ad.kind, av_id: ad.id, acharya_id: ad.acharya_id, author_name: ad.name, lines: ad.lines, at_end: 1 });
 
   // Muktaka mangalam
   const muktaka_lines = gsatState.fixedText.muktaka && gsatState.fixedTextLines[3]
