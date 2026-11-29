@@ -4343,15 +4343,13 @@ async function handleVazhiThaniyan(request, env) {
     const url  = new URL(request.url);
     const sect = url.searchParams.get("sect") === "V" ? "V" : "T";
 
-    // Lineage tab: no param = main guru parampara; lineage=VMM = Vanamamalai mutt,
-    // lineage=MT = Mudaliyandan Thirumaligai (both in pattam_no order)
+    // Lineage tab: no param = main guru parampara; otherwise one tab, in pattam_no order:
+    //   VMM = Vanamamalai mutt, MT = Mudaliyandan Thirumaligai (Tenkalai);
+    //   AA = Andavan Ashramam, PM = Parakala Madam (Vadakalai); AM = Ahobila Madam (Vadakalai Madam).
+    // The page decides which tabs a reader sees.
     const lp = url.searchParams.get("lineage");
-    const lineage = (lp === "VMM" || lp === "MT") ? lp : "";
-
-    // Vadakalai sub-groups shown after the common list (main list only, never on the VMM tab):
-    //   plain Vadakalai -> AA = Andavan Ashramam;  Vadakalai + subsect=madam -> AM = Ahobila Madam
-    const isMadam = sect === "V" && url.searchParams.get("subsect") === "madam";
-    const extra   = (sect === "V" && !lineage) ? (isMadam ? "AM" : "AA") : "#none";
+    const lineage = ["VMM", "MT", "AA", "PM", "AM"].includes(lp) ? lp : "";
+    const extra   = "#none";   // no group appended after the main list any more: each lineage is its own tab
 
     // Script (?script=te|kn|ml|deva|iast|gu|bn) — text from text_script, made offline by
     // transliterate_db.py. Lines are keyed "parent id|line_no", acharya_master by acharya_id.
@@ -4542,6 +4540,7 @@ async function handleVazhiThaniyan(request, env) {
 
   }
 }
+
 
 
 // ── /voice/entity-tags — NEW ADDITION ──────────────────
