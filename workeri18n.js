@@ -5818,7 +5818,99 @@ async function handleSuggest(request, env) {
     results.push(it);
   }
 
-  return suggJson({ script: script, q: qRaw, results: results });
+  /* Slokas: their own list, after the pasurams. A missing index (before
+     build_sugg_slokas.py has run) simply returns none. */
+  let slokas = [];
+  try { slokas = await suggSlokas(env, script, matchExpr, cmp, limit); } catch (e) { slokas = []; }
+
+  return suggJson({ script: script, q: qRaw, results: results, slokas: slokas });
+}
+
+/* ---------- slokas (Sthothram) ----------
+   A second, separate list beside the pasuram results, from the FTS table
+   search_sugg_slokas (filled by build_sugg_slokas.py): every stotra title
+   and every sloka line, in all eight scripts. The pasuram results above are
+   built exactly as before; the page shows these after them, keeping
+   "pasuram first".
+
+   The indexed text has the voicing subscripts (₁₂₃₄) removed so a reader
+   who types without them still matches; what is SHOWN is always read back
+   from stotra_master / stotra_line_master in the reader's own script. */
+const SUGG_SLOKA_COL = { ta: "ta", te: "te", kn: "kn", ml: "ml", deva: "deva", iast: "iast", gu: "gu", bn: "bn" };
+
+async function suggSlokas(env, script, matchExpr, cmp, limit) {
+  const col = SUGG_SLOKA_COL[script] || "ta";
+  const r = await env.db.prepare(
+    "SELECT txt, kind, sid, part, blk, lno FROM search_sugg_slokas " +
+    "WHERE search_sugg_slokas MATCH ? LIMIT " + SUGG_POOL
+  ).bind(matchExpr).all();
+
+  const titles = new Map(), lines = [];
+  for (const row of ((r && r.results) || [])) {
+    const kind = row.kind === "title" ? "name" : row.kind === "alias" ? "alias" : "line";
+    const sc = suggScore(row.txt, cmp, kind);
+    if (sc < 0) continue;
+    if (kind === "line") {
+      lines.push({ kind: "sloka", sid: row.sid, part: row.part, blk: row.blk, lno: row.lno, score: sc, key: row.txt });
+    } else {
+      const prev = titles.get(row.sid);
+      if (!prev || sc > prev.score) titles.set(row.sid, { kind: "stotra", sid: row.sid, score: sc });
+    }
+  }
+
+  // Titles first (they are what a reader usually means), then lines; one row
+  // per distinct line text, so a refrain does not fill the list.
+  const tl = Array.from(titles.values()).sort((a, b) => b.score - a.score);
+  lines.sort((a, b) => b.score - a.score);
+  const seen = new Set(), out = tl.slice(0, limit);
+  for (const l of lines) {
+    if (out.length >= limit) break;
+    if (seen.has(l.key)) continue;
+    seen.add(l.key); out.push(l);
+  }
+  if (!out.length) return [];
+
+  // Display text in the reader's script
+  const sids = [...new Set(out.map(o => o.sid))];
+  const tr = await env.db.prepare(
+    "SELECT stotra_id AS sid, by_part AS bp, COALESCE(title_" + col + ", title_ta) AS t " +
+    "FROM stotra_master WHERE stotra_id IN (" + sids.map(() => "?").join(",") + ")"
+  ).bind(...sids).all();
+  const tmap = new Map();
+  for (const x of ((tr && tr.results) || [])) tmap.set(x.sid, x);
+
+  const ls = out.filter(o => o.kind === "sloka");
+  const lmap = new Map(), nmap = new Map();
+  if (ls.length) {
+    const cond = ls.map(() => "(stotra_id = ? AND part_no = ? AND block_no = ?)").join(" OR ");
+    const binds = [];
+    for (const l of ls) binds.push(l.sid, l.part, l.blk);
+    const lr = await env.db.prepare(
+      "SELECT stotra_id AS sid, part_no AS p, block_no AS b, line_no AS n, sloka_no AS sn, " +
+      "       COALESCE(text_" + col + ", text_ta) AS t " +
+      "FROM stotra_line_master WHERE " + cond
+    ).bind(...binds).all();
+    for (const x of ((lr && lr.results) || [])) {
+      lmap.set(x.sid + "|" + x.p + "|" + x.b + "|" + x.n, x.t);
+      if (x.sn != null && x.sn > 0) nmap.set(x.sid + "|" + x.p + "|" + x.b, x.sn);
+    }
+  }
+
+  const res = [];
+  for (const o of out) {
+    const t = tmap.get(o.sid);
+    const title = t ? String(t.t || "").replace(/\s+/g, " ").trim() : "";
+    if (o.kind === "stotra") {
+      if (!title) continue;
+      res.push({ kind: "stotra", sid: o.sid, txt: title });
+    } else {
+      const txt = String(lmap.get(o.sid + "|" + o.part + "|" + o.blk + "|" + o.lno) || "").replace(/\s+/g, " ").trim();
+      if (!txt) continue;
+      res.push({ kind: "sloka", sid: o.sid, part: o.part, blk: o.blk, bp: t ? t.bp : 0,
+                 sn: nmap.get(o.sid + "|" + o.part + "|" + o.blk) || null, txt: txt, title: title });
+    }
+  }
+  return res;
 }
 
 /* Replace the IAST display text with the reader's own script.

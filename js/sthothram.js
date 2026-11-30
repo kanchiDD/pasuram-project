@@ -259,6 +259,8 @@
 
     blocks.forEach(function (b) {
       var card = [], num = null, lastProse = null;
+      // an anchor per block, so a search result can open the page at its sloka
+      html += '<span class="sth-anchor" id="sb' + b.lines[0].block_no + '"></span>';
       b.lines.forEach(function (l) {
         var t = esc(l.text);
         if (l.line_type === "part_title") { html += flush(); html += '<div class="sth-part">' + t + "</div>"; return; }
@@ -306,6 +308,24 @@
       '<div class="sth-foot"><a class="sth-back" href="' + backHref + '">' + esc(backLabel) + "</a></div>";
     $("sthBody").innerHTML = html;
     floatNav(true);
+  }
+
+  // ── open the page at one sloka (from search): scroll to its block and
+  //    light it up briefly. Everything up to the next block's anchor is lit.
+  function jumpTo(blk) {
+    var a = document.getElementById("sb" + blk);
+    if (!a) return;
+    if (!document.getElementById("sthHitCss")) {
+      var st = document.createElement("style"); st.id = "sthHitCss";
+      st.textContent = ".sth-hit{background:#FFF0CC !important;box-shadow:0 0 0 2px #C9A84C;border-radius:8px;transition:background 1.2s}";
+      document.head.appendChild(st);
+    }
+    var lit = [];
+    for (var el = a.nextElementSibling; el && !el.classList.contains("sth-anchor"); el = el.nextElementSibling) {
+      el.classList.add("sth-hit"); lit.push(el);
+    }
+    (lit[0] || a).scrollIntoView({ block: "center" });
+    setTimeout(function () { lit.forEach(function (el) { el.classList.remove("sth-hit"); }); }, 3000);
   }
 
   // ── floating buttons on a sloka page (same as the prabandham pages):
@@ -364,7 +384,7 @@
     var sc = getScript();
     loadFont(sc);
     $("sthRoot").style.fontFamily = FONT[sc];
-    var m = /^#s(\d+)(?:p(\d+))?$/.exec(location.hash || "");
+    var m = /^#s(\d+)(?:p(\d+))?(?:b(\d+))?$/.exec(location.hash || "");
     $("sthBody").innerHTML = '<div class="sth-msg">Loading…</div>';
     floatNav(false);
 
@@ -382,6 +402,7 @@
             }).join("") + "</div>";
             renderStotra(s, { listHref: "#", listLabel: "← All stotras", tabs: tabs });
             window.scrollTo(0, 0);
+            if (m[3]) jumpTo(+m[3]);
             document.title = (s.name_en || "Sthothram") + " — Arulicheyal";
           });
         }
@@ -393,6 +414,7 @@
           pos: part + " / " + total
         });
         window.scrollTo(0, 0);
+        if (m[3]) jumpTo(+m[3]);
         document.title = (s.name_en || "Sthothram") + " " + part + " — Arulicheyal";
       }).catch(function () {
         $("sthBody").innerHTML = '<div class="sth-msg">This part could not be loaded. ' +
@@ -416,6 +438,7 @@
           location.replace("#"); return;           // (script switched on its page, or an old link) -> back to the list
         }
         renderStotra(s); window.scrollTo(0, 0);
+        if (m[3]) jumpTo(+m[3]);
         document.title = (s.name_en || "Sthothram") + " — Arulicheyal";
       }).catch(function () {
         $("sthBody").innerHTML = '<div class="sth-msg">This stotra could not be loaded. ' +

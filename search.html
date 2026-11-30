@@ -121,6 +121,7 @@
       <div class="ss-chip" data-q="periyazhwar thirumozhi mudhal pathu">periyazhwar thirumozhi mudhal pathu</div>
       <div class="ss-chip" data-q="srirangam">srirangam</div>
       <div class="ss-chip" data-q="koil">koil</div>
+      <div class="ss-chip" data-q="purusha suktam">purusha suktam</div>
     </div>
   </main>
 
@@ -163,7 +164,8 @@ const SCRIPTS = [
 
 const MIN_CHARS = 3;
 const DEBOUNCE  = 180;
-const MAX_ROWS  = 9;
+const MAX_ROWS  = 9;     // pasuram rows (destinations, names, lines)
+const MAX_SLOKA = 6;     // sloka rows, always shown after the pasurams
 
 function activeScript() {
   try { return (localStorage.getItem("script") || "ta").toLowerCase(); }
@@ -376,8 +378,8 @@ const clear = document.getElementById("ss-clear");
 const spin  = document.getElementById("ss-spin");
 const hint  = document.getElementById("ss-hint");
 
-input.placeholder = "Search pasurams, sections, temples…";
-hint.textContent  = "Three letters is enough. Whole phrases work too — try naming a pathu or a thirumozhi.";
+input.placeholder = "Search pasurams, slokas, sections, temples…";
+hint.textContent  = "Three letters is enough. Whole phrases work too — try naming a pathu or a thirumozhi, or a few words of a sloka.";
 
 let rows = [], active = -1, timer = null, seq = 0;
 
@@ -408,12 +410,17 @@ function render() {
   let lastGroup = null;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    const group = (r.kind === "dest") ? "go" : (r.kind === "line" ? "line" : "name");
+    const group = (r.kind === "dest") ? "go"
+                : r.kind === "line" ? "line"
+                : r.kind === "stotra" ? "stotra"
+                : r.kind === "sloka" ? "sloka" : "name";
     if (group !== lastGroup) {
       html += '<div class="ss-sep">' +
               (askingAbout ? esc(askingAbout) + " \u2014 do you mean"
                  : group === "go" ? "Go to"
-                 : group === "name" ? "Matching names" : "In the pasurams") +
+                 : group === "name" ? "Matching names"
+                 : group === "stotra" ? "Sthothram"
+                 : group === "sloka" ? "In the slokas" : "In the pasurams") +
               "</div>";
       lastGroup = group;
     }
@@ -438,7 +445,7 @@ async function askIndex(q, signal) {
               "&limit=8";
   const res  = await fetch(url, { signal: signal });
   const data = await res.json();
-  return (data && data.results) || [];
+  return { results: (data && data.results) || [], slokas: (data && data.slokas) || [] };
 }
 
 let ctrl = null;
@@ -459,13 +466,14 @@ async function run(q) {
   if (mine !== seq) return;              // a later keystroke already won
   spin.classList.remove("show");
 
-  const idxRows = settled[0].status === "fulfilled" ? settled[0].value : [];
+  const idx     = settled[0].status === "fulfilled" ? settled[0].value : { results: [], slokas: [] };
+  const idxRows = idx.results;
   const resRows = settled[1].status === "fulfilled" ? settled[1].value : [];
 
   if (settled[0].status === "rejected" && settled[0].reason &&
       settled[0].reason.name === "AbortError") return;
 
-  rows        = merge(resRows, idxRows);
+  rows        = merge(resRows, idxRows).concat(slokaRows(idx.slokas));
   askingAbout = null;
   active      = -1;
   render();
@@ -524,6 +532,27 @@ function merge(resRows, idxRows) {
   return out.slice(0, MAX_ROWS);
 }
 
+/* Slokas come after every pasuram row ("pasuram first"): stotra titles,
+   then matching sloka lines. They open the Sthothram page, at the sloka. */
+function slokaRows(list) {
+  const out = [], seen = new Set();
+  (list || []).forEach(function (r) {
+    if (!r || !r.txt) return;
+    const k = r.kind + "|" + String(r.txt).replace(/\s+/g, "").toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    if (r.kind === "stotra") {
+      out.push({ kind: "stotra", txt: r.txt, sub: "Stotra", icon: "fa-hands-praying", sid: r.sid });
+    } else if (r.kind === "sloka") {
+      out.push({ kind: "sloka", txt: r.txt,
+                 sub: (r.title || "Sloka") + (r.sn ? "  \u00b7  sloka " + r.sn : ""),
+                 icon: "fa-feather-pointed",
+                 sid: r.sid, part: r.part, blk: r.blk, bp: r.bp });
+    }
+  });
+  return out.slice(0, MAX_SLOKA);
+}
+
 /* ── typing ─────────────────────────────────────────────────── */
 
 function onType() {
@@ -549,6 +578,11 @@ async function choose(i) {
   if (!r) return;
 
   if (r.fn) { go(r.fn, r.args, r.txt); return; }
+  if (r.kind === "stotra") { window.location.href = "sthothram.html#s" + r.sid; return; }
+  if (r.kind === "sloka") {
+    window.location.href = "sthothram.html#s" + r.sid + (r.bp ? "p" + r.part : "") + "b" + r.blk;
+    return;
+  }
   if (r.kind === "line") { go("_openGlobalPasuram", [Number(r.gno)], r.txt); return; }
 
   const direct = DIRECT_ROUTE[r.etype];
