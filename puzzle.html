@@ -55,6 +55,8 @@
     .solved .sname    { font-size: 12.5px; font-weight: 700; }
     .solved .snote    { font-size: 11px; margin-top: 3px; opacity: .8; }
     .solved .smembers { font-size: 11.5px; margin-top: 4px; line-height: 1.5; opacity: .85; }
+    .solved .mrow     { display: block; margin-top: 5px; }
+    .solved .msub     { display: block; font-size: 10.5px; opacity: .8; }
     .lv0 { background: #F5D96B; color: #4A3728; }
     .lv1 { background: #A8C96B; color: #2C3A16; }
     .lv2 { background: #8FB8D8; color: #1E3448; }
@@ -246,7 +248,7 @@ var REGION_NAME = {
 };
 
 /* Colour by how approachable the group is, not by the order it arrived. */
-var LEVEL_OF = { region: 0, pasuram: 1, author: 2, section: 3 };
+var LEVEL_OF = { region: 0, desam_lines: 0, sang: 0, pasuram: 1, author: 2, acharya_star: 2, section: 3 };
 
 function groupTitle(label) {
   if (!label) return "";
@@ -254,7 +256,28 @@ function groupTitle(label) {
   if (label.kind === "author")  return disp(label.name);
   if (label.kind === "section") return disp(label.name);
   if (label.kind === "pasuram") return pasuramTitle(label);
+  if (label.kind === "desam_lines") return label.desam ? disp(label.desam.name) : "";
+  if (label.kind === "sang")    return disp(label.name);
+  if (label.kind === "acharya_star") return disp(label.star);
   return "";
+}
+
+/* Where one line comes from, for the groups whose four lines come from
+   four different pasurams: the work, its pathu and thirumozhi where it has
+   them, the pasuram's number in it, and the overall number. */
+function srcNote(src) {
+  if (!src) return "";
+  var bits = [];
+  if (src.sname) bits.push(disp(src.sname));
+  var sid = src.sid;
+  if (sid != null && PATHU_SECTIONS[sid] && src.pathu) bits.push(disp(src.pathu));
+  if (sid != null && (PATHU_SECTIONS[sid] || THIRU_SECTIONS[sid])) {
+    var t = src.thiru || src.sub;
+    if (t) bits.push(disp(t));
+  }
+  if (src.lno != null) bits.push("pasuram " + src.lno);
+  if (src.gno != null) bits.push("no. " + src.gno);
+  return bits.join("  \u00b7  ");
 }
 
 /* Which sections are subdivided, and how deep. A verse of Periyazhwar
@@ -284,7 +307,16 @@ function pasuramTitle(label) {
 
 /* The line under the title: the number a reader can look up, and a way in. */
 function groupNote(label) {
-  if (!label || label.kind !== "pasuram" || !label.gno) return "";
+  if (!label) return "";
+  if (label.kind === "desam_lines")  return '<div class="snote">Lines from four works sung on this divyadesam</div>';
+  if (label.kind === "sang")         return '<div class="snote">Divyadesams sung by this azhwar</div>';
+  if (label.kind === "acharya_star") return '<div class="snote">Acharyas born on this star</div>';
+  if (label.kind !== "pasuram" || !label.gno) return "";
+  if (label.desam && label.desam.name) {
+    var d = esc(disp(label.desam.name)) + "  \u00b7  no. " + label.gno;
+    if (label.lno) d += "  \u00b7  pasuram " + label.lno + " of the section";
+    return '<div class="snote">Sung on ' + d + '</div>';
+  }
   var n = "no. " + label.gno;
   if (label.lno) n += "  \u00b7  pasuram " + label.lno + " of the section";
   /* Plain text, not a link. The site navigates by state inside tree.html,
@@ -356,7 +388,7 @@ function renderBoard() {
     return '<div class="solved lv' + g.level + '">' +
              '<div class="sname">' + esc(groupTitle(g.label)) + '</div>' +
              groupNote(g.label) +
-             '<div class="smembers">' + g.members.map(function (m) { return esc(disp(m)); }).join("  &middot;  ") + '</div>' +
+             '<div class="smembers">' + membersHtml(g) + '</div>' +
            '</div>';
   }).join("");
 
@@ -392,6 +424,21 @@ function renderBoard() {
   if (sub) sub.addEventListener("click", onSubmit);
   var sh = document.getElementById("shareBtn");
   if (sh) sh.addEventListener("click", doShare);
+}
+
+/* Members of a solved group. Lines from four different pasurams each get
+   their own row with their source; an acharya carries his birth month. */
+function membersHtml(g) {
+  var withSrc = g.members.some(function (m) { return m.src; });
+  if (withSrc) {
+    return g.members.map(function (m) {
+      return '<span class="mrow">' + esc(disp(m.text)) +
+             (m.src ? '<span class="msub">' + esc(srcNote(m.src)) + '</span>' : "") + '</span>';
+    }).join("");
+  }
+  return g.members.map(function (m) {
+    return esc(disp(m.text)) + (m.month ? " (" + esc(disp(m.month)) + ")" : "");
+  }).join("  &middot;  ");
 }
 
 var SQUARE = ["🟨", "🟩", "🟦", "🟪"];
@@ -485,7 +532,7 @@ function start(data) {
     return {
       label: g.label,
       level: LEVEL_OF[g.label && g.label.kind] != null ? LEVEL_OF[g.label.kind] : 1,
-      members: g.tiles.map(function (t) { return t.text; })
+      members: g.tiles.map(function (t) { return { text: t.text, src: t.src || null, month: t.month || null }; })
     };
   });
 

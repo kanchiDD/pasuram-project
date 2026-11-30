@@ -6095,7 +6095,35 @@ function pzDayPlan(seed) {
   const ithara = r() < PZ_ITHARA_SHARE;
   const sect = pzPick(r, PZ_ITHARA_SECTS);
   const form = r() < 0.5 ? "verse" : "work";
-  return ithara ? { ithara: true, sect: sect, form: form } : { ithara: false };
+  const base = ithara ? { ithara: true, sect: sect, form: form } : { ithara: false };
+  if (String(seed) >= PZ_V2_FROM) base.v2 = pzV2Plan(seed, base);
+  return base;
+}
+
+/* ── v2 boards (from PZ_V2_FROM) ─────────────────────────────────────
+   Agreed with Seechu (30 Nov 2026): the region group came round every
+   day and only five regions hold four desams, so the same names kept
+   returning. From this date each of three slots draws its kind from the
+   date, which multiplies the boards a reader can meet:
+     verse  — four lines of one pasuram (any), or of a pasuram sung on a
+              divyadesam (the reveal then names the desam too)
+     place  — four desams of a region, four lines from four works on one
+              divyadesam (the reveal gives each line's work and number),
+              or four desams sung by one azhwar
+     person — the azhwar group, or four acharyas who share a birth star
+              (drawn from the Thaniyan & Vazhi cards, all lineages)
+   The fourth slot (thaniyan / ithara work) is unchanged. Boards dated
+   before PZ_V2_FROM are built exactly as before.
+   ──────────────────────────────────────────────────────────────────── */
+const PZ_V2_FROM = "2026-12-01";
+function pzV2Plan(seed, base) {
+  const r = pzRand(seed + "#plan2");
+  const a = r(), b = r(), c = r();          // always three draws, so the plan is stable
+  return {
+    verse:  (base.ithara && base.form === "verse") ? "any" : (a < 0.5 ? "desam" : "any"),
+    place:  b < 0.4 ? "desam_lines" : (b < 0.75 ? "sang" : "region"),
+    person: c < 0.6 ? "azhwar" : "acharya"
+  };
 }
 
 /* ── facts ────────────────────────────────────────────────────────────
@@ -6467,10 +6495,386 @@ async function pzGroupItharaWork(env, rnd, sect) {
   return null;
 }
 
+/* ── v2 group templates ──────────────────────────────────────────────
+   Used only by pzBuildBoardV2, so older boards are untouched.
+   ──────────────────────────────────────────────────────────────────── */
+
+/* Divyadesams with verses in the four thousand: how many verses, and in
+   how many different works. One query, reused by both desam templates. */
+async function pzDesamPool(env) {
+  const r = await env.db.prepare(
+    "SELECT m.divyadesam_id AS id, d.canonical_name AS name, d.traditional_region AS rg, " +
+    "       COUNT(*) AS nv, COUNT(DISTINCT s.section_id) AS ns " +
+    "FROM pasuram_divyadesam_map m " +
+    "JOIN divyadesam_master d ON d.divyadesam_id = m.divyadesam_id " +
+    "JOIN section_master s ON m.global_no BETWEEN s.global_no_start AND s.global_no_end " +
+    "WHERE s.sect = 'B' GROUP BY m.divyadesam_id, d.canonical_name, d.traditional_region"
+  ).all();
+  return pzRows(r);
+}
+
+/* The verse part of pzGroupOnePasuram, for a verse already chosen. */
+async function pzPasuramGroupAt(env, rnd, gno) {
+  const r = await env.db.prepare(
+    "SELECT line_no, line_text FROM pasuram_line_master WHERE global_no = ? ORDER BY line_no"
+  ).bind(gno).all();
+  const lines = pzRows(r);
+  if (lines.length < 4) return null;
+
+  const chosen = pzSome(rnd, lines, 4);
+  const uniq = await pzUniqueLines(env, chosen.map(l => l.line_text));
+  if (chosen.some(l => !uniq.has(l.line_text))) return null;
+
+  const cr = await env.db.prepare(
+    "SELECT p.section_id AS sid, p.local_pasuram_no AS lno, " +
+    "       IFNULL(p.is_annex,0) AS annex, " +
+    "       s.section_name AS sname, " +
+    "       th.thirumozhi_no AS tno, th.thirumozhi_name AS tname, " +
+    "       th.thirumozhi_heading AS thead, " +
+    "       pa.pathu_no AS pno, pa.pathu_name AS pname, " +
+    "       pa.sub_unit_no AS suno, pa.pathu_subunit_name AS suname " +
+    "FROM pasuram_master p " +
+    "LEFT JOIN section_master s    ON s.section_id = p.section_id " +
+    "LEFT JOIN thirumozhi_master th ON th.thirumozhi_id = p.thirumozhi_id " +
+    "LEFT JOIN pathu_master pa     ON pa.pathu_id = p.pathu_id " +
+    "WHERE p.global_no = ?"
+  ).bind(gno).all();
+  const c = pzRows(cr)[0] || {};
+  if (c.annex) return null;
+
+  return {
+    axis: "pasuram:" + gno,
+    label: {
+      kind: "pasuram",
+      gno: gno,
+      sid: c.sid != null ? c.sid : null,
+      sname: c.sname || null,
+      lno: c.lno != null ? c.lno : null,
+      pathu: c.pname ? { no: c.pno, name: c.pname, suno: c.suno, suname: c.suname } : null,
+      thiru: (c.thead || c.tname) ? { no: c.tno, name: c.tname, heading: c.thead } : null
+    },
+    tiles: chosen.map(l => ({ kind: "line", gno: gno, line_no: l.line_no, text: l.line_text }))
+  };
+}
+
+/* Four lines of one pasuram sung on a divyadesam. The reveal names the
+   desam as well as the verse. */
+async function pzGroupDesamPasuram(env, rnd) {
+  const pool = await pzDesamPool(env);
+  if (!pool.length) return null;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const d = pzPick(rnd, pool);
+    const gr = await env.db.prepare(
+      "SELECT m.global_no AS g FROM pasuram_divyadesam_map m " +
+      "JOIN section_master s ON m.global_no BETWEEN s.global_no_start AND s.global_no_end " +
+      "WHERE s.sect = 'B' AND m.divyadesam_id = ? ORDER BY m.global_no"
+    ).bind(d.id).all();
+    const gnos = pzRows(gr).map(x => x.g);
+    if (!gnos.length) continue;
+    const g = await pzPasuramGroupAt(env, rnd, pzPick(rnd, gnos));
+    if (!g) continue;
+    g.label.desam = { id: d.id, name: d.name };
+    return g;
+  }
+  return null;
+}
+
+/* Four lines, each from a pasuram of a DIFFERENT work, all sung on one
+   divyadesam. The reader has to know the desam, not one verse. At most one
+   line may name the desam outright, or the group gives itself away. */
+async function pzGroupDesamLines(env, rnd, avoidAuthors, avoidSections, avoidDesams) {
+  const pool = (await pzDesamPool(env)).filter(d => d.ns >= 4 && !avoidDesams.has(d.id));
+  if (!pool.length) return null;
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const d = pzPick(rnd, pool);
+    const vr = await env.db.prepare(
+      "SELECT m.global_no AS g, s.section_id AS sid, s.section_name AS sname, " +
+      "       p.local_pasuram_no AS lno, IFNULL(p.is_annex,0) AS annex, am.author_id AS au, " +
+      "       th.thirumozhi_name AS tname, th.thirumozhi_heading AS thead, " +
+      "       pt.pathu_name AS pname, pt.pathu_subunit_name AS suname " +
+      "FROM pasuram_divyadesam_map m " +
+      "JOIN section_master s ON m.global_no BETWEEN s.global_no_start AND s.global_no_end " +
+      "LEFT JOIN pasuram_master p ON p.global_no = m.global_no " +
+      "LEFT JOIN pasuram_author_map am ON am.global_no = m.global_no " +
+      "LEFT JOIN thirumozhi_master th ON th.thirumozhi_id = p.thirumozhi_id " +
+      "LEFT JOIN pathu_master pt ON pt.pathu_id = p.pathu_id " +
+      "WHERE s.sect = 'B' AND m.divyadesam_id = ? ORDER BY m.global_no"
+    ).bind(d.id).all();
+
+    const bySec = new Map();
+    for (const row of pzRows(vr)) {
+      if (row.annex) continue;
+      if (row.au != null && avoidAuthors.has(row.au)) continue;
+      if (avoidSections.has(row.sid)) continue;
+      if (!bySec.has(row.sid)) bySec.set(row.sid, []);
+      bySec.get(row.sid).push(row);
+    }
+    const secs = [...bySec.keys()];
+    if (secs.length < 4) continue;
+
+    /* Four different works; where the desam allows it, four different
+       azhwars too (Periyazhwar's two works would otherwise make a pair). */
+    const authorsAvail = new Set([].concat(...secs.map(k => bySec.get(k).map(x => x.au))));
+    let four = null;
+    for (let k = 0; k < 6 && !four; k++) {
+      const pick = pzSome(rnd, secs, 4);
+      const aus = new Set(pick.map(sid => bySec.get(sid)[0].au));
+      if (authorsAvail.size >= 4 && aus.size < 4) continue;
+      four = pick;
+    }
+    if (!four) continue;
+
+    const tiles = [];
+    let named = 0, bad = false;
+    for (const sid of four) {
+      const v = pzPick(rnd, bySec.get(sid));
+      const lr = await env.db.prepare(
+        "SELECT line_no, line_text FROM pasuram_line_master WHERE global_no = ? ORDER BY line_no"
+      ).bind(v.g).all();
+      const lines = pzRows(lr);
+      if (!lines.length) { bad = true; break; }
+      const l = pzPick(rnd, lines);
+      if (pzNamesItsWork(l.line_text, d.name)) named++;
+      tiles.push({ kind: "line", gno: v.g, line_no: l.line_no, text: l.line_text,
+                   src: { sid: sid, sname: v.sname, lno: v.lno, gno: v.g,
+                          pathu: v.pname || null, sub: v.suname || null,
+                          thiru: v.thead || v.tname || null } });
+    }
+    if (bad || named > 1) continue;
+
+    const uniq = await pzUniqueLines(env, tiles.map(t => t.text));
+    if (tiles.some(t => !uniq.has(t.text))) continue;
+
+    return {
+      axis: "desam:" + d.id,
+      label: { kind: "desam_lines", desam: { id: d.id, name: d.name } },
+      tiles: tiles
+    };
+  }
+  return null;
+}
+
+/* Four divyadesams sung by one azhwar. */
+async function pzGroupSang(env, rnd, avoidAuthors, avoidDesams) {
+  const ar = await env.db.prepare(
+    "SELECT author_id AS id, canonical_name AS name FROM author_master WHERE author_type = 'azhwar'"
+  ).all();
+  const azhwars = pzRows(ar).filter(a => !avoidAuthors.has(a.id));
+  if (!azhwars.length) return null;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const a = pzPick(rnd, azhwars);
+    const dr = await env.db.prepare(
+      "SELECT DISTINCT m.divyadesam_id AS id, d.canonical_name AS name, d.traditional_region AS rg " +
+      "FROM pasuram_divyadesam_map m " +
+      "JOIN pasuram_author_map pa ON pa.global_no = m.global_no " +
+      "JOIN divyadesam_master d ON d.divyadesam_id = m.divyadesam_id " +
+      "WHERE pa.author_id = ? ORDER BY m.divyadesam_id"
+    ).bind(a.id).all();
+    const desams = pzRows(dr).filter(x => !avoidDesams.has(x.id));
+    if (desams.length < 5) continue;            // a choice of at least five, so it is a puzzle
+    const four = pzSome(rnd, desams, 4);
+    return {
+      axis: "sang:" + a.id,
+      label: { kind: "sang", id: a.id, name: a.name },
+      tiles: four.map(x => ({ kind: "desam", id: x.id, text: x.name, region: x.rg }))
+    };
+  }
+  return null;
+}
+
+/* Four acharyas who share a birth star, from every lineage on the
+   Thaniyan & Vazhi page. Left out: Perumal, Thayar and the azhwars (ids
+   1, 2, 4-15), whose names would pair with their own verse tiles; and any
+   acharya whose star or month differs between the two sampradayams — one
+   board is served to everyone, so a tile must be true for every reader. */
+const PZ_ACH_SKIP = new Set([1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+const PZ_STAR_FOLD = { "ஸ்வாதி": "சுவாதி",       // ஸ்வாதி → சுவாதி
+                       "அஸ்வினி": "அசுவினி" }; // அஸ்வினி → அசுவினி
+function pzStarKey(s) { s = String(s || "").trim(); return PZ_STAR_FOLD[s] || s; }
+/* Two cards can hold one acharya (the general list and a thirumaligai list,
+   numbered "(9) ..." there, sometimes with ஸ்வாமி or a second name in
+   brackets), so the comparison drops all of that. */
+function pzNameKey(s) {
+  return String(s || "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/ஸ்ரீ/g, "")
+    .replace(/ஸ்வாமி/g, "")
+    .replace(/ையா/g, "ைஆ")              // கந்தாடையாண்டான் = கந்தாடை ஆண்டான்
+    .replace(/[\s\-.]+/g, "");
+}
+/* The tile shows the name without the thirumaligai list's "(9) " number. */
+function pzTileName(s) { return String(s || "").replace(/^\s*\([^)]*\)\s*/, "").trim(); }
+
+async function pzGroupAcharyaStar(env, rnd) {
+  const r = await env.db.prepare(
+    "SELECT a.acharya_id AS id, a.canonical_name AS name, " +
+    "       a.tamil_month AS m, a.star AS st, a.tamil_month_v AS mv, a.star_v AS sv " +
+    "FROM acharya_master a " +
+    "WHERE (IFNULL(a.star,'') <> '' OR IFNULL(a.star_v,'') <> '') " +
+    "  AND (EXISTS (SELECT 1 FROM acharya_thaniyan_master t WHERE t.acharya_id = a.acharya_id) " +
+    "    OR EXISTS (SELECT 1 FROM acharya_vazhi_thirunamam_master v WHERE v.acharya_id = a.acharya_id) " +
+    "    OR EXISTS (SELECT 1 FROM acharya_naalpattu_master n WHERE n.acharya_id = a.acharya_id))"
+  ).all();
+
+  const byName = new Map();
+  for (const row of pzRows(r)) {
+    if (PZ_ACH_SKIP.has(row.id)) continue;
+    if (row.st && row.sv && pzStarKey(row.st) !== pzStarKey(row.sv)) continue;
+    if (row.m && row.mv && String(row.m).trim() !== String(row.mv).trim()) continue;
+    const star = row.st || row.sv, month = row.m || row.mv;
+    if (!star || !month) continue;
+    const k = pzNameKey(row.name);
+    const prev = byName.get(k);
+    if (prev) { if (prev.starKey !== pzStarKey(star)) prev.clash = true; continue; }
+    byName.set(k, { id: row.id, name: pzTileName(row.name), star: String(star).trim(),
+                    starKey: pzStarKey(star), month: String(month).trim() });
+  }
+
+  const byStar = new Map();
+  for (const a of byName.values()) {
+    if (a.clash) continue;
+    if (!byStar.has(a.starKey)) byStar.set(a.starKey, []);
+    byStar.get(a.starKey).push(a);
+  }
+  const stars = [...byStar.keys()].filter(k => byStar.get(k).length >= 4).sort();
+  if (!stars.length) return null;
+
+  const key = pzPick(rnd, stars);
+  const four = pzSome(rnd, byStar.get(key), 4);
+  return {
+    axis: "astar:" + key,
+    label: { kind: "acharya_star", star: key },
+    tiles: four.map(a => ({ kind: "acharya", id: a.id, text: a.name, starKey: a.starKey, month: a.month }))
+  };
+}
+
+/* The v2 board: same four slots and the same proof, with each slot's kind
+   taken from the day's plan. */
+async function pzBuildBoardV2(env, rnd, plan) {
+  const v = plan.v2;
+
+  /* verse slot */
+  let g1;
+  if (plan.ithara && plan.form === "verse") g1 = await pzGroupOnePasuram(env, rnd, [plan.sect]);
+  else if (v.verse === "desam")             g1 = await pzGroupDesamPasuram(env, rnd);
+  else                                      g1 = await pzGroupOnePasuram(env, rnd, ["B"]);
+  if (!g1) return { ok: false, why: "no pasuram group" };
+
+  const f1 = await pzVerseFacts(env, [g1.tiles[0].gno]);
+  const s1 = f1.get(g1.tiles[0].gno);
+  if (!s1) return { ok: false, why: "pasuram had no usable facts" };
+
+  const badAuthors = new Set(), badSections = new Set(), badRegions = new Set(), badDesams = new Set();
+  function absorb(set) {
+    for (const f of set) {
+      if (f.startsWith("author:"))  badAuthors.add(Number(f.slice(7)));
+      if (f.startsWith("section:")) badSections.add(Number(f.slice(8)));
+      if (f.startsWith("region:"))  badRegions.add(f.slice(7));
+      if (f.startsWith("desam:"))   badDesams.add(Number(f.slice(6)));
+    }
+  }
+  absorb(s1);
+
+  /* person slot */
+  let g3;
+  if (v.person === "acharya") {
+    g3 = await pzGroupAcharyaStar(env, rnd);
+    if (!g3) return { ok: false, why: "no acharya group" };
+  } else {
+    g3 = await pzGroupAzhwar(env, rnd, badAuthors);
+    if (!g3) return { ok: false, why: "no azhwar group" };
+    badAuthors.add(Number(g3.axis.slice(7)));
+    for (const t of g3.tiles) if (t.kind === "work") badSections.add(t.sid);
+    const sth = g3.tiles.find(t => t.kind === "sthalam");
+    if (sth && sth.desam) { badRegions.add(sth.desam.rg); badDesams.add(sth.desam.id); }
+    const l3 = g3.tiles.filter(t => t.kind === "line").map(t => t.gno);
+    const f3 = await pzVerseFacts(env, [...new Set(l3)]);
+    for (const set of f3.values()) absorb(set);
+  }
+
+  /* work slot */
+  let g4;
+  if (plan.ithara && plan.form === "work") {
+    g4 = await pzGroupItharaWork(env, rnd, plan.sect);
+    if (!g4) return { ok: false, why: "no ithara work group" };
+  } else {
+    g4 = await pzGroupThaniyan(env, rnd, badSections, badAuthors);
+    if (!g4) return { ok: false, why: "no thaniyan group" };
+  }
+  if (g4.axis.startsWith("section:")) badSections.add(Number(g4.axis.slice(8)));
+  const l4 = g4.tiles.filter(t => t.kind === "line").map(t => t.gno);
+  const f4 = await pzVerseFacts(env, [...new Set(l4)]);
+  for (const set of f4.values()) absorb(set);
+
+  /* place slot */
+  let g2;
+  if (v.place === "desam_lines") {
+    g2 = await pzGroupDesamLines(env, rnd, badAuthors, badSections, badDesams);
+    if (!g2) return { ok: false, why: "no desam lines group" };
+  } else if (v.place === "sang") {
+    g2 = await pzGroupSang(env, rnd, badAuthors, badDesams);
+    if (!g2) return { ok: false, why: "no sang group" };
+  } else {
+    g2 = await pzGroupRegion(env, rnd, badRegions);
+    if (!g2) return { ok: false, why: "no region group" };
+  }
+
+  const groups = [g1, g2, g3, g4];
+  const tiles = [];
+  groups.forEach((g, gi) => g.tiles.forEach(t => { t.group = gi; tiles.push(t); }));
+  if (tiles.length !== 16) return { ok: false, why: "not sixteen tiles" };
+
+  const withFacts = await pzAttachFacts(env, tiles, plan);
+  if (!withFacts) return { ok: false, why: "a verse had no usable facts" };
+
+  const seen = new Set();
+  for (const t of tiles) {
+    const k = String(t.text || "");
+    if (!k || seen.has(k)) return { ok: false, why: "two tiles read the same" };
+    seen.add(k);
+  }
+
+  const verdict = validate(tiles.map(t => ({ text: t.text, facts: t.facts })));
+  if (!verdict.sound) {
+    return { ok: false, why: verdict.solutions + " solutions", groups: groups, verdict: verdict };
+  }
+  return {
+    ok: true,
+    dull: verdict.candidateGroups < PZ_MIN_INTEREST,
+    why: null, groups: groups, tiles: tiles, verdict: verdict
+  };
+}
+
 /* ── facts for every tile kind ───────────────────────────────────── */
-async function pzAttachFacts(env, tiles) {
+async function pzAttachFacts(env, tiles, plan) {
   const gnos = [...new Set(tiles.filter(t => t.kind === "line").map(t => t.gno))];
   const vf = await pzVerseFacts(env, gnos);
+
+  /* v2 only: a desam tile also carries every azhwar who sang it, so the
+     "desams sung by one azhwar" group is proved unique against the others.
+     Older boards never had this fact and must not change. */
+  const sang = new Map();
+  if (plan && plan.v2) {
+    const ids = [];
+    for (const t of tiles) {
+      if (t.kind === "desam") ids.push(t.id);
+      if (t.kind === "sthalam" && t.desam) ids.push(t.desam.id);
+    }
+    const uniq = [...new Set(ids)];
+    if (uniq.length) {
+      const sr = await env.db.prepare(
+        "SELECT DISTINCT m.divyadesam_id AS d, pa.author_id AS a " +
+        "FROM pasuram_divyadesam_map m JOIN pasuram_author_map pa ON pa.global_no = m.global_no " +
+        "WHERE m.divyadesam_id IN (" + uniq.map(() => "?").join(",") + ")"
+      ).bind(...uniq).all();
+      for (const row of pzRows(sr)) {
+        if (!sang.has(row.d)) sang.set(row.d, []);
+        sang.get(row.d).push(row.a);
+      }
+    }
+  }
 
   for (const t of tiles) {
     const f = new Set();
@@ -6481,12 +6885,19 @@ async function pzAttachFacts(env, tiles) {
     } else if (t.kind === "desam") {
       f.add("desam:" + t.id);
       f.add("region:" + t.region);
+      for (const a of (sang.get(t.id) || [])) f.add("sang:" + a);
+    } else if (t.kind === "acharya") {
+      f.add("astar:" + t.starKey);
+      f.add("acharya:" + t.id);
     } else if (t.kind === "star") {
       f.add("star:" + t.star_no);
       for (const a of t.authors) f.add("author:" + a);
     } else if (t.kind === "sthalam") {
       for (const a of t.authors) f.add("author:" + a);
-      if (t.desam) { f.add("desam:" + t.desam.id); f.add("region:" + t.desam.rg); }
+      if (t.desam) {
+        f.add("desam:" + t.desam.id); f.add("region:" + t.desam.rg);
+        for (const a of (sang.get(t.desam.id) || [])) f.add("sang:" + a);
+      }
     } else if (t.kind === "work") {
       f.add("section:" + t.sid);
       f.add("author:" + t.author);
@@ -6502,6 +6913,7 @@ async function pzAttachFacts(env, tiles) {
 /* ── build and prove ─────────────────────────────────────────────── */
 async function pzBuildBoard(env, rnd, plan) {
   plan = plan || { ithara: false };
+  if (plan.v2) return pzBuildBoardV2(env, rnd, plan);
   /* Groups are drawn in an order that lets each one exclude what the
      earlier ones already used. Two groups sharing a spare axis — the
      same author, the same section — is what makes tiles swappable and
@@ -6604,14 +7016,22 @@ async function handlePuzzleTry(request, env) {
   const rejected = [];
   const plan = pzDayPlan(seed);
 
-  const got = await pzRunPlan(env, seed, tries, plan, rejected);
+  let got = await pzRunPlan(env, seed, tries, plan, rejected);
   if (got) return got;
+
+  /* A v2 day that turned up no sound board falls back to the earlier kinds
+     (same ithara plan), numbered after its own attempts. */
+  if (plan.v2) {
+    const p1 = Object.assign({}, plan); delete p1.v2;
+    got = await pzRunPlan(env, seed, tries, p1, rejected, tries);
+    if (got) return got;
+  }
 
   /* An ithara day that turned up no sound board at all falls back to a
      board from the four thousand, so the day still has a puzzle. Its
      attempts are numbered after the ithara ones, so the seed stays fixed. */
   if (plan.ithara) {
-    const plain = await pzRunPlan(env, seed, tries, { ithara: false }, rejected, tries);
+    const plain = await pzRunPlan(env, seed, tries, { ithara: false }, rejected, plan.v2 ? tries * 2 : tries);
     if (plain) return plain;
   }
 
@@ -6658,7 +7078,12 @@ function pzReply(seed, attempt, rejected, board, flat, plan) {
     candidateGroups: board.verdict.candidateGroups,
     groups: board.groups.map(g => ({
       axis: g.axis, label: g.label,
-      tiles: g.tiles.map(t => ({ kind: t.kind, text: t.text, facts: t.facts }))
+      tiles: g.tiles.map(t => {
+        const o = { kind: t.kind, text: t.text, facts: t.facts };
+        if (t.src)   o.src = t.src;        // work + pasuram number of a line (v2 reveal)
+        if (t.month) o.month = t.month;    // an acharya's birth month (v2 reveal)
+        return o;
+      })
     }))
   });
 }
