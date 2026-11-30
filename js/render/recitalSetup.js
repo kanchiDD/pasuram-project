@@ -1592,6 +1592,7 @@ let avTabKey = null;        // current tab: "" = general, or a lineage
 const avData = {};          // tab → [{ acharya_id, name, pattam_no, items: [{kind, id, lines}] }]
 const avInfo = {};          // "vz:105" → { kind, id, acharya_id, name, rank }
 const avOpen = {};          // acharya_id → open in the list
+let avSectionOpen = false;  // the whole section starts collapsed (keeps the setup screen short)
 
 function isAvItem(i)  { return !!i && !!AV_KIND_OF[i.entity_type]; }
 function avKeyOf(i)   { return AV_KIND_OF[i.entity_type] + ":" + Number(i.entity_id); }
@@ -1696,6 +1697,11 @@ async function avMadamDefaults(forDay) {
 }
 
 const AV_CSS = `<style>
+  .r-av-head { display:flex; align-items:center; gap:8px; padding:11px 14px; border:1.5px solid #e8c060; border-radius:10px;
+    background:#fff8e6; cursor:pointer; font-size:13px; color:#7a4d00; margin-bottom:8px; }
+  .r-av-head::before { content:"▶"; font-size:10px; color:#b38b2e; transition:transform .15s; }
+  .r-av-head.open::before { transform:rotate(90deg); }
+  .r-av-head span:first-of-type { flex:1; min-width:0; }
   .r-av-chosen { background:#fffbf0; border:1.5px solid #e8c060; border-radius:10px; padding:4px 10px; margin-bottom:8px; }
   .r-av-row { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed #efdca8; font-size:13px; color:#4a2c00; }
   .r-av-row:last-child { border-bottom:none; }
@@ -1722,15 +1728,21 @@ const AV_CSS = `<style>
 function renderAvPicker() {
   const el = document.getElementById("r-av-list");
   if (!el) return;
+  // Collapsed: one line with a note and the count already chosen
+  const nChosen = avChosen().length;
+  const head = `<div class="r-av-head${avSectionOpen ? " open" : ""}" onclick="window._recitalAvSection()">
+      <span>${avSectionOpen ? "Tap to close" : "(Click to expand and add Vazhi Thirunamam, Thaniyan and Thongal)"}</span>
+      ${nChosen ? `<span class="r-av-n">✓ ${nChosen}</span>` : ""}</div>`;
+  if (!avSectionOpen) { el.innerHTML = AV_CSS + head; return; }
   if (avTabKey === null) {
     avTabKey = "";
     avLoad("").then(() => renderAvPicker());
-    el.innerHTML = `<div style="text-align:center;color:#bbb;font-size:13px;padding:20px">${uiText("loading")}</div>`;
+    el.innerHTML = AV_CSS + head + `<div style="text-align:center;color:#bbb;font-size:13px;padding:20px">${uiText("loading")}</div>`;
     return;
   }
   const chosen = avChosen();
   const chosenKeys = new Set(chosen.map(avKeyOf));
-  let h = AV_CSS;
+  let h = AV_CSS + head;
   if (chosen.length) {
     h += `<div class="r-av-chosen">` + chosen.map((it, i) => `<div class="r-av-row">
         <span class="r-av-no">${i + 1}</span>
@@ -1767,6 +1779,7 @@ function renderAvPicker() {
   el.innerHTML = h;
 }
 
+window._recitalAvSection = () => { avSectionOpen = !avSectionOpen; renderAvPicker(); };
 window._recitalAvTab    = async (t) => { if (!avTabs().includes(t)) return; avTabKey = t; renderAvPicker(); await avLoad(t); renderAvPicker(); };
 window._recitalAvOpen   = (id) => { avOpen[id] = !avOpen[id]; renderAvPicker(); };
 window._recitalAvToggle = (kind, id, checked) => avToggle(kind, Number(id), checked);
