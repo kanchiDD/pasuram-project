@@ -1157,6 +1157,58 @@
         <div class="r-section-box-body">${body}</div></div>`;
     }
 
+    // ── Thaniyan / vazhi thirunamam / naal pattu / thongal ────────────
+    // One block of the acharya items the user chose, in their order; it sits
+    // after the pasurams and before the stotras. Consecutive items of the same
+    // acharya share one box; each item has its own anchor for the index.
+    const AV_LBL = {
+    "": {"th": "தனியன்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "tg": "தொங்கல்"},
+    "te": {"th": "తనియన్", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "tg": "తొంగల్"},
+    "kn": {"th": "ತನಿಯನ್", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "tg": "ತೊಂಗಲ್"},
+    "ml": {"th": "തനിയൻ", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "tg": "തൊംഗൽ"},
+    "deva": {"th": "तनियन्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "tg": "तॊङ्गल्"},
+    "iast": {"th": "taniyan", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "tg": "tŏṅgal"},
+    "gu": {"th": "તનિયન્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "tg": "તોઙ્ગલ્"},
+    "bn": {"th": "তনিয়ন্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "tg": "তোঙ্গল্"}
+    };
+    function avLbl(kind) { return (AV_LBL[SCRIPT] || AV_LBL[""])[kind] || AV_LBL[""][kind] || ""; }
+    // Label of one item: which verse it is, numbered when the acharya has more of that kind
+    function avItemLabels(items) {
+      return items.map((it, j) => {
+        const same = items.filter(x => x.acharya_id === it.acharya_id && x.kind === it.kind);
+        const n = same.length > 1 ? " " + (same.indexOf(it) + 1) : "";
+        return avLbl(it.kind) + n;
+      });
+    }
+    function avIndexChildren(block, anchorId) {
+      const items = block.items || [], kl = avItemLabels(items);
+      return items.map((it, j) => ({ label: `${it.name} — ${kl[j]}`, anchor: `${anchorId}-av-${j}` }));
+    }
+    function renderAvBlock(block, anchorId) {
+      const items = block.items || [], kl = avItemLabels(items);
+      let html = `<div id="${anchorId}"></div>`;
+      items.forEach((it, j) => {
+        const cont = j > 0 && items[j - 1].acharya_id === it.acharya_id;
+        if (!cont) {
+          if (j > 0) html += `</div></div>`;
+          html += `<div class="r-section-box r-sth-box"><div class="r-section-box-header">${sthEsc(it.name)}</div><div class="r-section-box-body">`;
+        }
+        html += `<div class="r-sth-heading" id="${anchorId}-av-${j}">${sthEsc(kl[j])}</div>`;
+        const lines = (it.lines || []).map(l => sthEsc(l && l.line_text != null ? l.line_text : l)).filter(Boolean);
+        if (it.kind === "th") {
+          // one card per śloka: a line ending || / ॥ closes it
+          let card = [];
+          const flush = () => { if (card.length) html += `<div class="r-sth-card">${card.map(t => `<div class="r-sth-line">${t}</div>`).join("")}</div>`; card = []; };
+          for (const t of lines) { card.push(t); if (/(\|\||॥)\s*$/.test(t)) flush(); }
+          flush();
+        } else {
+          html += `<div class="r-sth-card">${lines.map(t => `<div class="r-sth-line">${t}</div>`).join("")}</div>`;
+        }
+      });
+      if (items.length) html += `</div></div>`;
+      return html;
+    }
+
     // ── Munnadi Pinnadi ───────────────────────────────────────────────
     function mpTitle()        { return cs("mp.title") || "முன்னடி பின்னடி"; }
     function mpSuffix(block)  { return block && block.is_munnadi ? " — " + mpTitle() : ""; }
@@ -1293,8 +1345,13 @@
       // ── Index entries ──
       const indexEntries = [];
       const stotraChildren = [];          // Sthothram: one group after the pasurams
+      const avChildren     = [];          // thaniyan / vazhi: one group, before the Sthothram
       let blockIdx = 0;
       for (const block of blocks) {
+        if (block.block_type === "acharya_vazhi") {
+          avChildren.push(...avIndexChildren(block, `rec-block-${blockIdx}`));
+          blockIdx++; continue;
+        }
         if (block.block_type === "stotra") {
           stotraChildren.push({ label: block.title + (block.part_title ? " — " + block.part_title : ""),
                                 anchor: `rec-block-${blockIdx}` });
@@ -1453,6 +1510,8 @@
         blockIdx++;
       }
 
+      if (avChildren.length)
+        indexEntries.push({ type: "group", label: avLbl("vz"), anchorId: avChildren[0].anchor, children: avChildren });
       if (stotraChildren.length)
         indexEntries.push({ type: "group", label: cs("sth.index") || "ஸ்தோத்ரம்", anchorId: stotraChildren[0].anchor,
                             children: stotraChildren });
@@ -1507,6 +1566,9 @@
 
         } else if (block.block_type === "stotra") {
           contentHTML += renderStotraBlock(block, anchorId);
+
+        } else if (block.block_type === "acharya_vazhi") {
+          contentHTML += renderAvBlock(block, anchorId);
 
         } else if (block.block_type === "pasurams" && block.is_munnadi && Array.isArray(block.munnadi)) {
           contentHTML += renderMunnadiBox(block, anchorId);
@@ -1783,7 +1845,8 @@
           const ana = await fetchAnadhyayana();
           if (ana.active) {
             const before = renderData.blocks.length;
-            renderData.blocks = renderData.blocks.filter(b => b.block_type === "stotra" || anaBlockQualifies(b.section_id, ana));
+            // stotras and the thaniyan / vazhi block are outside the Anadhyayana rule
+            renderData.blocks = renderData.blocks.filter(b => b.block_type === "stotra" || b.block_type === "acharya_vazhi" || anaBlockQualifies(b.section_id, ana));
             if (renderData.blocks.length === 0) {
               stage.innerHTML = `
                 <div class="r-page-title">${pageTitle}</div>

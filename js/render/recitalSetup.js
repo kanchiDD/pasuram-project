@@ -199,6 +199,11 @@ function buildSetupHTML() {
       <div style="text-align:center;color:#bbb;font-size:13px;padding:20px">${uiText("loading")}</div>
     </div>
 
+    <div class="r-section-label">${avL("th")} · ${avL("vz")} · ${avL("tg")}</div>
+    <div id="r-av-list">
+      <div style="text-align:center;color:#bbb;font-size:13px;padding:20px">${uiText("loading")}</div>
+    </div>
+
     <div class="r-section-label">ஸ்தோத்ரம் · Sthothram</div>
     <div id="r-stotra-list">
       <div style="text-align:center;color:#bbb;font-size:13px;padding:20px">${uiText("loading")}</div>
@@ -388,6 +393,14 @@ function buildRecitalDisplayHTML(blocks, plan) {
         else html += `<div class="r-line">${l.text}${l.sloka_no != null ? ` <span style="font-size:11px;color:#999">${l.sloka_no}</span>` : ""}</div>`;
       }
       html += `</div>`;
+    } else if (block.block_type === "acharya_vazhi") {
+      // thaniyan / vazhi thirunamam / naal pattu / thongal, in the chosen order
+      for (const it of (block.items || [])) {
+        html += `<div class="r-block r-block-thaniyan">
+          <div class="r-block-badge">${escHtml(it.name || "")} — ${escHtml(avL(it.kind))}</div>`;
+        for (const l of (it.lines || [])) html += `<div class="r-line">${escHtml(l.line_text || "")}</div>`;
+        html += `</div>`;
+      }
     } else if (block.block_type === "sattrumurai") {
       html += `<div class="r-block r-block-sattrumurai">
         <div class="r-block-badge">சாற்றுமுறை</div>
@@ -698,11 +711,13 @@ function isPinned(item) { return pinnedRank(item) >= 0; }
 function byChrono(a, b) { return (a.global_no_start || 9999) - (b.global_no_start || 9999); }
 function finalOrder(items, keepUserOrder) {
   const pinned = items.filter(isPinned).sort((a, b) => pinnedRank(a) - pinnedRank(b));
-  const rest   = items.filter(i => !isPinned(i) && !isStotraItem(i));
+  const rest   = items.filter(i => !isPinned(i) && !isStotraItem(i) && !isAvItem(i));
   if (!keepUserOrder) rest.sort(byChrono);
-  // Sthothram always after the pasurams, in the Sthothram page order
+  // Thaniyan / vazhi after the pasurams, in their chosen order (global_no_start)
+  const av      = items.filter(isAvItem).sort(byChrono);
+  // Sthothram always after them, in the Sthothram page order
   const stotras = items.filter(isStotraItem).sort(byChrono);
-  return [...pinned, ...rest, ...stotras];
+  return [...pinned, ...rest, ...av, ...stotras];
 }
 function applyPriorityOrder(items) { return finalOrder(items, false); }
 
@@ -717,7 +732,7 @@ function insertChrono(list, item) {
 // Add one item to selectedItems. Without a custom order the list is simply
 // chronological (finalOrder sorts it); with one, place it chronologically.
 function placeNew(item) {
-  if (!userOrdered || isPinned(item) || isStotraItem(item)) { selectedItems.push(item); return; }
+  if (!userOrdered || isPinned(item) || isStotraItem(item) || isAvItem(item)) { selectedItems.push(item); return; }
   const ordered = finalOrder(selectedItems, true);
   selectedItems = [...ordered.filter(isPinned),
                    ...insertChrono(ordered.filter(i => !isPinned(i)), item)];
@@ -890,9 +905,10 @@ function renderCatalogIntoDOM() {
 function showReorderScreen(onDone) {
   // 1 / 8 / 3 are fixed at the top; only the other items can be moved
   const pinned = finalOrder(selectedItems, false).filter(isPinned);
-  let order = finalOrder(selectedItems, userOrdered).filter(i => !isPinned(i) && !isStotraItem(i));
+  let order = finalOrder(selectedItems, userOrdered).filter(i => !isPinned(i) && !isStotraItem(i) && !isAvItem(i));
+  const avFixed      = finalOrder(selectedItems, userOrdered).filter(isAvItem);   // ordered in their own box
   const stotrasFixed = selectedItems.filter(isStotraItem);   // always last, never moved
-  const canonicalKey = applyPriorityOrder(selectedItems).filter(i => !isPinned(i) && !isStotraItem(i))
+  const canonicalKey = applyPriorityOrder(selectedItems).filter(i => !isPinned(i) && !isStotraItem(i) && !isAvItem(i))
     .map(i => `${i.entity_type}_${i.entity_id}`).join("|");
 
   const overlay = document.createElement("div");
@@ -938,7 +954,7 @@ function showReorderScreen(onDone) {
     [order[i], order[j]] = [order[j], order[i]];
     draw();
   };
-  window._rReorderReset = () => { order = applyPriorityOrder(selectedItems).filter(i => !isPinned(i) && !isStotraItem(i)); draw(); };
+  window._rReorderReset = () => { order = applyPriorityOrder(selectedItems).filter(i => !isPinned(i) && !isStotraItem(i) && !isAvItem(i)); draw(); };
   // Exit without applying the order or saving (used when neither option is done)
   window._rReorderExit = () => {
     if (overlay.parentNode) document.body.removeChild(overlay);
@@ -947,7 +963,7 @@ function showReorderScreen(onDone) {
   window._rReorderDone  = () => {
     const newKey = order.map(i => `${i.entity_type}_${i.entity_id}`).join("|");
     userOrdered   = (newKey !== canonicalKey);
-    selectedItems = [...pinned, ...order, ...stotrasFixed];
+    selectedItems = [...pinned, ...order, ...avFixed, ...stotrasFixed];
     isDirty       = true;
     document.body.removeChild(overlay);
     document.body.style.overflow = "";
@@ -962,6 +978,7 @@ function showReorderScreen(onDone) {
 
 function renderSelected() {
   renderStotraCatalog();                 // keep the Sthothram ticks in step
+  renderAvPicker();                      // and the thaniyan / vazhi ticks
   const el = document.getElementById("r-selected-list");
   if (!el) return;
   if (!selectedItems.length) {
@@ -1182,6 +1199,7 @@ async function loadExistingPlan() {
       userOrdered      = false;
       planLoadedForDay = dayToLoad;
       renderSelected();
+      avMadamDefaults(dayToLoad);   // Vadakalai Madam: Desikan + Adivan vazhi start ticked
       return;
     }
     // Restore user-order flag for this day's plan
@@ -1261,6 +1279,7 @@ async function loadExistingPlan() {
     isDirty          = false;   // freshly loaded = clean
     planLoadedForDay = dayToLoad;
     renderSelected();
+    avRelabel();                // names for the thaniyan / vazhi items
 
     // Background: update rettai labels with actual pasuram count
     const rettaiItems = selectedItems.filter(i => i.entity_type === "rettai_group");
@@ -1539,6 +1558,225 @@ window._recitalStotraPart = (id, part_no) => {
     addStotraItem("stotra_part", eid, `${r.title} — ${p.title || part_no}`, stotraGns(id, part_no));
   }
   drawStotraParts(r);
+};
+
+// ─────────────────────────────────────────────
+// THANIYAN · VAZHI THIRUNAMAM · NAAL PATTU · THONGAL
+// From the Thaniyan & Vazhi page's tables, tabs per the reader's sect:
+//   Thenkalai        ஆசார்ய பரம்பரை · முதலியாண்டான் திருமாளிகை · வானமாமலை மடம்
+//   Vadakalai        ஆசார்ய பரம்பரை · ஆண்டவன் ஆஶ்ரமம் · பரகால மடம்
+//   Vadakalai Madam  ஆசார்ய பரம்பரை · அஹோபில மடம்
+// Each item is its own plan item: entity_type acharya_thaniyan / acharya_vazhi /
+// acharya_naal / acharya_thongal, entity_id = that table's id (stored by the
+// worker as 'custom' + item_opt, like the stotras). They are recited after the
+// pasurams and before the stotras, in the order chosen here (▲ ▼), carried in
+// global_no_start = 90000 + place. Outside the Anadhyayana rule. A new plan of
+// a Vadakalai Madam reader starts with Swami Desikan's first vazhi and the
+// Adivan Satakopa vazhi ticked.
+// ─────────────────────────────────────────────
+const AV_LABELS = {
+  ta: {"th": "தனியன்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "tg": "தொங்கல்", "main": "ஆசார்ய பரம்பரை", "VMM": "வானமாமலை மடம்", "MT": "முதலியாண்டான் திருமாளிகை", "AA": "ஆண்டவன் ஆஶ்ரமம்", "PM": "பரகால மடம்", "AM": "அஹோபில மடம்"},
+  te: {"th": "తనియన్", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "tg": "తొంగల్", "main": "ఆచార్య పరంబరై", "VMM": "వానమామలై మడం", "MT": "ముదలియాండాన్ తిరుమాళిగై", "AA": "ఆండవన్ ఆశ్రమం", "PM": "పరకాల మడం", "AM": "అహోబిల మడం"},
+  kn: {"th": "ತನಿಯನ್", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "tg": "ತೊಂಗಲ್", "main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "PM": "ಪರಕಾಲ ಮಡಂ", "AM": "ಅಹೋಬಿಲ ಮಡಂ"},
+  ml: {"th": "തനിയൻ", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "tg": "തൊംഗൽ", "main": "ആചാര്യ പരംബരൈ", "VMM": "വാനമാമലൈ മഡം", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "AA": "ആണ്ഡവൻ ആശ്രമം", "PM": "പരകാല മഡം", "AM": "അഹോബില മഡം"},
+  deva: {"th": "तनियन्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "tg": "तॊङ्गल्", "main": "आचार्य परम्बरै", "VMM": "वानमामलै मडम्", "MT": "मुदलियाण्डान् तिरुमाळिगै", "AA": "आण्डवन् आश्रमम्", "PM": "परकाल मडम्", "AM": "अहोबिल मडम्"},
+  iast: {"th": "taniyan", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "tg": "tŏṅgal", "main": "ācārya parambarai", "VMM": "vānamāmalai maḍam", "MT": "mudaliyāṇḍān tirumāl̤igai", "AA": "āṇḍavan āśramam", "PM": "parakāla maḍam", "AM": "ahobila maḍam"},
+  gu: {"th": "તનિયન્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "tg": "તોઙ્ગલ્", "main": "આચાર્ય પરમ્બરૈ", "VMM": "વાનમામલૈ મડમ્", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "AA": "આણ્ડવન્ આશ્રમમ્", "PM": "પરકાલ મડમ્", "AM": "અહોબિલ મડમ્"},
+  bn: {"th": "তনিয়ন্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "tg": "তোঙ্গল্", "main": "আচার্য পরম্বরৈ", "VMM": "বানমামলৈ মডম্", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "AA": "আণ্ডবন্ আশ্রমম্", "PM": "পরকাল মডম্", "AM": "অহোবিল মডম্"}
+};
+const AV_ENTITY  = { th: "acharya_thaniyan", vz: "acharya_vazhi", np: "acharya_naal", tg: "acharya_thongal" };
+const AV_KIND_OF = { acharya_thaniyan: "th", acharya_vazhi: "vz", acharya_naal: "np", acharya_thongal: "tg" };
+const AV_GNS     = 90000;   // after every pasuram, before the stotras (100000 +)
+const AV_DESIKAN_ID = 65;   // ஸ்ரீ வேதாந்த தேசிகன்
+let avTabKey = null;        // current tab: "" = general, or a lineage
+const avData = {};          // tab → [{ acharya_id, name, pattam_no, items: [{kind, id, lines}] }]
+const avInfo = {};          // "vz:105" → { kind, id, acharya_id, name, rank }
+const avOpen = {};          // acharya_id → open in the list
+
+function isAvItem(i)  { return !!i && !!AV_KIND_OF[i.entity_type]; }
+function avKeyOf(i)   { return AV_KIND_OF[i.entity_type] + ":" + Number(i.entity_id); }
+function avL(k) {
+  let sc = "ta";
+  try { sc = (localStorage.getItem("script") || "ta").toLowerCase(); } catch (e) {}
+  if (sc === "hi") sc = "deva";
+  return (AV_LABELS[sc] || AV_LABELS.ta)[k] || AV_LABELS.ta[k] || "";
+}
+function avSect()  { return (localStorage.getItem("sect") || "T") === "V" ? "V" : "T"; }
+function avMadam() { return (localStorage.getItem("subsect") || "") === "madam"; }
+function avTabs()  {
+  if (avSect() === "T") return ["", "MT", "VMM"];
+  return avMadam() ? ["", "AM"] : ["", "AA", "PM"];
+}
+async function avLoad(tab) {
+  if (avData[tab]) return avData[tab];
+  try {
+    const res = await fetch(`${WORKER}/recital/acharya-vazhi?sect=${avSect()}${tab ? "&lineage=" + tab : ""}&full=1`);
+    const j   = await res.json();
+    avData[tab] = Array.isArray(j.acharyas) ? j.acharyas : [];
+  } catch (e) { avData[tab] = []; }
+  const tabNo = avTabs().indexOf(tab);
+  avData[tab].forEach((a, ai) => (a.items || []).forEach((it, ii) => {
+    avInfo[it.kind + ":" + it.id] = { kind: it.kind, id: it.id, acharya_id: a.acharya_id, name: a.name,
+                                      rank: tabNo * 100000 + ai * 10 + ii };
+  }));
+  return avData[tab];
+}
+// "ஸ்ரீ பெரிய பெருமாள் — வாழித்திருநாமம் 2" (numbered when the acharya has more than one)
+function avItemLabel(key) {
+  const it = avInfo[key];
+  if (!it) return key;
+  const same = Object.values(avInfo).filter(x => x.acharya_id === it.acharya_id && x.kind === it.kind)
+                     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.id - b.id);
+  const n = same.length > 1 ? " " + (same.findIndex(x => x.id === it.id) + 1) : "";
+  return `${it.name} — ${avL(it.kind)}${n}`;
+}
+function avChosen() { return selectedItems.filter(isAvItem).sort(byChrono); }
+// Write the chosen order back into selectedItems (global_no_start 90000 + place)
+function avSetChosen(list) {
+  list.forEach((it, i) => { it.global_no_start = AV_GNS + i; it.label = avItemLabel(avKeyOf(it)); });
+  selectedItems = [...selectedItems.filter(i => !isAvItem(i)), ...list];
+}
+function avToggle(kind, id, checked) {
+  const key  = kind + ":" + id;
+  const list = avChosen();
+  const at   = list.findIndex(i => avKeyOf(i) === key);
+  if (checked && at < 0) {
+    const item = { entity_type: AV_ENTITY[kind], entity_id: Number(id), label: "", global_no_start: 0, global_no_end: 0,
+                   section_id: null, pathu_id: null, is_child: false, pathu_no: null, from_koil: 0 };
+    // its natural place among the chosen ones (list order), so the order is right to start with
+    const r   = avInfo[key]?.rank;
+    const pos = r == null ? -1 : list.findIndex(i => (avInfo[avKeyOf(i)]?.rank ?? -1) > r);
+    if (pos < 0) list.push(item); else list.splice(pos, 0, item);
+  }
+  if (!checked && at >= 0) list.splice(at, 1);
+  avSetChosen(list);
+  isDirty = true;
+  renderSelected();
+}
+// Labels (and ranks where known) for items loaded with a saved plan
+async function avRelabel() {
+  const mine = selectedItems.filter(isAvItem);
+  const need = mine.filter(i => !avInfo[avKeyOf(i)]);
+  if (need.length) {
+    try {
+      const res = await fetch(`${WORKER}/recital/acharya-vazhi?items=${need.map(avKeyOf).join(",")}`);
+      const j   = await res.json();
+      for (const it of (j.items || [])) {
+        const k = it.kind + ":" + it.id;
+        if (!avInfo[k]) avInfo[k] = { kind: it.kind, id: it.id, acharya_id: it.acharya_id, name: it.name, rank: null };
+      }
+    } catch (e) {}
+  }
+  mine.forEach(i => { if (avInfo[avKeyOf(i)]) i.label = avItemLabel(avKeyOf(i)); });
+  renderSelected();
+}
+// A new plan of a Vadakalai Madam reader: Swami Desikan's first vazhi and the
+// Adivan Satakopa vazhi start ticked.
+async function avMadamDefaults(forDay) {
+  if (avSect() !== "V" || !avMadam()) return;
+  const general = await avLoad("");
+  let adivan = null;
+  try {
+    const j = await fetch(`${WORKER}/recital/acharya-vazhi?adivan=1`).then(r => r.json());
+    adivan = j && j.item;
+  } catch (e) {}
+  if (forDay !== selectedDay || selectedItems.some(isAvItem)) return;   // user moved on or chose already
+  await avLoad("AM");
+  const desikan = general.find(a => a.acharya_id === AV_DESIKAN_ID);
+  const first   = desikan && (desikan.items || []).find(it => it.kind === "vz");
+  const list = [];
+  for (const it of [first, adivan]) {
+    if (!it) continue;
+    list.push({ entity_type: AV_ENTITY[it.kind], entity_id: Number(it.id), label: "", global_no_start: 0, global_no_end: 0,
+                section_id: null, pathu_id: null, is_child: false, pathu_no: null, from_koil: 0 });
+  }
+  if (!list.length) return;
+  avSetChosen(list);
+  renderSelected();
+}
+
+const AV_CSS = `<style>
+  .r-av-chosen { background:#fffbf0; border:1.5px solid #e8c060; border-radius:10px; padding:4px 10px; margin-bottom:8px; }
+  .r-av-row { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed #efdca8; font-size:13px; color:#4a2c00; }
+  .r-av-row:last-child { border-bottom:none; }
+  .r-av-no { min-width:18px; font-size:11px; font-weight:700; color:#b38b2e; }
+  .r-av-name { flex:1; min-width:0; font-weight:600; overflow-wrap:anywhere; }
+  .r-av-btn { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #d8c48a; border-radius:6px; background:#fff; color:#7a4d00; cursor:pointer; font-size:12px; flex-shrink:0; }
+  .r-av-btn.off { opacity:.3; pointer-events:none; }
+  .r-av-btn.x { color:#c0392b; border-color:#e8b0b0; }
+  .r-av-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
+  .r-av-tab { padding:7px 12px; border:1.5px solid #b38b2e; border-radius:16px; background:#fffdf5; color:#7a4d00; font-size:12px; font-weight:700; cursor:pointer; }
+  .r-av-tab.on { background:#7a4d00; color:#fff; }
+  .r-av-ach { border:1px solid #f0e4c4; border-radius:8px; margin-bottom:5px; background:#fff; }
+  .r-av-ach-head { display:flex; align-items:center; gap:8px; padding:9px 10px; cursor:pointer; font-size:14px; font-weight:600; color:#2a1a00; }
+  .r-av-ach-head::before { content:"▶"; font-size:9px; color:#b38b2e; transition:transform .15s; }
+  .r-av-ach.open .r-av-ach-head::before { transform:rotate(90deg); }
+  .r-av-ach-head span:first-of-type { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .r-av-n { font-size:11px; background:#2f7d32; color:#fff; border-radius:999px; padding:1px 8px; }
+  .r-av-items { display:none; padding:0 10px 8px 26px; }
+  .r-av-ach.open .r-av-items { display:block; }
+  .r-av-item { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:13px; color:#4a2c00; }
+  .r-av-item input { width:17px; height:17px; accent-color:#7a4d00; flex-shrink:0; }
+</style>`;
+
+function renderAvPicker() {
+  const el = document.getElementById("r-av-list");
+  if (!el) return;
+  if (avTabKey === null) {
+    avTabKey = "";
+    avLoad("").then(() => renderAvPicker());
+    el.innerHTML = `<div style="text-align:center;color:#bbb;font-size:13px;padding:20px">${uiText("loading")}</div>`;
+    return;
+  }
+  const chosen = avChosen();
+  const chosenKeys = new Set(chosen.map(avKeyOf));
+  let h = AV_CSS;
+  if (chosen.length) {
+    h += `<div class="r-av-chosen">` + chosen.map((it, i) => `<div class="r-av-row">
+        <span class="r-av-no">${i + 1}</span>
+        <span class="r-av-name">${it.label || avItemLabel(avKeyOf(it))}</span>
+        <span class="r-av-btn${i === 0 ? " off" : ""}" onclick="window._recitalAvMove(${i},-1)">▲</span>
+        <span class="r-av-btn${i === chosen.length - 1 ? " off" : ""}" onclick="window._recitalAvMove(${i},1)">▼</span>
+        <span class="r-av-btn x" onclick="window._recitalAvToggle('${AV_KIND_OF[it.entity_type]}',${Number(it.entity_id)},false)">✕</span>
+      </div>`).join("") + `</div>`;
+  }
+  const tabs = avTabs();
+  h += `<div class="r-av-tabs">` + tabs.map(t =>
+    `<span class="r-av-tab${t === avTabKey ? " on" : ""}" onclick="window._recitalAvTab('${t}')">${escHtml(t ? avL(t) : avL("main"))}</span>`
+  ).join("") + `</div>`;
+  const list = avData[avTabKey];
+  if (!list) { h += `<div style="text-align:center;color:#bbb;font-size:13px;padding:12px">${uiText("loading")}</div>`; el.innerHTML = h; return; }
+  for (const a of list) {
+    const items = a.items || [];
+    const counts = {}, seen = {};
+    items.forEach(it => { counts[it.kind] = (counts[it.kind] || 0) + 1; });
+    const nOn = items.filter(it => chosenKeys.has(it.kind + ":" + it.id)).length;
+    h += `<div class="r-av-ach${avOpen[a.acharya_id] ? " open" : ""}">
+      <div class="r-av-ach-head" onclick="window._recitalAvOpen(${a.acharya_id})"><span>${escHtml(a.name)}</span>${nOn ? `<span class="r-av-n">✓ ${nOn}</span>` : ""}</div>
+      <div class="r-av-items">` + items.map(it => {
+        seen[it.kind] = (seen[it.kind] || 0) + 1;
+        const key = it.kind + ":" + it.id, on = chosenKeys.has(key);
+        const lbl = avL(it.kind) + (counts[it.kind] > 1 ? " " + seen[it.kind] : "");
+        const first = (it.lines && it.lines[0] && it.lines[0].line_text) || "";
+        return `<label class="r-av-item"><input type="checkbox" ${on ? "checked" : ""}
+            onchange="window._recitalAvToggle('${it.kind}',${it.id},this.checked)">
+          <span><b>${escHtml(lbl)}</b><br><span style="font-size:12px;color:#8a6a45">${escHtml(first)}…</span></span></label>`;
+      }).join("") + `</div></div>`;
+  }
+  if (!list.length) h += `<div style="text-align:center;color:#999;font-size:13px;padding:12px">—</div>`;
+  el.innerHTML = h;
+}
+
+window._recitalAvTab    = async (t) => { if (!avTabs().includes(t)) return; avTabKey = t; renderAvPicker(); await avLoad(t); renderAvPicker(); };
+window._recitalAvOpen   = (id) => { avOpen[id] = !avOpen[id]; renderAvPicker(); };
+window._recitalAvToggle = (kind, id, checked) => avToggle(kind, Number(id), checked);
+window._recitalAvMove   = (i, d) => {
+  const list = avChosen(), j = i + d;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  avSetChosen(list);
+  isDirty = true;
+  renderSelected();
 };
 
 // ─────────────────────────────────────────────
@@ -2303,7 +2541,8 @@ export function registerRecitalBindings() {
     if (!silent) {
       if (!_anaState) await loadAnadhyayana();
       if (_anaState && _anaState.active) {
-        const nonQualified = selectedItems.filter(it => !isStotraItem(it) && !anaSectionQualifies({ section_id: it.section_id }));
+        // stotras and the thaniyan / vazhi items are outside the Anadhyayana rule
+        const nonQualified = selectedItems.filter(it => !isStotraItem(it) && !isAvItem(it) && !anaSectionQualifies({ section_id: it.section_id }));
         if (nonQualified.length) {
           const names = nonQualified.map(i => i.label).filter(Boolean).join(", ");
           alert("🙏 Adiyen — during Anadhyayana Kalam only the qualified Prabandhams are recited. "

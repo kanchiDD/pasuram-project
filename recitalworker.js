@@ -70,10 +70,10 @@ function stotraScript(url) {
 // The live user_recital_item table only accepts section / pathu / thirumozhi /
 // pasuram / custom / koil (a CHECK constraint). Stotra items are therefore
 // stored as entity_type 'custom' with item_opt 'stotra' or 'stotra_part', and
-// turned back on every read. The vazhi items (acharya_vazhi / acharya_naal)
-// are stored the same way. No other plan row uses 'custom'.
+// turned back on every read. The acharya items (acharya_thaniyan /
+// acharya_vazhi / acharya_naal / acharya_thongal) are stored the same way. No other plan row uses 'custom'.
 const STOTRA_TYPES = ["stotra", "stotra_part"];
-const CUSTOM_TYPES = [...STOTRA_TYPES, "acharya_vazhi", "acharya_naal"];
+const CUSTOM_TYPES = [...STOTRA_TYPES, "acharya_thaniyan", "acharya_vazhi", "acharya_naal", "acharya_thongal"];
 function itemToDb(item) {
   return CUSTOM_TYPES.includes(item.entity_type)
     ? { entity_type: "custom", item_opt: item.entity_type }
@@ -197,25 +197,36 @@ async function stotraBlocks(env, items, sc) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ACHARYA VAZHI THIRUNAMAM — daily recital and ghoshti
-// Same tables as the Thaniyan & Vazhi page. Only vazhi thirunamam and the naal
+// Same tables as the Thaniyan & Vazhi page. Vazhi thirunamam and the naal
 // pattu that are recited on their own (recital_skip = 0 — the Upadesa
-// Rathinamalai verses are recited as part of that work). Thaniyan and thongal
-// are never part of a recital. Vazhi thirunamam is outside the Anadhyayana rule.
+// Rathinamalai verses are recited as part of that work). The ghoshti takes only
+// those; the daily recital (full=1) also takes thaniyan and thongal. All of it
+// is outside the Anadhyayana rule.
+//   kind "th" = acharya_thaniyan_master.thaniyan_id        (daily recital only)
 //   kind "vz" = acharya_vazhi_thirunamam_master.vazhi_id
 //   kind "np" = acharya_naalpattu_master.naalpattu_id
-// GET /recital/acharya-vazhi?sect=T|V&lineage=        one tab, in the Vazhi page order
+//   kind "tg" = acharya_thongal_master.thongal_id           (daily recital only)
+// GET /recital/acharya-vazhi?sect=T|V&lineage=[&full=1] one tab, in the Vazhi page order
 //     lineage: (none) = general list, MT / VMM (Tenkalai), AA / PM / AM (Vadakalai)
 // GET /recital/acharya-vazhi?adivan=1                 the Adivan Satakopa vazhi alone
-// Plan items: entity_type "acharya_vazhi" / "acharya_naal" (entity_id = vazhi_id /
-// naalpattu_id), stored as 'custom' + item_opt like the stotra items.
+// GET /recital/acharya-vazhi?items=vz:105,th:12        those items with name and lines
+// Plan items: entity_type "acharya_thaniyan" / "acharya_vazhi" / "acharya_naal" /
+// "acharya_thongal" (entity_id = that table's id), stored as 'custom' + item_opt
+// like the stotra items. They render before the stotras.
 // &script= (the i18n worker): names and lines from text_script, Tamil where
 // there is no conversion. Without it nothing extra is read.
 // ─────────────────────────────────────────────────────────────────────────────
 const AV_LINEAGES = ["MT", "VMM", "AA", "PM", "AM"];
 const AV_TABLE = {
-  vz: { m: "acharya_vazhi_thirunamam_master", l: "acharya_vazhi_thirunamam_line_master", k: "vazhi_id" },
-  np: { m: "acharya_naalpattu_master",        l: "acharya_naalpattu_line_master",        k: "naalpattu_id" }
+  th: { m: "acharya_thaniyan_master",         l: "acharya_thaniyan_line_master",         k: "thaniyan_id",  skip: false },
+  vz: { m: "acharya_vazhi_thirunamam_master", l: "acharya_vazhi_thirunamam_line_master", k: "vazhi_id",     skip: true  },
+  np: { m: "acharya_naalpattu_master",        l: "acharya_naalpattu_line_master",        k: "naalpattu_id", skip: true  },
+  tg: { m: "acharya_thongal_master",          l: "acharya_thongal_line_master",          k: "thongal_id",   skip: false }
 };
+const AV_KINDS_GHOSHTI = ["vz", "np"];
+const AV_KINDS_FULL    = ["th", "vz", "np", "tg"];   // the Vazhi page order
+const AV_ENTITY = { th: "acharya_thaniyan", vz: "acharya_vazhi", np: "acharya_naal", tg: "acharya_thongal" };
+const AV_KIND_OF = { acharya_thaniyan: "th", acharya_vazhi: "vz", acharya_naal: "np", acharya_thongal: "tg" };
 
 function avScript(url) {
   let s = (url.searchParams.get("script") || "").toLowerCase();
@@ -249,7 +260,8 @@ async function avNames(env, sc, acharyaRows) {
 }
 
 // One tab: [{ acharya_id, name, pattam_no, items: [{ kind, id, lines }] }]
-async function avTab(env, sc, sect, lineage) {
+async function avTab(env, sc, sect, lineage, kinds) {
+  kinds = kinds || AV_KINDS_GHOSHTI;
   const ach = (await env.db.prepare(`
     SELECT acharya_id, canonical_name, pattam_no
     FROM acharya_master
@@ -265,14 +277,13 @@ async function avTab(env, sc, sect, lineage) {
     JOIN acharya_master a ON a.acharya_id = m.acharya_id
     WHERE COALESCE(a.lineage, '') = ?2
       AND (m.sect IS NULL OR m.sect = ?1)
-      AND COALESCE(m.recital_skip, 0) = 0
+      ${t.skip ? "AND COALESCE(m.recital_skip, 0) = 0" : ""}
     ORDER BY m.acharya_id, m.${t.k}, l.line_no`;
-  const [vz, np] = await Promise.all([
-    env.db.prepare(q(AV_TABLE.vz)).bind(sect, lineage).all(),
-    env.db.prepare(q(AV_TABLE.np)).bind(sect, lineage).all()
-  ]);
-  const vzRows = vz.results || [], npRows = np.results || [];
-  const [vzLines, npLines] = await Promise.all([avLines(env, sc, "vz", vzRows), avLines(env, sc, "np", npRows)]);
+  const rowsOf = {}, linesOf = {};
+  await Promise.all(kinds.map(async kind => {
+    rowsOf[kind]  = (await env.db.prepare(q(AV_TABLE[kind])).bind(sect, lineage).all()).results || [];
+    linesOf[kind] = await avLines(env, sc, kind, rowsOf[kind]);
+  }));
   const itemsOf = {};
   const add = (kind, rows, lines) => {
     const seen = new Set();
@@ -282,8 +293,7 @@ async function avTab(env, sc, sect, lineage) {
       (itemsOf[r.acharya_id] = itemsOf[r.acharya_id] || []).push({ kind, id: r.id, lines: lines[r.id] || [] });
     }
   };
-  add("vz", vzRows, vzLines);   // vazhi thirunamam first, then naal pattu — as on the Vazhi page
-  add("np", npRows, npLines);
+  for (const kind of kinds) add(kind, rowsOf[kind], linesOf[kind]);   // the Vazhi page order
   const named = await avNames(env, sc, ach.filter(a => itemsOf[a.acharya_id]));
   return named.map(a => ({ acharya_id: a.acharya_id, name: a.canonical_name, pattam_no: a.pattam_no, items: itemsOf[a.acharya_id] }));
 }
@@ -303,7 +313,7 @@ async function avItems(env, sc, list) {
   const out = [];
   if (!list.length) return out;
   const found = {};
-  for (const kind of ["vz", "np"]) {
+  for (const kind of AV_KINDS_FULL) {
     const ids = [...new Set(list.filter(x => x.kind === kind).map(x => Number(x.id)))];
     if (!ids.length) continue;
     const t = AV_TABLE[kind];
@@ -334,32 +344,28 @@ async function handleAcharyaVazhi(request, env) {
       const items = id ? await avItems(env, sc, [{ kind: "vz", id }]) : [];
       return new Response(JSON.stringify({ item: items[0] || null }), { headers: CORS });
     }
+    if (url.searchParams.get("items")) {
+      const list = url.searchParams.get("items").split(",").map(x => x.split(":"))
+        .filter(p => AV_TABLE[p[0]] && Number(p[1])).map(p => ({ kind: p[0], id: Number(p[1]) }));
+      return new Response(JSON.stringify({ items: await avItems(env, sc, list) }), { headers: CORS });
+    }
     const sect = url.searchParams.get("sect") === "V" ? "V" : "T";
     const lp   = url.searchParams.get("lineage") || "";
     const lineage = AV_LINEAGES.includes(lp) ? lp : "";
-    const acharyas = await avTab(env, sc, sect, lineage);
+    const kinds = url.searchParams.get("full") === "1" ? AV_KINDS_FULL : AV_KINDS_GHOSHTI;
+    const acharyas = await avTab(env, sc, sect, lineage, kinds);
     return new Response(JSON.stringify({ sect, lineage, acharyas }), { headers: CORS });
   } catch (err) {
     return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: CORS });
   }
 }
 
-// The vazhi block that closes a recital plan: the plan's chosen vazhi / naal
-// pattu in their order, and — for a Vadakalai Madam personal recital — the
-// Adivan Satakopa vazhi always last.
-async function avPlanBlock(env, url, items, planRow) {
+// The thaniyan / vazhi block of a recital plan: the plan's chosen items in
+// their saved order. It comes after the pasurams and before the stotras.
+async function avPlanBlock(env, url, items) {
   const list = items
-    .filter(it => it.entity_type === "acharya_vazhi" || it.entity_type === "acharya_naal")
-    .map(it => ({ kind: it.entity_type === "acharya_vazhi" ? "vz" : "np", id: Number(it.entity_id) }));
-  const personal = planRow && planRow.day_of_week != null && Number(planRow.day_of_week) <= 7;
-  if (personal && url.searchParams.get("sect") === "V" && url.searchParams.get("subsect") === "madam") {
-    const ad = await avAdivanId(env);
-    if (ad) {
-      const at = list.findIndex(x => x.kind === "vz" && x.id === ad);
-      if (at >= 0) list.splice(at, 1);
-      list.push({ kind: "vz", id: ad, auto: 1 });
-    }
-  }
+    .filter(it => AV_KIND_OF[it.entity_type])
+    .map(it => ({ kind: AV_KIND_OF[it.entity_type], id: Number(it.entity_id) }));
   const out = await avItems(env, avScript(url), list);
   return out.length ? [{ block_type: "acharya_vazhi", items: out }] : [];
 }
@@ -1007,10 +1013,11 @@ async function handleRender(request, env) {
     }
 
     // Sthothram — always after every pasuram (our sampradayam's pasurams first)
-    blocks.push(...await stotraBlocks(env, items, stotraScript(url)));
+    // Thaniyan / vazhi thirunamam / naal pattu / thongal — after the pasurams,
+    // before the stotras
+    blocks.push(...await avPlanBlock(env, url, items));
 
-    // Vazhi thirunamam — the very end of the recital
-    blocks.push(...await avPlanBlock(env, url, items, planRow));
+    blocks.push(...await stotraBlocks(env, items, stotraScript(url)));
 
     return new Response(JSON.stringify({
       plan_id: Number(plan_id), blocks,
