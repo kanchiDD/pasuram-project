@@ -286,6 +286,7 @@ function injectCSS() {
     .fsat-vz.off { opacity: 0.55; }
     .fsat-vz-head { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
     .fsat-vz-name { font-weight: 800; color: #4a2c00; font-size: var(--base-font, 18px); text-align: center; }
+    .fsat-ana-note { text-align: center; color: #4a2c00; font-size: 16px; line-height: 1.9; padding: 26px 18px; }
     .fsat-none { text-align: center; color: #7a5a20; padding: 20px 0; }
     .fsat-error {
       text-align: center;
@@ -597,7 +598,24 @@ async function renderPlanSattrumurai() {
   } catch (e) {
     return `<div class="fsat-error">Connection lost: ${e.message}</div>`;
   }
-  if (!list.success || !list.items.length) return `<div class="fsat-error">Sattrumurai not available.</div>`;
+  if (!list.success) return `<div class="fsat-error">Sattrumurai not available.</div>`;
+
+  // Anadhyayana kalam: first thousand and full 4000 show only today's Thiruppavai
+  // sattrumurai (no dropdown); the other thousands show a polite note.
+  if (list.anadhyayana) {
+    if (thousandId && Number(thousandId) !== 1) {
+      return `
+        <div class="fsat-page">
+          <div class="fsat-page-title">${cs("sat.page.title") || "சாற்றுமுறை"}</div>
+          <div class="fsat-divider"></div>
+          <div class="fsat-box fsat-ana-note">Adiyen 🙏<br>During Anadhyayana kalam, no sattrumurai pasurams of this thousand are recited.</div>
+        </div>
+        ${floatingNav()}`;
+    }
+    const today = list.items.find(i => i.scope === list.preferred) || list.items[0];
+    list = { ...list, items: today ? [today] : [] };
+  }
+  if (!list.items.length) return `<div class="fsat-error">Sattrumurai not available.</div>`;
 
   let scope = state.sattrumuraiScope;
   if (!scope || !list.items.some(i => i.scope === scope)) scope = list.preferred || list.items[0].scope;
