@@ -5,7 +5,8 @@
 import { state } from "../state.js";
 import { t as uiText } from "../utils/uiStrings.js";
 // imported as `cs`, not `c`: this file already uses `c` for item.content
-import { c as cs, ensureContentStrings } from "../utils/contentStrings.js";
+import { c as cs, ensureContentStrings, isTamilScript } from "../utils/contentStrings.js";
+import { getUserSect, getUserSubsect } from "../utils/sectUtils.js";
 
 const API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api";
 
@@ -262,6 +263,30 @@ function injectCSS() {
       color: #7a5a20;
       font-family: "Noto Sans Tamil","Latha","Bamini",serif;
     }
+    /* ── rule-based sattrumurai ── */
+    .fsat-custom-option.sub { padding-left: 30px; font-size: 12.5px; }
+    .fsat-custom-option.full { font-weight: 700; background: #fff7e0; }
+    .fsat-blk { margin: 0; }
+    .fsat-blk-head { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 10px; }
+    .fsat-blk-head input, .fsat-vz-head input, .fsat-opt input { width: 18px; height: 18px; accent-color: #7a4d00; cursor: pointer; flex-shrink: 0; }
+    .fsat-blk-title { font-size: 15px; font-weight: 800; color: #7a4d00; text-align: center; line-height: 1.6; }
+    .fsat-blk.off .fsat-blk-body { display: none; }
+    .fsat-blk.off { opacity: 0.55; }
+    .fsat-pas { padding: 6px 0; border-top: 1px solid #f0e0b0; }
+    .fsat-pas:first-child { border-top: 0; }
+    .fsat-last { display: flex; justify-content: space-between; align-items: baseline; }
+    .fsat-last .fsat-line { flex: 1; }
+    .fsat-local-no { font-size: 11px; font-weight: 600; color: #b38b2e; padding-left: 8px; flex-shrink: 0; font-family: sans-serif; }
+    .fsat-opt { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+    .fsat-opt-note { display: block; font-size: 11px; color: #9a7a50; }
+    .fsat-madal { padding: 6px 0; border-top: 1px solid #f0e0b0; }
+    .fsat-madal:first-child { border-top: 0; }
+    .fsat-iyal-title { display: block; text-align: center; font-size: 13px; font-weight: 800; color: #4a2c00; margin-bottom: 4px; }
+    .fsat-vz { border: 1px solid #f0e0b0; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; background: #fffdf5; }
+    .fsat-vz.off { opacity: 0.55; }
+    .fsat-vz-head { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
+    .fsat-vz-name { font-weight: 800; color: #4a2c00; font-size: var(--base-font, 18px); text-align: center; }
+    .fsat-none { text-align: center; color: #7a5a20; padding: 20px 0; }
     .fsat-error {
       text-align: center;
       color: red;
@@ -305,6 +330,13 @@ function isAuthorLabel(line) {
 
 // ── MAIN EXPORT ───────────────────────────────────────────────
 export async function renderFullSattrumurai(sattrumuraiId) {
+  // Tamil: the rule-based sattrumurai (/api/sattrumurai-plan). Other scripts keep
+  // the older table-based page until the i18n worker carries the same route.
+  if (isTamilScript()) return renderPlanSattrumurai();
+  return renderOldSattrumurai(sattrumuraiId);
+}
+
+async function renderOldSattrumurai(sattrumuraiId) {
   // the converted overlay must be loaded before any cs() call below
   await ensureContentStrings();
   injectCSS();
@@ -522,4 +554,183 @@ function renderVazhiItem(item) {
       ${groupsHtml}
     </div>
   `;
+}
+
+// =============================================================
+// Rule-based sattrumurai (Tamil) — GET /api/sattrumurai-plan
+// The choices for this page come from the worker (Margazhi and
+// Anadhyayana decided there from the panchangam); ticks live here.
+// =============================================================
+let _planThousand = undefined;   // page the current choice belongs to
+let _planData     = null;        // last sattrumurai fetched
+let _planOff      = {};          // unticked items for the current choice
+
+function satSegment() {
+  const sect = getUserSect();
+  if (sect === "V") return getUserSubsect() === "madam" ? "VM" : "V";
+  return "T";
+}
+const fsEsc = s => String(s ?? "").replace(/ஶ்ரீ/g, "ஸ்ரீ")
+  .replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+async function renderPlanSattrumurai() {
+  await ensureContentStrings();
+  injectCSS();
+
+  window.fsatAdjFont = function(delta) {
+    let size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--base-font")) || 18;
+    if (delta < 0 && size <= 12) return;
+    document.documentElement.style.setProperty("--base-font", (size + delta) + "px");
+  };
+
+  const thousandId = state.sattrumuraiThousandId || null;
+  if (_planThousand !== thousandId) { _planThousand = thousandId; state.sattrumuraiScope = null; }
+  const seg = satSegment();
+
+  let list;
+  try {
+    list = await cachedFetch(`${API}/sattrumurai-plan?list=1&thousand=${thousandId || "all"}`);
+  } catch (e) {
+    return `<div class="fsat-error">Connection lost: ${e.message}</div>`;
+  }
+  if (!list.success || !list.items.length) return `<div class="fsat-error">Sattrumurai not available.</div>`;
+
+  let scope = state.sattrumuraiScope;
+  if (!scope || !list.items.some(i => i.scope === scope)) scope = list.preferred || list.items[0].scope;
+  state.sattrumuraiScope = scope;
+
+  let data;
+  try {
+    data = await cachedFetch(`${API}/sattrumurai-plan?scope=${encodeURIComponent(scope)}&seg=${seg}`);
+  } catch (e) {
+    return `<div class="fsat-error">Connection lost: ${e.message}</div>`;
+  }
+  if (!data.success) return `<div class="fsat-error">Error: ${data.error || "Unknown"}</div>`;
+  if (_planData !== data) { _planData = data; _planOff = {}; }
+
+  const picked = list.items.find(i => i.scope === scope);
+  const dropdownHtml = list.items.length > 1 ? `
+    <div class="fsat-selector-wrap">
+      <div class="fsat-custom-select" id="fsatDropdown">
+        <div class="fsat-custom-selected" id="fsatSelected" onclick="fsatToggleDropdown()">${fsEsc(picked ? picked.label : "")}</div>
+        <div class="fsat-custom-options" id="fsatOptions">
+          ${list.items.map(i => `
+            <div class="fsat-custom-option${i.sub ? " sub" : ""}${i.full ? " full" : ""}${i.scope === scope ? " selected" : ""}"
+                 onclick="fsatPickScope('${i.scope}')">${fsEsc(i.label)}</div>`).join("")}
+        </div>
+      </div>
+    </div>` : "";
+
+  window.fsatToggleDropdown = function() {
+    const opts = document.getElementById("fsatOptions");
+    if (opts) opts.classList.toggle("open");
+  };
+  window.fsatPickScope = function(sc) {
+    state.sattrumuraiScope = sc;
+    import("./layout.js").then(m => m.render());
+  };
+  document.addEventListener("click", function(e) {
+    const dd = document.getElementById("fsatDropdown");
+    if (dd && !dd.contains(e.target)) {
+      const opts = document.getElementById("fsatOptions");
+      if (opts) opts.classList.remove("open");
+    }
+  });
+  // ticks: redraw the box only
+  window.fsatTick = function(key, on) {
+    _planOff[key] = !on;
+    const box = document.getElementById("fsatPlanBox");
+    if (box) box.innerHTML = planBoxInner(_planData);
+  };
+
+  return `
+    <div class="fsat-page">
+      <div class="fsat-page-title">${cs("sat.page.title") || "சாற்றுமுறை"}</div>
+      <div class="fsat-divider"></div>
+      ${dropdownHtml}
+      <div class="fsat-box" id="fsatPlanBox">${planBoxInner(data)}</div>
+      <div class="fsat-end-ornament">❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖</div>
+    </div>
+    ${floatingNav()}
+  `;
+}
+
+function planBoxInner(data) {
+  let html = `<div class="fsat-box-heading">${fsEsc(data.title)}</div>`;
+  if (data.none) return html + `<div class="fsat-none">${fsEsc(data.none)}</div>`;
+  data.blocks.forEach((b, i) => {
+    if (i > 0) html += `<div class="fsat-sep"></div>`;
+    html += planBlock(b);
+  });
+  return html;
+}
+
+function planBlock(b) {
+  const off = _planOff[b.key] === true;
+  const tick = b.type === "vazhi" ? "" :
+    `<input type="checkbox" ${off ? "" : "checked"} onchange="fsatTick('${b.key}', this.checked)">`;
+  let body = "";
+  if (b.type === "pasurams") body = b.items.map(it => planPasuram(it, b.key)).join("");
+  else if (b.type === "madal") body = b.records.map(rec =>
+      `<div class="fsat-madal fsat-lines">${rec.map(l => `<span class="fsat-line">${l.dual ? '<span class="fsat-dual-mark">**</span>' : ""}${fsEsc(l.text)}</span>`).join("")}</div>`).join("");
+  else if (b.type === "lines") body = `<div class="fsat-lines">${b.lines.map(t => `<span class="fsat-line">${fsEsc(t)}</span>`).join("")}</div>`;
+  else if (b.type === "fixed" || b.type === "mangalam") body = planFixed(b.lines);
+  else if (b.type === "vazhi") body = b.people.map(p => planVazhi(p)).join("");
+  return `
+    <div class="fsat-blk${off ? " off" : ""}">
+      <div class="fsat-blk-head">${tick}<span class="fsat-blk-title">${fsEsc(b.heading)}</span></div>
+      <div class="fsat-blk-body">${body}</div>
+    </div>`;
+}
+
+// the site's pasuram layout: global no above, ** before a dual pasuram,
+// pasuram no at the right of the last line, a gap between recital groups
+function planPasuram(it, blockKey) {
+  let html = "", prev = null;
+  const n = it.lines.length;
+  it.lines.forEach((l, li) => {
+    if (prev !== null && l.group !== prev) html += `<span class="fsat-group-gap"></span>`;
+    prev = l.group;
+    const mark = (it.dual && li === 0) ? `<span class="fsat-dual-mark">**</span>` : "";
+    html += li === n - 1
+      ? `<div class="fsat-last"><span class="fsat-line">${mark}${fsEsc(l.text)}</span><span class="fsat-local-no">${it.local_no ?? ""}</span></div>`
+      : `<span class="fsat-line">${mark}${fsEsc(l.text)}</span>`;
+  });
+  if (it.optional) {
+    const key = `${blockKey}_opt_${it.global_no}`;
+    const on = _planOff[key] === false;            // optional: unticked until chosen
+    const first = it.lines[0] ? fsEsc(it.lines[0].text) : "";
+    return `
+      <div class="fsat-pas">
+        <label class="fsat-opt"><input type="checkbox" ${on ? "checked" : ""} onchange="fsatTick('${key}', this.checked)">
+          <span class="fsat-lines"><span class="fsat-line"><span class="fsat-dual-mark">**</span>${first}</span>
+          <span class="fsat-opt-note">Optional — recited in some places, not in others</span></span></label>
+        ${on ? `<div class="fsat-global-no">${it.global_no}</div><div class="fsat-lines">${html}</div>` : ""}
+      </div>`;
+  }
+  return `<div class="fsat-pas"><div class="fsat-global-no">${it.global_no}</div><div class="fsat-lines">${html}</div></div>`;
+}
+
+function planFixed(lines) {
+  let html = "";
+  (lines || []).forEach((t, i) => {
+    if (!t) return;
+    if (isAuthorLabel(t)) html += `<span class="fsat-author-label">${fsEsc(t)}</span>`;
+    else if (i === 0 && /இயல்\s?சாத்து/.test(t)) html += `<span class="fsat-iyal-title">${fsEsc(t)}</span>`;
+    else html += `<span class="fsat-line">${fsEsc(t)}</span>`;
+  });
+  return `<div class="fsat-fixed-lines">${html}</div>`;
+}
+
+function planVazhi(p) {
+  const key = "vz_" + p.key;
+  const off = _planOff[key] === true;
+  const verses = off ? "" : p.verses.map(v =>
+    `<div class="fsat-vazhi-group"><div class="fsat-vazhi-lines">${v.map(t => `<span class="fsat-line">${fsEsc(t)}</span>`).join("")}</div></div>`).join("");
+  return `
+    <div class="fsat-vz${off ? " off" : ""}">
+      <label class="fsat-vz-head"><input type="checkbox" ${off ? "" : "checked"} onchange="fsatTick('${key}', this.checked)">
+        <span class="fsat-vz-name">${fsEsc(p.name)}</span></label>
+      ${verses}
+    </div>`;
 }
