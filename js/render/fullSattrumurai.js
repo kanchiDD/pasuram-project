@@ -586,10 +586,14 @@ async function renderPlanSattrumurai() {
   const thousandId = state.sattrumuraiThousandId || null;
   if (_planThousand !== thousandId) { _planThousand = thousandId; state.sattrumuraiScope = null; }
   const seg = satSegment();
+  // Testing aid: tree.html?satdate=YYYY-MM-DD shows the sattrumurai as on that date
+  // (e.g. a day outside Anadhyayana kalam, or a Margazhi day). Without it: today.
+  const satDate = new URLSearchParams(location.search).get("satdate");
+  const dq = /^\d{4}-\d{2}-\d{2}$/.test(satDate || "") ? `&date=${satDate}` : "";
 
   let list;
   try {
-    list = await cachedFetch(`${API}/sattrumurai-plan?list=1&thousand=${thousandId || "all"}`);
+    list = await cachedFetch(`${API}/sattrumurai-plan?list=1&thousand=${thousandId || "all"}${dq}`);
   } catch (e) {
     return `<div class="fsat-error">Connection lost: ${e.message}</div>`;
   }
@@ -601,7 +605,7 @@ async function renderPlanSattrumurai() {
 
   let data;
   try {
-    data = await cachedFetch(`${API}/sattrumurai-plan?scope=${encodeURIComponent(scope)}&seg=${seg}`);
+    data = await cachedFetch(`${API}/sattrumurai-plan?scope=${encodeURIComponent(scope)}&seg=${seg}${dq}`);
   } catch (e) {
     return `<div class="fsat-error">Connection lost: ${e.message}</div>`;
   }
