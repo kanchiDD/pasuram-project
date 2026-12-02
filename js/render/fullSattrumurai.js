@@ -331,10 +331,10 @@ function isAuthorLabel(line) {
 
 // ── MAIN EXPORT ───────────────────────────────────────────────
 export async function renderFullSattrumurai(sattrumuraiId) {
-  // Tamil: the rule-based sattrumurai (/api/sattrumurai-plan). Other scripts keep
-  // the older table-based page until the i18n worker carries the same route.
-  if (isTamilScript()) return renderPlanSattrumurai();
-  return renderOldSattrumurai(sattrumuraiId);
+  // The rule-based sattrumurai (/api/sattrumurai-plan). The older table-based
+  // page (renderOldSattrumurai) is kept below, unused, for rollback.
+  // every script now: the i18n worker carries /api/sattrumurai-plan too
+  return renderPlanSattrumurai();
 }
 
 async function renderOldSattrumurai(sattrumuraiId) {

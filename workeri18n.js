@@ -208,6 +208,10 @@ if (url.pathname.includes("/api/munnadi-pinnadi")) {
   return handleMunnadiPinnadi(request, env);
 }
 
+if (url.pathname.includes("/api/sattrumurai-plan")) {
+    return handleSattrumuraiPlan(request, env);
+  }
+
 if (url.pathname.includes("/api/sattrumurai/list")) {
     return handleSattrumuraiList(request, env);
   }
@@ -2778,6 +2782,312 @@ async function handleAzhwarRecital(request, env) {
 }
 
 
+
+
+
+// =============================================================
+// 📜 Rule-based sattrumurai  —  GET /api/sattrumurai-plan
+//   ?list=1&thousand=1|2|3|4|all       → the choices for that page
+//   ?scope=<id>&seg=T|V|VM              → one sattrumurai, ready to show
+//   scope ids: full1..full4, f4000, s<section>, s<section>_<pathu>, s3_m (Margazhi)
+//   optional:  &date=YYYY-MM-DD (default: today in India), &mar=N, &ana=0|1 (testing)
+//   Margazhi and Anadhyayana come from the panchangam table.
+//   No table is filled by hand: the rules below decide everything.
+// =============================================================
+
+// [global_no, dual 1/0, optional 1/0]
+const SATP_RULES = {
+  tpv: [[502,1],[503,1]], pl: [[1,0],[2,0]],
+  "2_1": [[116,1],[117,1]], "2_2": [[221,1],[222,1]], "2_3": [[326,1],[327,1]], "2_4": [[431,1],[432,1]], "2_5": [[472,1],[473,1]],
+  "4": [[645,1],[646,1]], "5": [[750,1],[751,1]], "6": [[870,1],[871,1]], "7": [[915,1],[916,1]], "9": [[935,1],[936,1]],
+  kan1:   [[946,1],[947,1],[937,0]],              // கண்ணிநுண்சிறுத்தாம்பு / full first thousand
+  kanTvm: [[937,1],[946,1],[947,1],[937,0]],      // கண்ணிநுண்சிறுத்தாம்பு after திருவாய்மொழி
+  "12": [[2050,1],[2051,1]], "13": [[2080,1],[2081,1]],
+  "11_11": [[2029,1,1],[2030,1],[2031,1]],
+  "14": [[2180,1],[2181,1],[2082,0]], "15": [[2280,1],[2281,1],[2182,0]], "16": [[2380,1],[2381,1],[2282,0]],
+  "17": [[2476,1],[2477,1],[2382,0]], "18": [[2576,1],[2577,1],[2478,0]], "20": [[2670,1],[2671,1],[2585,0]],
+  "24": [[24106,1],[24107,1],[24108,1],[24001,0]], "25": [[25072,1],[25073,1],[25074,0]],
+  "38": [[38010,1],[38011,1]], "33": [[33055,1],[33056,1]], "49": [[49017,1],[49018,1]], "51": [[51019,1],[51020,1],[51001,0]],
+  "52": [[52010,1],[52011,1],[52001,0]], "53": [[53010,1],[53011,1]],
+  "26_10": [[3775,1],[3776,1],[2675,0]],
+};
+[1046,1146,1246,1346,1446,1546,1646,1746,1846,1950].forEach((g,i) => SATP_RULES["11_"+(i+1)] = [[g,1],[g+1,1]]);
+[2783,2895,3005,3115,3225,3335,3445,3555,3665].forEach((g,i) => SATP_RULES["26_"+(i+1)] = [[g,1],[g+1,1]]);
+const SATP_MADAL = { 22: [1,2], 23: [3,4,5,6,7] };
+// Fixed words of the headings, in every script (converted with transliterate_db.py's own rules)
+const SATP_W = {
+  ta: {"sat": "சாற்றுமுறை", "full": "முழு", "th1": "முதலாயிரம்", "th2": "இரண்டாமாயிரம்", "th3": "மூன்றாமாயிரம்", "th4": "நான்காமாயிரம்", "naal": "நாலாயிர திவ்யப்பிரபந்தம்", "mar": "மார்கழி", "thaniyan": "தனியன்", "none": "இதற்குத் தனிச் சாற்றுமுறை இல்லை", "andalnp": "ஸ்ரீ ஆண்டாள் நாள்பாட்டு", "vazhi": "வாழி திருநாமம்", "sri": "ஸ்ரீ", "kan": ["வேறொன்றும் நானறியேன் வேதம் தமிழ்செய்த", "மாறன்சடகோபன் வண்குருகூர் ஏறு", "எங்கள்வாழ்வாம் என்றேத்தும் மதுரகவியார்", "எம்மையாள்வார் அவரேயரண்"]},
+  te: {"sat": "చాఱ్ఱుముఱై", "full": "ముఴు", "th1": "ముతలాయిరం", "th2": "ఇరంటామాయిరం", "th3": "మూన్ఱామాయిరం", "th4": "నాన్కామాయిరం", "naal": "నాలాయిర తివ్యప్పిరపంతం", "mar": "మార్కఴి", "thaniyan": "తనియన్", "none": "ఇతఱ్కుత్ తనిచ్ చాఱ్ఱుముఱై ఇల్లై", "andalnp": "శ్రీ ఆంటాళ్ నాళ్పాట్టు", "vazhi": "వాఴి తిరునామం", "sri": "శ్రీ", "kan": ["వేఱొన్ఱుం నానఱియేన్ వేతం తమిఴ్చెయ్త", "మాఱన్చటకోపన్ వణ్కురుకూర్ ఏఱు", "ఎంకళ్వాఴ్వాం ఎన్ఱేత్తుం మతురకవియార్", "ఎమ్మైయాళ్వార్ అవరేయరణ్"]},
+  kn: {"sat": "ಚಾಱ್ಱುಮುಱೈ", "full": "ಮುೞು", "th1": "ಮುತಲಾಯಿರಂ", "th2": "ಇರಂಟಾಮಾಯಿರಂ", "th3": "ಮೂನ಼್ಱಾಮಾಯಿರಂ", "th4": "ನಾನ಼್ಕಾಮಾಯಿರಂ", "naal": "ನಾಲಾಯಿರ ತಿವ್ಯಪ್ಪಿರಪಂತಂ", "mar": "ಮಾರ್ಕೞಿ", "thaniyan": "ತನ಼ಿಯನ಼್", "none": "ಇತಱ್ಕುತ್ ತನ಼ಿಚ್ ಚಾಱ್ಱುಮುಱೈ ಇಲ್ಲೈ", "andalnp": "ಶ್ರೀ ಆಂಟಾಳ್ ನಾಳ್ಪಾಟ್ಟು", "vazhi": "ವಾೞಿ ತಿರುನಾಮಂ", "sri": "ಶ್ರೀ", "kan": ["ವೇಱೊನ಼್ಱುಂ ನಾನ಼ಱಿಯೇನ಼್ ವೇತಂ ತಮಿೞ್ಚೆಯ್ತ", "ಮಾಱನ಼್ಚಟಕೋಪನ಼್ ವಣ್ಕುರುಕೂರ್ ಏಱು", "ಎಂಕಳ್ವಾೞ್ವಾಂ ಎನ಼್ಱೇತ್ತುಂ ಮತುರಕವಿಯಾರ್", "ಎಮ್ಮೈಯಾಳ್ವಾರ್ ಅವರೇಯರಣ್"]},
+  ml: {"sat": "ചാറ്റുമുറൈ", "full": "മുഴു", "th1": "മുതലായിരം", "th2": "ഇരണ്ടാമായിരം", "th3": "മൂന്റാമായിരം", "th4": "നാൻകാമായിരം", "naal": "നാലായിര തിവ്യപ്പിരപന്തം", "mar": "മാർകഴി", "thaniyan": "തനിയൻ", "none": "ഇതറ്കുത് തനിച് ചാറ്റുമുറൈ ഇല്ലൈ", "andalnp": "ശ്രീ ആണ്ടാൾ നാൾപാട്ടു", "vazhi": "വാഴി തിരുനാമം", "sri": "ശ്രീ", "kan": ["വേറൊന്റും നാനറിയേൻ വേതം തമിഴ്ചെയ്ത", "മാറൻചടകോപൻ വൺകുരുകൂർ ഏറു", "എങ്കൾവാഴ്വാം എന്റേത്തും മതുരകവിയാർ", "എമ്മൈയാൾവാർ അവരേയരൺ"]},
+  deva: {"sat": "चाऱ्‌ऱुमुऱै", "full": "मुऴु", "th1": "मुतलायिरम्", "th2": "इरण्टामायिरम्", "th3": "मूऩ्ऱामायिरम्", "th4": "नाऩ्कामायिरम्", "naal": "नालायिर तिव्यप्पिरपन्तम्", "mar": "मार्कऴि", "thaniyan": "तऩियऩ्", "none": "इतऱ्‌कुत् तऩिच् चाऱ्‌ऱुमुऱै इल्लै", "andalnp": "श्री आण्टाळ् नाळ्पाट्टु", "vazhi": "वाऴि तिरुनामम्", "sri": "श्री", "kan": ["वेऱॊऩ्ऱुम् नाऩऱियेऩ् वेतम् तमिऴ्चॆय्त", "माऱऩ्चटकोपऩ् वण्कुरुकूर् एऱु", "ऎङ्कळ्वाऴ्वाम् ऎऩ्ऱेत्तुम् मतुरकवियार्", "ऎम्मैयाळ्वार् अवरेयरण्"]},
+  iast: {"sat": "cāṟṟumuṟai", "full": "muḻu", "th1": "mutalāyiram", "th2": "iraṇṭāmāyiram", "th3": "mūṉṟāmāyiram", "th4": "nāṉkāmāyiram", "naal": "nālāyira tivyappirapantam", "mar": "mārkaḻi", "thaniyan": "taṉiyaṉ", "none": "itaṟkut taṉic cāṟṟumuṟai illai", "andalnp": "śrī āṇṭāl̤ nāl̤pāṭṭu", "vazhi": "vāḻi tirunāmam", "sri": "śrī", "kan": ["veṟŏṉṟum nāṉaṟiyeṉ vetam tamiḻcĕyta", "māṟaṉcaṭakopaṉ vaṇkurukūr eṟu", "ĕṅkal̤vāḻvām ĕṉṟettum maturakaviyār", "ĕmmaiyāl̤vār avareyaraṇ"]},
+  gu: {"sat": "ચાર઼્ર઼ુમુર઼ૈ", "full": "મુળ઼ુ", "th1": "મુતલાયિરમ્", "th2": "ઇરણ્ટામાયિરમ્", "th3": "મૂન઼્ર઼ામાયિરમ્", "th4": "નાન઼્કામાયિરમ્", "naal": "નાલાયિર તિવ્યપ્પિરપન્તમ્", "mar": "માર્કળ઼િ", "thaniyan": "તન઼િયન઼્", "none": "ઇતર઼્કુત્ તન઼િચ્ ચાર઼્ર઼ુમુર઼ૈ ઇલ્લૈ", "andalnp": "શ્રી આણ્ટાળ્ નાળ્પાટ્ટુ", "vazhi": "વાળ઼િ તિરુનામમ્", "sri": "શ્રી", "kan": ["વેર઼ોન઼્ર઼ુમ્ નાન઼ર઼િયેન઼્ વેતમ્ તમિળ઼્ચેય્ત", "માર઼ન઼્ચટકોપન઼્ વણ્કુરુકૂર્ એર઼ુ", "એઙ્કળ્વાળ઼્વામ્ એન઼્ર઼ેત્તુમ્ મતુરકવિયાર્", "એમ્મૈયાળ્વાર્ અવરેયરણ્"]},
+  bn: {"sat": "চার়্র়ুমুর়ৈ", "full": "মুষ়ু", "th1": "মুতলায়িরম্", "th2": "ইরণ্টামায়িরম্", "th3": "মূন়্র়ামায়িরম্", "th4": "নান়্কামায়িরম্", "naal": "নালায়ির তিব্যপ্পিরপন্তম্", "mar": "মার্কষ়ি", "thaniyan": "তন়িয়ন়্", "none": "ইতর়্কুৎ তন়িচ্ চার়্র়ুমুর়ৈ ইল্লৈ", "andalnp": "শ্রী আণ্টাল়্ নাল়্পাট্টু", "vazhi": "বাষ়ি তিরুনামম্", "sri": "শ্রী", "kan": ["বের়োন়্র়ুম্ নান়র়িয়েন়্ বেতম্ তমিষ়্চেয়্ত", "মার়ন়্চটকোপন়্ বণ্কুরুকূর্ এর়ু", "এঙ্কল়্বাষ়্বাম্ এন়্র়েত্তুম্ মতুরকবিয়ার্", "এম্মৈয়াল়্বার্ অবরেয়রণ্"]}
+};
+const SATP_THS   = { 1:[1,2,3,4,5,6,7,8,9,10], 2:[11,12,13], 3:[14,15,16,17,18,19,20,21,22,23,24], 4:[26] };
+const SATP_PATHUS = { 2:5, 11:11, 26:10 };
+// author of each section → old vazhi table (vazhi_thirunamam_master) id
+const SATP_AUTH = { 1:"periyazhwar",2:"periyazhwar",3:"andal",4:"andal",5:"kulasekara",6:"thirumazhisai",7:"thondaradippodi",
+  8:"thondaradippodi",9:"thiruppan",10:"madhurakavi",11:"thirumangai",12:"thirumangai",13:"thirumangai",14:"poigai",15:"bhootham",
+  16:"pey",17:"thirumazhisai",18:"nammazhwar",19:"nammazhwar",20:"nammazhwar",21:"thirumangai",22:"thirumangai",23:"thirumangai",
+  24:"amudhanar",26:"nammazhwar" };
+const SATP_HIER = ["nammazhwar","poigai","bhootham","pey","thirumazhisai","madhurakavi","periyazhwar","kulasekara",
+                   "thondaradippodi","thiruppan","thirumangai"];
+// person → list of verses; each verse = [old vazhi_id, vazhi_group]
+const SATP_V = {
+  pp:[[1,1]], ppr:[[2,1]], andal:[[26,1]], nammazhwar:[[4,1]], poigai:[[28,1]], bhootham:[[29,1]], pey:[[30,1]],
+  thirumazhisai:[[31,1]], madhurakavi:[[32,1]], periyazhwar:[[33,1]], kulasekara:[[34,1]], thondaradippodi:[[35,1]],
+  thiruppan:[[36,1]], thirumangai:[[37,1]], amudhanar:[[15,1]],
+  ramanuja:[[11,3],[11,4]], mamunigal:[[24,1]],                                   // சீராரும், அறுசமய / இப்புவியில்
+  ramanuja4000:[[11,3],[11,4],[12,1]], mamunigal4000:[[24,1],[25,1]],              // + சங்கரபாற்கர / + செந்தமிழ்
+  nammazhwar4000:[[4,3],[4,1]],                                                    // திருக்குருகை, மேதினியில்
+};
+const SATP_DESIKAN_VAZHI = 105; // acharya_vazhi_thirunamam_master — Desikan's first vazhi (வஞ்சப் பலசமயம்)
+const SATP_ADIVAN_VAZHI = 289; // acharya_vazhi_thirunamam_master
+const SATP_ANDAL_NAALPATTU = 50; // acharya_naalpattu_master — கோதை பிறந்தவூர்
+
+function satpJson(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: {
+    "Access-Control-Allow-Origin": "*", "Content-Type": "application/json;charset=UTF-8" } });
+}
+// converted text from text_script, falling back to Tamil row by row (same as applyScript)
+async function satpScript(env, script, table, col, rows, idOf, field) {
+  if (!script || !rows.length) return rows;
+  const ids = [...new Set(rows.map(idOf).filter(v => v != null).map(String))];
+  const got = await satpIn(env, `SELECT src_key, text FROM text_script WHERE src_table = '${table}' AND src_col = '${col}'
+                                 AND script = '${script.replace(/[^a-z]/g, "")}' AND src_key IN (__IN__)`, ids);
+  const map = {}; got.forEach(r => map[r.src_key] = r.text);
+  return rows.map(r => ({ ...r, [field]: map[String(idOf(r))] ?? r[field] }));
+}
+async function satpIn(env, sql, ids) {
+  if (!ids.length) return [];
+  const ph = ids.map(() => "?").join(",");
+  const r = await env.db.prepare(sql.replace("__IN__", ph)).bind(...ids).all();
+  return r.results || [];
+}
+
+export async function handleSattrumuraiPlan(request, env) {
+  try {
+    const url  = new URL(request.url);
+    const sc   = url.searchParams.get("script");
+    const script = sc && sc !== "ta" && SATP_W[sc] ? sc : null;
+    const W    = SATP_W[script || "ta"];
+    const seg  = (url.searchParams.get("seg") || "T").toUpperCase();
+    const date = url.searchParams.get("date") || new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+
+    // ── Margazhi / Anadhyayana from the panchangam ──
+    const pc = await env.db.prepare(`SELECT is_margazhi, is_anadhyayana FROM panchangam WHERE p_date = ?`).bind(date).first();
+    let isMar = pc?.is_margazhi === 1, isAna = pc?.is_anadhyayana === 1, marDay = 0;
+    if (isMar) {
+      const r = await env.db.prepare(
+        `SELECT COUNT(*) AS c FROM panchangam WHERE is_margazhi = 1 AND p_date <= ?1 AND p_date >= date(?1, '-35 day')`
+      ).bind(date).first();
+      marDay = r?.c || 1;
+    }
+    if (url.searchParams.has("mar")) { marDay = Number(url.searchParams.get("mar")) || 0; isMar = marDay > 0; if (isMar) isAna = true; }
+    if (url.searchParams.has("ana")) isAna = url.searchParams.get("ana") === "1";
+    marDay = Math.min(Math.max(marDay, 0), 30);
+
+    // ── names ──
+    let { results: secRows } = await env.db.prepare(`SELECT section_id, section_name FROM section_master WHERE section_id <= 53`).all();
+    secRows = await satpScript(env, script, "section_master", "section_name", secRows, r => r.section_id, "section_name");
+    const SN = {}; secRows.forEach(r => SN[r.section_id] = r.section_name);
+    const pathuName = async (sec, pno) => {
+      const r = await env.db.prepare(`SELECT pathu_id, pathu_name FROM pathu_master WHERE section_id = ? AND pathu_no = ? ORDER BY pathu_id LIMIT 1`).bind(sec, pno).first();
+      if (!r) return "";
+      return (await satpScript(env, script, "pathu_master", "pathu_name", [r], x => x.pathu_id, "pathu_name"))[0].pathu_name;
+    };
+    const SAT = W.sat;
+    const THN = { 1: W.th1, 2: W.th2, 3: W.th3, 4: W.th4 };
+
+    // ── the list of choices for a page ──
+    if (url.searchParams.get("list")) {
+      const th = url.searchParams.get("thousand") || "all";
+      const items = [];
+      const tpv = () => { items.push({ scope: "s3", label: `3. ${SN[3]}` });
+                          if (isMar) items.push({ scope: "s3_m", label: `3. ${SN[3]} — ${W.mar} ${marDay}` }); };
+      if (isAna) tpv();                                   // Anadhyayana kalam: only Thiruppavai
+      else if (th === "all") items.push({ scope: "f4000", label: `${W.naal} — ${W.full} ${SAT}`, full: true });
+      else {
+        const t = Number(th);
+        items.push({ scope: "full" + t, label: `${THN[t]} — ${W.full} ${SAT}`, full: true });
+        for (const s of SATP_THS[t] || []) {
+          if (s === 1) continue;                          // Pallandu has no sattrumurai of its own
+          if (s === 3) { tpv(); continue; }
+          items.push({ scope: "s" + s, label: `${s}. ${SN[s]}` });
+          if (SATP_PATHUS[s]) for (let p = 1; p <= SATP_PATHUS[s]; p++)
+            items.push({ scope: `s${s}_${p}`, label: await pathuName(s, p), sub: true });
+        }
+      }
+      const preferred = isMar ? "s3_m" : (items[0] && items[0].scope);
+      return satpJson({ success: true, date, margazhi: isMar, margazhi_day: marDay, anadhyayana: isAna, preferred, items });
+    }
+
+    // ── one sattrumurai ──
+    const scope = url.searchParams.get("scope") || "full1";
+    const blocks = [];
+    const P = (key, heading) => blocks.push({ type: "pasurams", key, heading, rule: SATP_RULES[key] });
+    let title = "", full = false, f4000 = false, tpvScope = false, margazhiScope = false, authors = [], none = null;
+
+    const tvm10 = async () => {
+      P("26_10", `${SN[26]} — ${await pathuName(26, 10)} ${SAT}`);
+      blocks.push({ type: "lines", key: "kan_thaniyan", heading: `${SN[10]} ${W.thaniyan}`, lines: W.kan });
+      P("kanTvm", SN[10]);
+    };
+    const m = scope.match(/^s(\d+)(?:_(\w+))?$/);
+    if (scope === "f4000") {
+      title = `${W.naal} ${SAT}`; full = f4000 = true;
+      P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`); P("13", `${SN[13]} ${SAT}`);
+      blocks.push({ type: "madal", key: "m23", heading: `${SN[23]} ${SAT}`, ids: SATP_MADAL[23] });
+      await tvm10();
+    } else if (/^full[1-4]$/.test(scope)) {
+      const t = Number(scope.slice(4)); title = `${THN[t]} ${SAT}`; full = true;
+      if (t === 1) P("kan1", `${SN[10]} ${SAT}`);
+      if (t === 2) { P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`); P("13", `${SN[13]} ${SAT}`); }
+      if (t === 3) blocks.push({ type: "madal", key: "m23", heading: `${SN[23]} ${SAT}`, ids: SATP_MADAL[23] });
+      if (t === 4) await tvm10();
+      authors = [...new Set(SATP_THS[t].map(s => SATP_AUTH[s]))]; if (t === 4) authors.push("madhurakavi");
+    } else if (m) {
+      const sec = Number(m[1]), pno = (m[2] && m[2] !== "m") ? Number(m[2]) : 0;
+      const pn = pno ? await pathuName(sec, pno) : "";
+      title = `${pno ? SN[sec] + " — " + pn : SN[sec]} ${SAT}`;
+      authors = [SATP_AUTH[sec]];
+      if (sec === 8 || sec === 19 || sec === 21 || sec === 1) none = W.none;
+      else if (sec === 3) { tpvScope = true; margazhiScope = m[2] === "m";
+        if (margazhiScope) title = `${SN[3]} ${SAT} — ${W.mar} ${marDay}`;
+        const rule = SATP_RULES.tpv.slice(); if (margazhiScope && marDay) rule.push([473 + marDay, 0]);
+        blocks.push({ type: "pasurams", key: "tpv", heading: margazhiScope ? `${SN[3]} ${SAT} (${W.mar} ${marDay})` : `${SN[3]} ${SAT}`, rule }); }
+      else if (sec === 10) P("kan1", `${SN[10]} ${SAT}`);
+      else if (sec === 2)  P("2_" + (pno || 5), `${pno ? SN[2] + " — " + pn : SN[2]} ${SAT}`);
+      else if (sec === 11) P("11_" + (pno || 11), `${SN[11]} — ${pno ? pn : await pathuName(11, 11)} ${SAT}`);
+      else if (sec === 22 || sec === 23) blocks.push({ type: "madal", key: "m" + sec, heading: `${SN[sec]} ${SAT}`, ids: SATP_MADAL[sec] });
+      else if (sec === 26) { if (pno && pno < 10) P("26_" + pno, `${SN[26]} — ${pn} ${SAT}`); else { await tvm10(); authors.push("madhurakavi"); } }
+      else if (SATP_RULES[String(sec)]) P(String(sec), `${SN[sec]} ${SAT}`);
+      else none = W.none;
+    } else return satpJson({ success: false, error: "Unknown scope" }, 400);
+
+    if (none) return satpJson({ success: true, title, none, blocks: [] });
+
+    const anaNow = isAna || margazhiScope;   // Margazhi is always in Anadhyayana kalam; at home Pallandu is left out then
+    // before Pallandu
+    if (f4000) {
+      P("24", `${SN[24]} ${SAT}`);
+      if (seg === "T") blocks.push({ type: "fixed", key: "fx2", fixed_id: 2 });        // இயல் சாத்து
+    }
+    if (seg === "VM" && !tpvScope) {
+      if (f4000) ["38","33","49","51"].forEach(s => P(s, `${SN[s]} ${SAT}`));
+      ["52","53"].forEach(s => P(s, `${SN[s]} ${SAT}`));
+    }
+    if (!anaNow) P("pl", SN[1]);
+    // after Pallandu
+    if (f4000 && seg === "T") P("25", `${SN[25]} ${SAT}`);
+    if (f4000 && seg === "V") ["38","33","49","51"].forEach(s => P(s, `${SN[s]} ${SAT}`));
+    // pothu sattrumurai (both kalais)
+    blocks.push({ type: "fixed", key: seg === "T" ? "fx1" : "fx5", fixed_id: seg === "T" ? 1 : 5 });
+
+    // vazhi
+    const people = [];
+    const A = new Set(authors);
+    const andal = () => { people.push({ key: "andal" }); if (margazhiScope) people.push({ key: "andal_np", np: SATP_ANDAL_NAALPATTU }); };
+    if (seg === "T") {
+      if (tpvScope) andal();
+      else if (f4000) { people.push({ key: "pp" }, { key: "ppr" }); andal();
+        people.push({ key: "nammazhwar4000" }, { key: "thirumangai" }, { key: "ramanuja4000" }, { key: "mamunigal4000" }); }
+      else if (!full) {
+        if (A.has("amudhanar")) people.push({ key: "ramanuja" }, { key: "amudhanar" }, { key: "mamunigal" });
+        else authors.forEach(k => people.push({ key: k }));
+      } else {
+        people.push({ key: "pp" }, { key: "ppr" }); andal();
+        SATP_HIER.filter(k => A.has(k)).forEach(k => people.push({ key: k }));
+        people.push({ key: "ramanuja" }); if (A.has("amudhanar")) people.push({ key: "amudhanar" }); people.push({ key: "mamunigal" });
+      }
+    } else {
+      if (tpvScope) andal();
+      people.push({ key: "desikan", vazhi: SATP_DESIKAN_VAZHI });
+      if (seg === "VM" && !margazhiScope) people.push({ key: "adivan", vazhi: SATP_ADIVAN_VAZHI });
+    }
+    blocks.push({ type: "vazhi", key: "vazhi", heading: W.vazhi, people });
+    if (seg === "VM" && !margazhiScope) {
+      blocks.push({ type: "mangalam", key: "fx7", fixed_id: 7 });
+      blocks.push({ type: "mangalam", key: "fx6", fixed_id: 6 });
+    }
+
+    // ── fetch every text in a few queries ──
+    const gnos = [...new Set(blocks.filter(b => b.type === "pasurams").flatMap(b => b.rule.map(r => r[0])))];
+    const pRows = await satpIn(env,
+      `SELECT p.global_no, p.local_pasuram_no, l.id AS line_id, l.line_no, l.line_text, l.recital_group
+       FROM pasuram_master p JOIN pasuram_line_master l ON l.global_no = p.global_no
+       WHERE p.global_no IN (__IN__) ORDER BY p.global_no, l.line_no`, gnos)
+      .then(rows => satpScript(env, script, "pasuram_line_master", "line_text", rows, r => r.line_id, "line_text"));
+    const PT = {};
+    for (const r of pRows) {
+      if (!PT[r.global_no]) PT[r.global_no] = { local_no: r.local_pasuram_no, lines: [] };
+      if (r.line_text && r.line_text.trim()) PT[r.global_no].lines.push({ text: r.line_text, group: r.recital_group });
+    }
+    const madalIds = blocks.filter(b => b.type === "madal").flatMap(b => b.ids);
+    const mRows = await satpIn(env,
+      `SELECT madal_sattrumurai_id AS id, line_no, line_text, is_dual_recital FROM madal_sattrumurai_line_master
+       WHERE madal_sattrumurai_id IN (__IN__) ORDER BY madal_sattrumurai_id, line_no`, madalIds)
+      .then(rows => satpScript(env, script, "madal_sattrumurai_line_master", "line_text", rows, r => `${r.id}|${r.line_no}`, "line_text"));
+    const fixedIds = blocks.filter(b => b.fixed_id).map(b => b.fixed_id);
+    const fNames = await satpIn(env, `SELECT fixed_id, name FROM fixed_text_master WHERE fixed_id IN (__IN__)`, fixedIds)
+      .then(rows => satpScript(env, script, "fixed_text_master", "name", rows, r => r.fixed_id, "name"));
+    const fRows  = await satpIn(env, `SELECT fixed_id, line_no, line_text FROM fixed_text_line_master WHERE fixed_id IN (__IN__) ORDER BY fixed_id, line_no`, fixedIds)
+      .then(rows => satpScript(env, script, "fixed_text_line_master", "line_text", rows, r => `${r.fixed_id}|${r.line_no}`, "line_text"));
+
+    const oldIds = [...new Set(people.flatMap(p => (SATP_V[p.key] || []).map(v => v[0])))];
+    const vRows  = await satpIn(env, `SELECT vazhi_id, vazhi_group, line_no, line_text FROM vazhi_thirunamam_line_master
+                                      WHERE vazhi_id IN (__IN__) ORDER BY vazhi_id, vazhi_group, line_no`, oldIds)
+      .then(rows => satpScript(env, script, "vazhi_thirunamam_line_master", "line_text", rows, r => `${r.vazhi_id}|${r.vazhi_group}|${r.line_no}`, "line_text"));
+    let vNames = await satpIn(env, `SELECT v.vazhi_id, a.author_id, a.canonical_name FROM vazhi_thirunamam_master v
+                                      JOIN author_master a ON a.author_id = v.entity_id WHERE v.vazhi_id IN (__IN__)`, oldIds);
+    // ஸ்ரீ is decided on the Tamil name, then the converted name gets the converted ஸ்ரீ
+    vNames = vNames.map(r => ({ ...r, raw: (r.canonical_name || "").trim() }));
+    vNames = await satpScript(env, script, "author_master", "canonical_name", vNames, r => r.author_id, "canonical_name");
+    const VN = {}; vNames.forEach(r => VN[r.vazhi_id] = { raw: r.raw, name: (r.canonical_name || "").trim() });
+    const sri = (raw, name) => raw.startsWith("ஸ்ரீ") ? name : W.sri + " " + name;
+
+    for (const b of blocks) {
+      if (b.type === "pasurams") {
+        b.items = b.rule.map(([g, d, o]) => ({ global_no: g, local_no: PT[g]?.local_no ?? null, dual: !!d, optional: !!o, lines: PT[g]?.lines || [] }));
+        delete b.rule;
+      } else if (b.type === "madal") {
+        b.records = b.ids.map(id => mRows.filter(r => r.id === id).map(r => ({ text: r.line_text, dual: r.is_dual_recital === 1 })));
+        delete b.ids;
+      } else if (b.fixed_id) {
+        b.heading = fNames.find(r => r.fixed_id === b.fixed_id)?.name || "";
+        b.lines = fRows.filter(r => r.fixed_id === b.fixed_id).map(r => r.line_text);
+      } else if (b.type === "vazhi") {
+        for (const p of b.people) {
+          if (p.np) {                                     // ஆண்டாள் நாள்பாட்டு (new table)
+            let { results } = await env.db.prepare(`SELECT naalpattu_id, line_no, line_text FROM acharya_naalpattu_line_master WHERE naalpattu_id = ? ORDER BY line_no`).bind(p.np).all();
+            results = await satpScript(env, script, "acharya_naalpattu_line_master", "line_text", results, r => `${r.naalpattu_id}|${r.line_no}`, "line_text");
+            p.name = W.andalnp; p.verses = [results.map(r => r.line_text)];
+          } else if (p.vazhi) {                           // Desikan / Adivan (new tables)
+            const v = await env.db.prepare(`SELECT v.vazhi_id, a.acharya_id, a.canonical_name FROM acharya_vazhi_thirunamam_master v
+                                            JOIN acharya_master a ON a.acharya_id = v.acharya_id WHERE v.vazhi_id = ?`).bind(p.vazhi).first();
+            let { results } = v ? await env.db.prepare(`SELECT vazhi_id, line_no, line_text FROM acharya_vazhi_thirunamam_line_master WHERE vazhi_id = ? ORDER BY line_no`).bind(v.vazhi_id).all() : { results: [] };
+            results = await satpScript(env, script, "acharya_vazhi_thirunamam_line_master", "line_text", results, r => `${r.vazhi_id}|${r.line_no}`, "line_text");
+            let nm = v ? v.canonical_name : "";
+            if (v) nm = (await satpScript(env, script, "acharya_master", "canonical_name", [v], r => r.acharya_id, "canonical_name"))[0].canonical_name;
+            p.name = v ? sri(v.canonical_name, nm) : ""; p.verses = [results.map(r => r.line_text)];
+          } else {                                        // old vazhi table, chosen groups
+            const verses = SATP_V[p.key] || [];
+            const vn = verses.length ? VN[verses[0][0]] : null;
+            p.name = vn ? sri(vn.raw, vn.name) : "";
+            p.verses = verses.map(([vid, grp]) => vRows.filter(r => r.vazhi_id === vid && r.vazhi_group === grp)
+                                                        .map(r => r.line_text).filter(t => !/^\s*-/.test(t)));
+          }
+          delete p.np; delete p.vazhi;
+        }
+      }
+    }
+    return satpJson({ success: true, title, seg, script: script || "ta", date, margazhi: isMar, margazhi_day: marDay, anadhyayana: isAna, blocks });
+  } catch (e) {
+    return satpJson({ success: false, error: e.message }, 500);
+  }
+}
 
 
 // =============================================================
