@@ -279,6 +279,7 @@ function injectCSS() {
     .fsat-local-no { font-size: 11px; font-weight: 600; color: #b38b2e; padding-left: 8px; flex-shrink: 0; font-family: sans-serif; }
     .fsat-opt { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
     .fsat-opt-note { display: block; font-size: 11px; color: #9a7a50; }
+    .fsat-opt-tag { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; color: #7a4d00; border: 1px solid #c9a75a; border-radius: 6px; padding: 0 6px; vertical-align: 2px; font-family: sans-serif; }
     .fsat-madal { padding: 6px 0; border-top: 1px solid #f0e0b0; }
     .fsat-madal:first-child { border-top: 0; }
     .fsat-iyal-title { display: block; text-align: center; font-size: 13px; font-weight: 800; color: #4a2c00; margin-bottom: 4px; }
@@ -688,7 +689,8 @@ function planBoxInner(data) {
 }
 
 function planBlock(b) {
-  const off = _planOff[b.key] === true;
+  // an optional block (e.g. திருவிருத்தம் / பெரிய திருவந்தாதி in the third thousand) starts unticked
+  const off = b.optional ? _planOff[b.key] !== false : _planOff[b.key] === true;
   const tick = b.type === "vazhi" ? "" :
     `<input type="checkbox" ${off ? "" : "checked"} onchange="fsatTick('${b.key}', this.checked)">`;
   let body = "";
@@ -700,7 +702,7 @@ function planBlock(b) {
   else if (b.type === "vazhi") body = b.people.map(p => planVazhi(p)).join("");
   return `
     <div class="fsat-blk${off ? " off" : ""}">
-      <div class="fsat-blk-head">${tick}<span class="fsat-blk-title">${fsEsc(b.heading)}</span></div>
+      <div class="fsat-blk-head">${tick}<span class="fsat-blk-title">${fsEsc(b.heading)}${b.optional ? '<span class="fsat-opt-tag">Optional</span>' : ""}</span></div>
       <div class="fsat-blk-body">${body}</div>
     </div>`;
 }

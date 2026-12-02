@@ -2927,7 +2927,8 @@ export async function handleSattrumuraiPlan(request, env) {
     // ── one sattrumurai ──
     const scope = url.searchParams.get("scope") || "full1";
     const blocks = [];
-    const P = (key, heading) => blocks.push({ type: "pasurams", key, heading, rule: SATP_RULES[key] });
+    const P = (key, heading, optional = false) => blocks.push({ type: "pasurams", key, heading, rule: SATP_RULES[key], ...(optional ? { optional: true } : {}) });
+    const TPV = () => P("tpv", `${SN[3]} ${SAT}`);   // every full thousand and the full 4000 open with Thiruppavai's last two
     let title = "", full = false, f4000 = false, tpvScope = false, margazhiScope = false, authors = [], none = null;
 
     const tvm10 = async () => {
@@ -2938,14 +2939,20 @@ export async function handleSattrumuraiPlan(request, env) {
     const m = scope.match(/^s(\d+)(?:_(\w+))?$/);
     if (scope === "f4000") {
       title = `${W.naal} ${SAT}`; full = f4000 = true;
+      if (!isAna) TPV();
       P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`); P("13", `${SN[13]} ${SAT}`);
       blocks.push({ type: "madal", key: "m23", heading: `${SN[23]} ${SAT}`, ids: SATP_MADAL[23] });
       await tvm10();
     } else if (/^full[1-4]$/.test(scope)) {
       const t = Number(scope.slice(4)); title = `${THN[t]} ${SAT}`; full = true;
+      if (!isAna) TPV();
       if (t === 1) P("kan1", `${SN[10]} ${SAT}`);
       if (t === 2) { P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`); P("13", `${SN[13]} ${SAT}`); }
-      if (t === 3) blocks.push({ type: "madal", key: "m23", heading: `${SN[23]} ${SAT}`, ids: SATP_MADAL[23] });
+      if (t === 3) {                                   // திருவிருத்தம், பெரிய திருவந்தாதி: optional; then பெரிய திருமடல்
+        P("18", `${SN[18]} ${SAT}`, true);
+        P("20", `${SN[20]} ${SAT}`, true);
+        blocks.push({ type: "madal", key: "m23", heading: `${SN[23]} ${SAT}`, ids: SATP_MADAL[23] });
+      }
       if (t === 4) await tvm10();
       authors = [...new Set(SATP_THS[t].map(s => SATP_AUTH[s]))]; if (t === 4) authors.push("madhurakavi");
     } else if (m) {
