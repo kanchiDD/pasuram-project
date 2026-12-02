@@ -2969,7 +2969,10 @@ export async function handleSattrumuraiPlan(request, env) {
     } else if (/^full[1-4]$/.test(scope)) {
       const t = Number(scope.slice(4)); title = `${THN[t]} ${SAT}`; full = true;
       if (!isAna) TPV();
-      if (t === 1) P("kan1", `${SN[10]} ${SAT}`);
+      if (t === 1) {
+        if (seg !== "T") P("9", `${SN[9]} ${SAT}`);    // Vadakalai / Madam: அமலனாதிபிரான் last 2 as well
+        P("kan1", `${SN[10]} ${SAT}`);
+      }
       if (t === 2) { P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`); P("13", `${SN[13]} ${SAT}`); }
       if (t === 3) {                                   // திருவிருத்தம், பெரிய திருவந்தாதி: optional; then பெரிய திருமடல்
         P("18", `${SN[18]} ${SAT}`, true);
