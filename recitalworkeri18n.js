@@ -733,7 +733,13 @@ async function handleRender(request, env) {
   const plan_id = url.searchParams.get("plan_id");
   const script  = url.searchParams.get("script");
   try {
-    if (!plan_id)
+    // No-save build (the Thirunatchathra anusandhanam page): POST { items: [...] } with no plan_id.
+    // The same blocks as a saved plan, from the list sent — nothing is stored. Items are plan items
+    // ({ entity_type, entity_id, is_rettai, item_opt, pathu_id, from_koil }); the old sattrumurai is
+    // left out (that page shows the rule-based sattrumurai of /api/sattrumurai-plan).
+    const body   = request.method === "POST" ? await request.json().catch(() => null) : null;
+    const direct = !plan_id && !!(body && Array.isArray(body.items));
+    if (!plan_id && !direct)
       return new Response(JSON.stringify({ error: "plan_id= required" }), { status: 400, headers: CORS });
 
     // ── Step 1: fetch plan (for pothu flags), items, global thaniyan, sattrumurai set, section modes ──
@@ -742,8 +748,12 @@ async function handleRender(request, env) {
     // render is decided by plan flags in Step 7. Legacy plans (NULL flags)
     // keep the old sect-based single-thaniyan behavior exactly.
     const [planRow, itemRows, globalThaniyanAll, sattrumuraiRows, sectionModeRows] = await Promise.all([
-      env.db.prepare(`SELECT include_pothu_t, include_pothu_v, include_pothu_m, pothu_order, is_user_ordered, is_temple, day_of_week FROM user_recital_plan WHERE plan_id = ?`).bind(Number(plan_id)).first(),
-      env.db.prepare(`SELECT item_id, sequence_no, entity_type, entity_id, is_rettai, pathu_id, section_id, from_koil, item_opt FROM user_recital_item WHERE plan_id = ? ORDER BY sequence_no`).bind(Number(plan_id)).all(),
+      direct ? null : env.db.prepare(`SELECT include_pothu_t, include_pothu_v, include_pothu_m, pothu_order, is_user_ordered, is_temple, day_of_week FROM user_recital_plan WHERE plan_id = ?`).bind(Number(plan_id)).first(),
+      direct ? { results: body.items.slice(0, 200).map((it, i) => ({
+                 item_id: null, sequence_no: i + 1, entity_type: String(it.entity_type || ""), entity_id: Number(it.entity_id),
+                 is_rettai: it.is_rettai ? 1 : 0, pathu_id: it.pathu_id ?? null, section_id: it.section_id ?? null,
+                 from_koil: it.from_koil ? 1 : 0, item_opt: it.item_opt || null })) }
+             : env.db.prepare(`SELECT item_id, sequence_no, entity_type, entity_id, is_rettai, pathu_id, section_id, from_koil, item_opt FROM user_recital_item WHERE plan_id = ? ORDER BY sequence_no`).bind(Number(plan_id)).all(),
       env.db.prepare(`SELECT l.line_id, l.line_no, l.line_text, l.line_type, l.line_role, l.line_group, l.prosody_id, l.sect FROM thaniyan_line_master l WHERE l.thaniyan_ref = 'global' ORDER BY l.line_no`).all(),
       env.db.prepare(`SELECT entity_type, entity_id FROM recital_sattrumurai`).all(),
       env.db.prepare(`SELECT section_id, thaniyan_display_mode FROM section_master`).all()
@@ -752,7 +762,7 @@ async function handleRender(request, env) {
     const items = (itemRows.results || []).map(itemFromDb);
     if (!items.length) return new Response(JSON.stringify({ blocks: [] }), { headers: CORS });
 
-    const sattrumuraiSet = new Set(sattrumuraiRows.results.map(r => `${r.entity_type}:${r.entity_id}`));
+    const sattrumuraiSet = direct ? new Set() : new Set(sattrumuraiRows.results.map(r => `${r.entity_type}:${r.entity_id}`));
     const sectionModeMap = {};
     for (const row of sectionModeRows.results) sectionModeMap[row.section_id] = row.thaniyan_display_mode;
 
@@ -1194,7 +1204,7 @@ async function handleRender(request, env) {
     blocks.push(...await stotraBlocks(env, items, stotraScript(url)));
 
     return new Response(JSON.stringify({
-      plan_id: Number(plan_id), blocks,
+      plan_id: direct ? null : Number(plan_id), blocks,
       include_pothu_t: planRow ? planRow.include_pothu_t : null,
       include_pothu_v: planRow ? planRow.include_pothu_v : null,
       include_pothu_m: planRow ? planRow.include_pothu_m : null,
