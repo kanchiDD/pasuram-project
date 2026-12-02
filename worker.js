@@ -113,6 +113,10 @@ if (url.pathname.includes("/api/sattrumurai-plan")) {
     return handleSattrumuraiPlan(request, env);
   }
 
+if (url.pathname.includes("/api/notice-today")) {
+    return handleNoticeToday(request, env);
+  }
+
 if (url.pathname.includes("/api/sattrumurai/list")) {
     return handleSattrumuraiList(request, env);
   }
@@ -5437,5 +5441,135 @@ async function handleStotra(request, env) {
 
   } catch (err) {
     return reply({ error: err.message }, 500);
+  }
+}
+
+// =============================================================
+// 📜 Daily notice board  —  GET /api/notice-today
+//   ?sect=T|V|VM          Tenkalai, Vadakalai, Vadakalai Madam (default T)
+//   optional: &date=YYYY-MM-DD (default: today in India), &script=te|kn|ml|deva|iast|gu|bn
+//             &check=1  also lists star / month spellings in acharya_master that are
+//                       not in the panchangam (so a mismatch can be corrected)
+//   Facts only: today's panchangam and the people whose thirunakshatram star is today's.
+//   The scroll and the anusandhanam page decide what to suggest.
+//   People come from acharya_master (Azhwars are rows there too):
+//     T  = main list + MT (Mudaliyandan Thirumaligai) + VMM (Vanamamalai)
+//     V  = main list + AA (Andavan Ashramam) + PM (Parakala Madam)
+//     VM = main list + AM (Ahobila Madam)
+//   An acharya counts for a sect when he has a thaniyan / vazhi / naal pattu / thongal
+//   for it (the same rule as the Thaniyan & Vazhi page). Vadakalai uses tamil_month_v /
+//   star_v where set. varsha = the month matches too.
+// =============================================================
+const NTC_STAR_ALIAS = { "அசுவினி": "அஸ்வினி", "மிருகசீரிஷம்": "மிருகசீர்ஷம்", "ஸ்வாதி": "சுவாதி",
+                         "ஓணம்": "திருவோணம்", "புனர் பூசம்": "புனர்பூசம்", "அஸ்தம்": "ஹஸ்தம்" };
+const NTC_LINEAGES = { T: ["MT", "VMM"], V: ["AA", "PM"], VM: ["AM"] };
+const ntcStar = s => { const t = String(s || "").trim(); return NTC_STAR_ALIAS[t] || t; };
+function ntcJson(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: {
+    "Access-Control-Allow-Origin": "*", "Content-Type": "application/json;charset=UTF-8",
+    "Cache-Control": "public, max-age=600" } });
+}
+
+export async function handleNoticeToday(request, env) {
+  try {
+    const url  = new URL(request.url);
+    const sp   = url.searchParams;
+    const seg  = ["T", "V", "VM"].includes(sp.get("sect")) ? sp.get("sect") : "T";
+    const sect = seg === "T" ? "T" : "V";
+    const qd   = sp.get("date");
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(qd || "") ? qd
+               : new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);   // India date
+    let sc = (sp.get("script") || "ta").toLowerCase();
+    if (sc === "hi") sc = "deva";
+    if (!["deva", "te", "kn", "ml", "bn", "gu", "iast"].includes(sc)) sc = "ta";
+
+    const pc = await env.db.prepare(
+      `SELECT p_date, tamil_month_no, tamil_month, star_no, star_name, is_margazhi, is_anadhyayana
+       FROM panchangam WHERE p_date = ?`).bind(date).first();
+    if (!pc) return ntcJson({ date, sect: seg, panchangam: false, people: [] });
+
+    // day of the Tamil month: days of this month from its first day up to today
+    const md = await env.db.prepare(
+      `SELECT COUNT(*) AS c FROM panchangam WHERE tamil_month_no = ?1 AND p_date <= ?2 AND p_date >= date(?2, '-32 day')`
+    ).bind(pc.tamil_month_no, date).first();
+    let marDay = null;
+    if (pc.is_margazhi) {
+      const m = await env.db.prepare(
+        `SELECT COUNT(*) AS c FROM panchangam WHERE is_margazhi = 1 AND p_date <= ?1 AND p_date >= date(?1, '-35 day')`
+      ).bind(date).first();
+      marDay = m ? m.c : null;
+    }
+
+    // everyone of this sect's lists, then keep today's star
+    const lins = ["", ...NTC_LINEAGES[seg]];
+    const ph   = lins.map((_, i) => "?" + (i + 2)).join(",");
+    const rows = (await env.db.prepare(`
+      SELECT a.acharya_id, a.canonical_name, a.tamil_month, a.star, a.tamil_month_v, a.star_v,
+             a.sort_t, a.sort_v, a.pattam_no, COALESCE(a.lineage, '') AS lineage
+      FROM acharya_master a
+      WHERE COALESCE(a.lineage, '') IN (${ph})
+        AND (  EXISTS (SELECT 1 FROM acharya_thaniyan_master m         WHERE m.acharya_id = a.acharya_id AND (m.sect IS NULL OR m.sect = ?1))
+            OR EXISTS (SELECT 1 FROM acharya_vazhi_thirunamam_master m WHERE m.acharya_id = a.acharya_id AND (m.sect IS NULL OR m.sect = ?1))
+            OR EXISTS (SELECT 1 FROM acharya_naalpattu_master m        WHERE m.acharya_id = a.acharya_id AND (m.sect IS NULL OR m.sect = ?1))
+            OR EXISTS (SELECT 1 FROM acharya_thongal_master m          WHERE m.acharya_id = a.acharya_id AND (m.sect IS NULL OR m.sect = ?1)))
+    `).bind(sect, ...lins).all()).results || [];
+
+    const today = ntcStar(pc.star_name);
+    let people = rows.map(a => {
+      const useV  = sect === "V" && a.tamil_month_v;
+      const star  = useV ? a.star_v : a.star;
+      const month = useV ? a.tamil_month_v : a.tamil_month;
+      return { a, star: ntcStar(star), month: String(month || "").trim() };
+    }).filter(x => x.star && x.star === today)
+      .map(({ a, month }) => ({
+        acharya_id: a.acharya_id,
+        name:       a.canonical_name,
+        lineage:    a.lineage,
+        tamil_month: month,
+        varsha:     month === String(pc.tamil_month || "").trim(),
+        // place in its own list (main list: the sect's order; a lineage: pattam)
+        order:      a.lineage ? (a.pattam_no ?? 0)
+                  : sect === "V" ? (a.sort_v ?? 1000000 + a.acharya_id) : (a.sort_t ?? a.acharya_id),
+      }))
+      .sort((x, y) => (x.lineage === "" ? 0 : 1) - (y.lineage === "" ? 0 : 1)
+                    || lins.indexOf(x.lineage) - lins.indexOf(y.lineage) || x.order - y.order);
+
+    if (sc !== "ta" && people.length) {
+      const ids = people.map(p => String(p.acharya_id));
+      const got = (await env.db.prepare(
+        `SELECT src_key, text FROM text_script WHERE src_table = 'acharya_master' AND src_col = 'canonical_name'
+         AND script = ?1 AND src_key IN (${ids.map((_, i) => "?" + (i + 2)).join(",")})`
+      ).bind(sc, ...ids).all()).results || [];
+      const map = {}; got.forEach(g => map[g.src_key] = g.text);
+      people = people.map(p => ({ ...p, name: map[String(p.acharya_id)] ?? p.name }));
+    }
+
+    const out = {
+      date, sect: seg, panchangam: true,
+      tamil_month: pc.tamil_month, tamil_month_no: pc.tamil_month_no, month_day: md ? md.c : null,
+      star: pc.star_name, star_no: pc.star_no,
+      margazhi: !!pc.is_margazhi, margazhi_day: marDay, anadhyayana: !!pc.is_anadhyayana,
+      varsha_day: people.some(p => p.varsha),
+      people,
+    };
+
+    if (sp.get("check") === "1") {
+      const stars  = new Set(((await env.db.prepare(`SELECT DISTINCT star_name AS s FROM panchangam`).all()).results || []).map(r => r.s));
+      const months = new Set(((await env.db.prepare(`SELECT DISTINCT tamil_month AS s FROM panchangam`).all()).results || []).map(r => r.s));
+      const all = (await env.db.prepare(
+        `SELECT acharya_id, star, star_v, tamil_month, tamil_month_v FROM acharya_master`).all()).results || [];
+      const odd = {};
+      const note = (kind, v, id) => { if (!v) return; const k = kind + ": " + v; (odd[k] = odd[k] || []).push(id); };
+      all.forEach(a => {
+        if (a.star   && !stars.has(String(a.star).trim()))     note("star", a.star, a.acharya_id);
+        if (a.star_v && !stars.has(String(a.star_v).trim()))   note("star_v", a.star_v, a.acharya_id);
+        if (a.tamil_month   && !months.has(String(a.tamil_month).trim()))   note("tamil_month", a.tamil_month, a.acharya_id);
+        if (a.tamil_month_v && !months.has(String(a.tamil_month_v).trim())) note("tamil_month_v", a.tamil_month_v, a.acharya_id);
+      });
+      out.check = odd;
+    }
+    return ntcJson(out);
+  } catch (err) {
+    return ntcJson({ error: err.message }, 500);
   }
 }
