@@ -286,6 +286,8 @@ function injectCSS() {
     .gsat-av-chosen-wrap { background: #fffbf0; border: 1.5px solid #e8c060; border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; }
     .gsat-av-chosen { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #efdca8; font-size: 13px; color: #4a2c00; }
     .gsat-av-chosen:last-child { border-bottom: none; }
+    .gsat-av-flip-row { display: flex; justify-content: flex-end; padding: 4px 0; border-bottom: 1px dashed #efdca8; }
+    .gsat-av-flip { padding: 5px 12px; border: 1.5px solid #b07a00; border-radius: 14px; background: #fff; color: #7a4d00; font-weight: bold; font-size: 13px; cursor: pointer; }
     .gsat-av-chosen.fixed { opacity: 0.85; flex-wrap: wrap; }
     .gsat-av-no { min-width: 18px; font-size: 11px; font-weight: 700; color: #b38b2e; }
     .gsat-av-name { flex: 1; min-width: 0; font-weight: 600; }
@@ -883,14 +885,14 @@ function renderFixedTextSection() {
 //   BOTH  the three Tenkalai tabs + the Vadakalai list + the Periya Andavan box
 // Saved in vazhi_blocks as { av_kind, av_id, acharya_id, author_name, lines }.
 const GAV_LABELS = {
-  ta: {"main": "ஆசார்ய பரம்பரை", "MT": "முதலியாண்டான் திருமாளிகை", "VMM": "வானமாமலை மடம்", "AA": "ஆண்டவன் ஆஶ்ரமம்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "T": "தென்கலை", "V": "வடகலை"},
-  te: {"main": "ఆచార్య పరంబరై", "MT": "ముదలియాండాన్ తిరుమాళిగై", "VMM": "వానమామలై మడం", "AA": "ఆండవన్ ఆశ్రమం", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "T": "తెన్గలై", "V": "వడగలై"},
-  kn: {"main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "T": "ತೆನ್ಗಲೈ", "V": "ವಡಗಲೈ"},
-  ml: {"main": "ആചാര്യ പരംബരൈ", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "VMM": "വാനമാമലൈ മഡം", "AA": "ആണ്ഡവൻ ആശ്രമം", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "T": "തെൻഗലൈ", "V": "വഡഗലൈ"},
-  deva: {"main": "आचार्य परम्बरै", "MT": "मुदलियाण्डान् तिरुमाळिगै", "VMM": "वानमामलै मडम्", "AA": "आण्डवन् आश्रमम्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "T": "तॆन्गलै", "V": "वडगलै"},
-  iast: {"main": "ācārya parambarai", "MT": "mudaliyāṇḍān tirumāl̤igai", "VMM": "vānamāmalai maḍam", "AA": "āṇḍavan āśramam", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "T": "tĕngalai", "V": "vaḍagalai"},
-  gu: {"main": "આચાર્ય પરમ્બરૈ", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "VMM": "વાનમામલૈ મડમ્", "AA": "આણ્ડવન્ આશ્રમમ્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "T": "તેન્ગલૈ", "V": "વડગલૈ"},
-  bn: {"main": "আচার্য পরম্বরৈ", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "VMM": "বানমামলৈ মডম্", "AA": "আণ্ডবন্ আশ্রমম্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "T": "তেন্গলৈ", "V": "বডগলৈ"}
+  ta: {"main": "ஆசார்ய பரம்பரை", "MT": "முதலியாண்டான் திருமாளிகை", "VMM": "வானமாமலை மடம்", "AA": "ஆண்டவன் ஆஶ்ரமம்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "T": "தென்கலை", "V": "வடகலை", "flip": "வரிசையைத் திருப்பு"},
+  te: {"main": "ఆచార్య పరంబరై", "MT": "ముదలియాండాన్ తిరుమాళిగై", "VMM": "వానమామలై మడం", "AA": "ఆండవన్ ఆశ్రమం", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "T": "తెన్గలై", "V": "వడగలై", "flip": "వరిసైయైత్ తిరుప్పు"},
+  kn: {"main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "T": "ತೆನ್ಗಲೈ", "V": "ವಡಗಲೈ", "flip": "ವರಿಸೈಯೈತ್ ತಿರುಪ್ಪು"},
+  ml: {"main": "ആചാര്യ പരംബരൈ", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "VMM": "വാനമാമലൈ മഡം", "AA": "ആണ്ഡവൻ ആശ്രമം", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "T": "തെൻഗലൈ", "V": "വഡഗലൈ", "flip": "വരിസൈയൈത് തിരുപ്പു"},
+  deva: {"main": "आचार्य परम्बरै", "MT": "मुदलियाण्डान् तिरुमाळिगै", "VMM": "वानमामलै मडम्", "AA": "आण्डवन् आश्रमम्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "T": "तॆन्गलै", "V": "वडगलै", "flip": "वरिसैयैत् तिरुप्पु"},
+  iast: {"main": "ācārya parambarai", "MT": "mudaliyāṇḍān tirumāl̤igai", "VMM": "vānamāmalai maḍam", "AA": "āṇḍavan āśramam", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "T": "tĕngalai", "V": "vaḍagalai", "flip": "varisaiyait tiruppu"},
+  gu: {"main": "આચાર્ય પરમ્બરૈ", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "VMM": "વાનમામલૈ મડમ્", "AA": "આણ્ડવન્ આશ્રમમ્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "T": "તેન્ગલૈ", "V": "વડગલૈ", "flip": "વરિસૈયૈત્ તિરુપ્પુ"},
+  bn: {"main": "আচার্য পরম্বরৈ", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "VMM": "বানমামলৈ মডম্", "AA": "আণ্ডবন্ আশ্রমম্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "T": "তেন্গলৈ", "V": "বডগলৈ", "flip": "বরিসৈয়ৈৎ তিরুপ্পু"}
 };
 function gavL(k) {
   let sc = "ta";
@@ -1025,6 +1027,12 @@ window.gsatAvMove = function(i, d) {
   [sel[i], sel[j]] = [sel[j], sel[i]];
   gavRerender();
 };
+// ⇅ reverse the whole chosen list in one tap; single items are then fixed with ▲ ▼
+window.gsatAvFlip = function() {
+  if (gsatState.av.sel.length < 2) return;
+  gsatState.av.sel.reverse();
+  gavRerender();
+};
 window.gsatAvRemove = function(i) {
   const key = gsatState.av.sel[i];
   if (key === "fx:4") gsatState.fixedText.surnikai = false;
@@ -1089,8 +1097,10 @@ function renderVazhiSection() {
   const head = `<div class="gsat-section-head">🌟 வாழி திருநாமம் <span style="font-size:11px;color:#9a7a50;font-weight:400">(பலவற்றை தேர்வு செய்யலாம்)</span></div>`;
 
   // Chosen — in recital order, ▲ ▼ to move, ✕ to drop
+  const flip = av.sel.length > 1
+    ? `<div class="gsat-av-flip-row"><span class="gsat-av-flip" onclick="gsatAvFlip()">⇅ ${escHtml(gavL("flip"))}</span></div>` : "";
   const chosen = av.sel.length
-    ? av.sel.map((k, i) => `<div class="gsat-av-chosen">
+    ? flip + av.sel.map((k, i) => `<div class="gsat-av-chosen">
           <span class="gsat-av-no">${i + 1}</span>
           <span class="gsat-av-name">${escHtml(gavItemLabel(k))}</span>
           <span class="gsat-av-btn${i === 0 ? " off" : ""}" onclick="gsatAvMove(${i},-1)">▲</span>

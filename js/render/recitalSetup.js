@@ -1575,14 +1575,14 @@ window._recitalStotraPart = (id, part_no) => {
 // Adivan Satakopa vazhi ticked.
 // ─────────────────────────────────────────────
 const AV_LABELS = {
-  ta: {"th": "தனியன்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "tg": "தொங்கல்", "main": "ஆசார்ய பரம்பரை", "VMM": "வானமாமலை மடம்", "MT": "முதலியாண்டான் திருமாளிகை", "AA": "ஆண்டவன் ஆஶ்ரமம்", "PM": "பரகால மடம்", "AM": "அஹோபில மடம்"},
-  te: {"th": "తనియన్", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "tg": "తొంగల్", "main": "ఆచార్య పరంబరై", "VMM": "వానమామలై మడం", "MT": "ముదలియాండాన్ తిరుమాళిగై", "AA": "ఆండవన్ ఆశ్రమం", "PM": "పరకాల మడం", "AM": "అహోబిల మడం"},
-  kn: {"th": "ತನಿಯನ್", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "tg": "ತೊಂಗಲ್", "main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "PM": "ಪರಕಾಲ ಮಡಂ", "AM": "ಅಹೋಬಿಲ ಮಡಂ"},
-  ml: {"th": "തനിയൻ", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "tg": "തൊംഗൽ", "main": "ആചാര്യ പരംബരൈ", "VMM": "വാനമാമലൈ മഡം", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "AA": "ആണ്ഡവൻ ആശ്രമം", "PM": "പരകാല മഡം", "AM": "അഹോബില മഡം"},
-  deva: {"th": "तनियन्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "tg": "तॊङ्गल्", "main": "आचार्य परम्बरै", "VMM": "वानमामलै मडम्", "MT": "मुदलियाण्डान् तिरुमाळिगै", "AA": "आण्डवन् आश्रमम्", "PM": "परकाल मडम्", "AM": "अहोबिल मडम्"},
-  iast: {"th": "taniyan", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "tg": "tŏṅgal", "main": "ācārya parambarai", "VMM": "vānamāmalai maḍam", "MT": "mudaliyāṇḍān tirumāl̤igai", "AA": "āṇḍavan āśramam", "PM": "parakāla maḍam", "AM": "ahobila maḍam"},
-  gu: {"th": "તનિયન્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "tg": "તોઙ્ગલ્", "main": "આચાર્ય પરમ્બરૈ", "VMM": "વાનમામલૈ મડમ્", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "AA": "આણ્ડવન્ આશ્રમમ્", "PM": "પરકાલ મડમ્", "AM": "અહોબિલ મડમ્"},
-  bn: {"th": "তনিয়ন্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "tg": "তোঙ্গল্", "main": "আচার্য পরম্বরৈ", "VMM": "বানমামলৈ মডম্", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "AA": "আণ্ডবন্ আশ্রমম্", "PM": "পরকাল মডম্", "AM": "অহোবিল মডম্"}
+  ta: {"th": "தனியன்", "vz": "வாழித்திருநாமம்", "np": "நாள்பாட்டு", "tg": "தொங்கல்", "main": "ஆசார்ய பரம்பரை", "VMM": "வானமாமலை மடம்", "MT": "முதலியாண்டான் திருமாளிகை", "AA": "ஆண்டவன் ஆஶ்ரமம்", "PM": "பரகால மடம்", "AM": "அஹோபில மடம்", "flip": "வரிசையைத் திருப்பு"},
+  te: {"th": "తనియన్", "vz": "వాఴిత్తిరునామం", "np": "నాళ్బాట్టు", "tg": "తొంగల్", "main": "ఆచార్య పరంబరై", "VMM": "వానమామలై మడం", "MT": "ముదలియాండాన్ తిరుమాళిగై", "AA": "ఆండవన్ ఆశ్రమం", "PM": "పరకాల మడం", "AM": "అహోబిల మడం", "flip": "వరిసైయైత్ తిరుప్పు"},
+  kn: {"th": "ತನಿಯನ್", "vz": "ವಾೞಿತ್ತಿರುನಾಮಂ", "np": "ನಾಳ್ಬಾಟ್ಟು", "tg": "ತೊಂಗಲ್", "main": "ಆಚಾರ್ಯ ಪರಂಬರೈ", "VMM": "ವಾನಮಾಮಲೈ ಮಡಂ", "MT": "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "AA": "ಆಂಡವನ್ ಆಶ್ರಮಂ", "PM": "ಪರಕಾಲ ಮಡಂ", "AM": "ಅಹೋಬಿಲ ಮಡಂ", "flip": "ವರಿಸೈಯೈತ್ ತಿರುಪ್ಪು"},
+  ml: {"th": "തനിയൻ", "vz": "വാഴിത്തിരുനാമം", "np": "നാൾബാട്ടു", "tg": "തൊംഗൽ", "main": "ആചാര്യ പരംബരൈ", "VMM": "വാനമാമലൈ മഡം", "MT": "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "AA": "ആണ്ഡവൻ ആശ്രമം", "PM": "പരകാല മഡം", "AM": "അഹോബില മഡം", "flip": "വരിസൈയൈത് തിരുപ്പു"},
+  deva: {"th": "तनियन्", "vz": "वाऴित्तिरुनामम्", "np": "नाळ्बाट्टु", "tg": "तॊङ्गल्", "main": "आचार्य परम्बरै", "VMM": "वानमामलै मडम्", "MT": "मुदलियाण्डान् तिरुमाळिगै", "AA": "आण्डवन् आश्रमम्", "PM": "परकाल मडम्", "AM": "अहोबिल मडम्", "flip": "वरिसैयैत् तिरुप्पु"},
+  iast: {"th": "taniyan", "vz": "vāḻittirunāmam", "np": "nāl̤bāṭṭu", "tg": "tŏṅgal", "main": "ācārya parambarai", "VMM": "vānamāmalai maḍam", "MT": "mudaliyāṇḍān tirumāl̤igai", "AA": "āṇḍavan āśramam", "PM": "parakāla maḍam", "AM": "ahobila maḍam", "flip": "varisaiyait tiruppu"},
+  gu: {"th": "તનિયન્", "vz": "વાળ઼િત્તિરુનામમ્", "np": "નાળ્બાટ્ટુ", "tg": "તોઙ્ગલ્", "main": "આચાર્ય પરમ્બરૈ", "VMM": "વાનમામલૈ મડમ્", "MT": "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "AA": "આણ્ડવન્ આશ્રમમ્", "PM": "પરકાલ મડમ્", "AM": "અહોબિલ મડમ્", "flip": "વરિસૈયૈત્ તિરુપ્પુ"},
+  bn: {"th": "তনিয়ন্", "vz": "বাষ়িত্তিরুনামম্", "np": "নাল়্বাট্টু", "tg": "তোঙ্গল্", "main": "আচার্য পরম্বরৈ", "VMM": "বানমামলৈ মডম্", "MT": "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "AA": "আণ্ডবন্ আশ্রমম্", "PM": "পরকাল মডম্", "AM": "অহোবিল মডম্", "flip": "বরিসৈয়ৈৎ তিরুপ্পু"}
 };
 const AV_ENTITY  = { th: "acharya_thaniyan", vz: "acharya_vazhi", np: "acharya_naal", tg: "acharya_thongal" };
 const AV_KIND_OF = { acharya_thaniyan: "th", acharya_vazhi: "vz", acharya_naal: "np", acharya_thongal: "tg" };
@@ -1705,6 +1705,8 @@ const AV_CSS = `<style>
   .r-av-chosen { background:#fffbf0; border:1.5px solid #e8c060; border-radius:10px; padding:4px 10px; margin-bottom:8px; }
   .r-av-row { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed #efdca8; font-size:13px; color:#4a2c00; }
   .r-av-row:last-child { border-bottom:none; }
+  .r-av-flip-row { display:flex; justify-content:flex-end; padding:6px 0 4px; border-bottom:1px dashed #efdca8; }
+  .r-av-flip { padding:5px 12px; border:1.5px solid #b07a00; border-radius:14px; background:#fff; color:#7a4d00; font-weight:bold; font-size:13px; cursor:pointer; }
   .r-av-no { min-width:18px; font-size:11px; font-weight:700; color:#b38b2e; }
   .r-av-name { flex:1; min-width:0; font-weight:600; overflow-wrap:anywhere; }
   .r-av-btn { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #d8c48a; border-radius:6px; background:#fff; color:#7a4d00; cursor:pointer; font-size:12px; flex-shrink:0; }
@@ -1744,7 +1746,9 @@ function renderAvPicker() {
   const chosenKeys = new Set(chosen.map(avKeyOf));
   let h = AV_CSS + head;
   if (chosen.length) {
-    h += `<div class="r-av-chosen">` + chosen.map((it, i) => `<div class="r-av-row">
+    h += `<div class="r-av-chosen">` +
+      (chosen.length > 1 ? `<div class="r-av-flip-row"><span class="r-av-flip" onclick="window._recitalAvFlip()">⇅ ${escHtml(avL("flip"))}</span></div>` : "") +
+      chosen.map((it, i) => `<div class="r-av-row">
         <span class="r-av-no">${i + 1}</span>
         <span class="r-av-name">${it.label || avItemLabel(avKeyOf(it))}</span>
         <span class="r-av-btn${i === 0 ? " off" : ""}" onclick="window._recitalAvMove(${i},-1)">▲</span>
@@ -1788,6 +1792,15 @@ window._recitalAvMove   = (i, d) => {
   if (j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
   avSetChosen(list);
+  isDirty = true;
+  renderSelected();
+};
+// ⇅ reverse the whole chosen list in one tap (daily anusandhanam: present acharya first, up to Perumal);
+// single items are then fixed with ▲ ▼. Saved with the plan like any other order.
+window._recitalAvFlip   = () => {
+  const list = avChosen();
+  if (list.length < 2) return;
+  avSetChosen(list.reverse());
   isDirty = true;
   renderSelected();
 };
