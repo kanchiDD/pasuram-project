@@ -82,8 +82,9 @@
 #noticeScroll .ns-plan .ns-sub{text-align:center;font-size:12.5px;font-weight:700;color:#7a2a12;margin:8px 0 2px}
 #noticeScroll .ns-plan ol{margin:0;padding-left:26px}
 #noticeScroll .ns-plan li{font-size:14px;margin:2px 0;color:#3d0f05;line-height:1.55}
-#noticeScroll .ns-btn{display:inline-block;margin:10px 0 4px;border-radius:999px;background:#9b2a1e;color:#fff6e3 !important;
-  text-decoration:none !important;font-weight:600;font-size:14px;padding:9px 18px;line-height:1.4}
+#noticeScroll .ns-btn{display:inline-flex;flex-direction:column;align-items:center;margin:10px 0 4px;border-radius:14px;background:#9b2a1e;
+  color:#fff6e3 !important;text-decoration:none !important;font:700 14px Arial,sans-serif;padding:7px 20px;line-height:1.35}
+#noticeScroll .ns-btn small{font:400 11.5px "Noto Sans Tamil","Latha",serif;opacity:.92}
 #noticeScroll .ns-disc{margin:6px 0 0;font-family:Arial,sans-serif;font-size:11.5px;color:#6a2a12;text-align:left}
 #noticeScroll .ns-disc summary{cursor:pointer;text-align:center;text-decoration:underline;list-style:none;font-weight:600}
 #noticeScroll .ns-disc summary::-webkit-details-marker{display:none}
@@ -118,7 +119,7 @@
     if (j.margazhi && j.margazhi_day) h += morning
       ? `<div class="ns-mar"><div class="big">இன்று மார்கழி ${esc(j.margazhi_day)}</div>
            <div style="font-size:14px">திருப்பள்ளியெழுச்சி, திருப்பாவை முப்பதும், சாற்றுமுறையுடன்</div>
-           <a class="ns-btn" href="/anusandhanam.html?mode=mar">திருப்பாவை அனுஸந்தானம் →</a>
+           <a class="ns-btn" href="/anusandhanam.html?mode=mar">Click to See →<small>திருப்பாவை அனுஸந்தானம்</small></a>
            <div class="ns-note">shown until 12 noon</div></div>`
       : `<div class="ns-mar"><div class="big">இன்று மார்கழி ${esc(j.margazhi_day)}</div>
            <div class="ns-note">The morning Thiruppavai anusandhanam closed at 12 noon.</div></div>`;
@@ -135,7 +136,7 @@
             <div class="ns-sub">ஸேவாகாலம்</div>${ol(on.map(it => it.label))}
             <div class="ns-sub">சாற்றுமுறை</div>${ol(sat)}
             ${P.vz.length ? `<div class="ns-sub">வாழி திருநாமம்</div>${ol(P.vz.map(v => v.name))}` : ""}</div>
-          <a class="ns-btn" href="/anusandhanam.html">திருநட்சத்திர அனுஸந்தானம் →</a>`;
+          <a class="ns-btn" href="/anusandhanam.html">Click to See →<small>திருநட்சத்திர அனுஸந்தானம்</small></a>`;
       }
       h += `<div class="ns-note">A humble suggestion, in reverence to our Purvacharyas — recite as you are able.</div>`;
     }

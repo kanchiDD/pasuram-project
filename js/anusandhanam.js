@@ -131,7 +131,7 @@
 
     // வாழி திருநாமம்
     if (S.vz.length) {
-      h += `<div class="an-card"><div class="an-card-h">வாழி திருநாமம் ${S.vz.length > 1 ? `<button type="button" class="an-flip" data-flip="1">⇅ வரிசையைத் திருப்பு</button>` : ""}</div>`;
+      h += `<div class="an-card"><div class="an-card-h">வாழி திருநாமம் ${S.vz.length > 1 ? `<button type="button" class="an-flip" data-flip="1">⇅ Change order</button>` : ""}</div>`;
       S.vz.forEach((it, i) => {
         h += `<div class="an-row${it.on ? "" : " off"}"><input type="checkbox" ${it.on ? "checked" : ""} data-tick="vz" data-i="${i}" aria-label="${esc(it.name)}">
           <div class="bd"><div class="nm">${esc(it.name)}</div><div class="mt">${esc(it.label)}${it.first ? " · " + esc(it.first) + "…" : ""}</div></div>
