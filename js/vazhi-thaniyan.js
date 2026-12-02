@@ -5,6 +5,9 @@
 const VT_API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/vazhi-thaniyan";
 
 let vtData    = [];
+let vtRaw     = [];      // the list as the worker sends it (book order)
+let vtRev     = false;   // order button: false = first to last, true = last to first.
+                         // Not remembered: every visit opens in book order.
 let vtCurrent = 0;
 let vtFontSize = 15;
 
@@ -27,17 +30,18 @@ const VT_VALID = ["te", "ml", "kn", "deva", "iast", "gu", "bn"];
 // then the two Vadakalai sub-headings (ஆண்டவன் ஆஶ்ரமம் / அஹோபில மடம் வாழித் திருநாமங்கள்);
 // then the Mudaliyandan Thirumaligai tab name and its heading;
 // then the Vadakalai tab names (ஆண்டவன் ஆஶ்ரமம், பரகால மடம், அஹோபில மடம்);
-// then the Parakala Madam heading
+// then the Parakala Madam heading;
+// then the order button (கடைசியிலிருந்து = from the last)
 // (made with transliterate_db.py, same sound rules as the text)
 const VT_LABELS = {
-  ta:   ["தனியன்", "வாழித்திருநாமம்", "நாள்பாட்டு", "தொங்கல்", "திருநக்ஷத்திரம்", "ஆசார்ய பரம்பரை", "வானமாமலை மடம்", "பட்டம்", "ஆண்டவன் ஆஶ்ரமம் வாழித் திருநாமங்கள்", "அஹோபில மடம் வாழித் திருநாமங்கள்", "முதலியாண்டான் திருமாளிகை", "முதலியாண்டான் திருமாளிகை வாழித் திருநாமங்கள்", "ஆண்டவன் ஆஶ்ரமம்", "பரகால மடம்", "அஹோபில மடம்", "பரகால மடம் வாழித் திருநாமங்கள்"],
-  te:   ["తనియన్", "వాఴిత్తిరునామం", "నాళ్బాట్టు", "తొంగల్", "తిరునక్షత్తిరం", "ఆచార్య పరంబరై", "వానమామలై మడం", "పట్టం", "ఆండవన్ ఆశ్రమం వాఴిత్ తిరునామంగళ్", "అహోబిల మడం వాఴిత్ తిరునామంగళ్", "ముదలియాండాన్ తిరుమాళిగై", "ముదలియాండాన్ తిరుమాళిగై వాఴిత్ తిరునామంగళ్", "ఆండవన్ ఆశ్రమం", "పరకాల మడం", "అహోబిల మడం", "పరకాల మడం వాఴిత్ తిరునామంగళ్"],
-  kn:   ["ತನಿಯನ್", "ವಾೞಿತ್ತಿರುನಾಮಂ", "ನಾಳ್ಬಾಟ್ಟು", "ತೊಂಗಲ್", "ತಿರುನಕ್ಷತ್ತಿರಂ", "ಆಚಾರ್ಯ ಪರಂಬರೈ", "ವಾನಮಾಮಲೈ ಮಡಂ", "ಪಟ್ಟಂ", "ಆಂಡವನ್ ಆಶ್ರಮಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಅಹೋಬಿಲ ಮಡಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಆಂಡವನ್ ಆಶ್ರಮಂ", "ಪರಕಾಲ ಮಡಂ", "ಅಹೋಬಿಲ ಮಡಂ", "ಪರಕಾಲ ಮಡಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್"],
-  ml:   ["തനിയൻ", "വാഴിത്തിരുനാമം", "നാൾബാട്ടു", "തൊംഗൽ", "തിരുനക്ഷത്തിരം", "ആചാര്യ പരംബരൈ", "വാനമാമലൈ മഡം", "പട്ടം", "ആണ്ഡവൻ ആശ്രമം വാഴിത് തിരുനാമംഗൾ", "അഹോബില മഡം വാഴിത് തിരുനാമംഗൾ", "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ വാഴിത് തിരുനാമംഗൾ", "ആണ്ഡവൻ ആശ്രമം", "പരകാല മഡം", "അഹോബില മഡം", "പരകാല മഡം വാഴിത് തിരുനാമംഗൾ"],
-  deva: ["तनियन्", "वाऴित्तिरुनामम्", "नाळ्बाट्टु", "तॊङ्गल्", "तिरुनक्षत्तिरम्", "आचार्य परम्बरै", "वानमामलै मडम्", "पट्टम्", "आण्डवन् आश्रमम् वाऴित् तिरुनामङ्गळ्", "अहोबिल मडम् वाऴित् तिरुनामङ्गळ्", "मुदलियाण्डान् तिरुमाळिगै", "मुदलियाण्डान् तिरुमाळिगै वाऴित् तिरुनामङ्गळ्", "आण्डवन् आश्रमम्", "परकाल मडम्", "अहोबिल मडम्", "परकाल मडम् वाऴित् तिरुनामङ्गळ्"],
-  iast: ["taniyan", "vāḻittirunāmam", "nāl̤bāṭṭu", "tŏṅgal", "tirunakṣattiram", "ācārya parambarai", "vānamāmalai maḍam", "paṭṭam", "āṇḍavan āśramam vāḻit tirunāmaṅgal̤", "ahobila maḍam vāḻit tirunāmaṅgal̤", "mudaliyāṇḍān tirumāl̤igai", "mudaliyāṇḍān tirumāl̤igai vāḻit tirunāmaṅgal̤", "āṇḍavan āśramam", "parakāla maḍam", "ahobila maḍam", "parakāla maḍam vāḻit tirunāmaṅgal̤"],
-  gu:   ["તનિયન્", "વાળ઼િત્તિરુનામમ્", "નાળ્બાટ્ટુ", "તોઙ્ગલ્", "તિરુનક્ષત્તિરમ્", "આચાર્ય પરમ્બરૈ", "વાનમામલૈ મડમ્", "પટ્ટમ્", "આણ્ડવન્ આશ્રમમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "અહોબિલ મડમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "મુદલિયાણ્ડાન્ તિરુમાળિગૈ વાળ઼િત્ તિરુનામઙ્ગળ્", "આણ્ડવન્ આશ્રમમ્", "પરકાલ મડમ્", "અહોબિલ મડમ્", "પરકાલ મડમ્ વાળ઼િત્ તિરુનામઙ્ગળ્"],
-  bn:   ["তনিয়ন্", "বাষ়িত্তিরুনামম্", "নাল়্বাট্টু", "তোঙ্গল্", "তিরুনক্ষত্তিরম্", "আচার্য পরম্বরৈ", "বানমামলৈ মডম্", "পট্টম্", "আণ্ডবন্ আশ্রমম্ বাষ়িৎ তিরুনামঙ্গল়্", "অহোবিল মডম্ বাষ়িৎ তিরুনামঙ্গল়্", "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ বাষ়িৎ তিরুনামঙ্গল়্", "আণ্ডবন্ আশ্রমম্", "পরকাল মডম্", "অহোবিল মডম্", "পরকাল মডম্ বাষ়িৎ তিরুনামঙ্গল়্"]
+  ta:   ["தனியன்", "வாழித்திருநாமம்", "நாள்பாட்டு", "தொங்கல்", "திருநக்ஷத்திரம்", "ஆசார்ய பரம்பரை", "வானமாமலை மடம்", "பட்டம்", "ஆண்டவன் ஆஶ்ரமம் வாழித் திருநாமங்கள்", "அஹோபில மடம் வாழித் திருநாமங்கள்", "முதலியாண்டான் திருமாளிகை", "முதலியாண்டான் திருமாளிகை வாழித் திருநாமங்கள்", "ஆண்டவன் ஆஶ்ரமம்", "பரகால மடம்", "அஹோபில மடம்", "பரகால மடம் வாழித் திருநாமங்கள்", "கடைசியிலிருந்து"],
+  te:   ["తనియన్", "వాఴిత్తిరునామం", "నాళ్బాట్టు", "తొంగల్", "తిరునక్షత్తిరం", "ఆచార్య పరంబరై", "వానమామలై మడం", "పట్టం", "ఆండవన్ ఆశ్రమం వాఴిత్ తిరునామంగళ్", "అహోబిల మడం వాఴిత్ తిరునామంగళ్", "ముదలియాండాన్ తిరుమాళిగై", "ముదలియాండాన్ తిరుమాళిగై వాఴిత్ తిరునామంగళ్", "ఆండవన్ ఆశ్రమం", "పరకాల మడం", "అహోబిల మడం", "పరకాల మడం వాఴిత్ తిరునామంగళ్", "కడైసియిలిరుందు"],
+  kn:   ["ತನಿಯನ್", "ವಾೞಿತ್ತಿರುನಾಮಂ", "ನಾಳ್ಬಾಟ್ಟು", "ತೊಂಗಲ್", "ತಿರುನಕ್ಷತ್ತಿರಂ", "ಆಚಾರ್ಯ ಪರಂಬರೈ", "ವಾನಮಾಮಲೈ ಮಡಂ", "ಪಟ್ಟಂ", "ಆಂಡವನ್ ಆಶ್ರಮಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಅಹೋಬಿಲ ಮಡಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ", "ಮುದಲಿಯಾಂಡಾನ್ ತಿರುಮಾಳಿಗೈ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಆಂಡವನ್ ಆಶ್ರಮಂ", "ಪರಕಾಲ ಮಡಂ", "ಅಹೋಬಿಲ ಮಡಂ", "ಪರಕಾಲ ಮಡಂ ವಾೞಿತ್ ತಿರುನಾಮಂಗಳ್", "ಕಡೈಸಿಯಿಲಿರುಂದು"],
+  ml:   ["തനിയൻ", "വാഴിത്തിരുനാമം", "നാൾബാട്ടു", "തൊംഗൽ", "തിരുനക്ഷത്തിരം", "ആചാര്യ പരംബരൈ", "വാനമാമലൈ മഡം", "പട്ടം", "ആണ്ഡവൻ ആശ്രമം വാഴിത് തിരുനാമംഗൾ", "അഹോബില മഡം വാഴിത് തിരുനാമംഗൾ", "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ", "മുദലിയാണ്ഡാൻ തിരുമാളിഗൈ വാഴിത് തിരുനാമംഗൾ", "ആണ്ഡവൻ ആശ്രമം", "പരകാല മഡം", "അഹോബില മഡം", "പരകാല മഡം വാഴിത് തിരുനാമംഗൾ", "കഡൈസിയിലിരുന്ദു"],
+  deva: ["तनियन्", "वाऴित्तिरुनामम्", "नाळ्बाट्टु", "तॊङ्गल्", "तिरुनक्षत्तिरम्", "आचार्य परम्बरै", "वानमामलै मडम्", "पट्टम्", "आण्डवन् आश्रमम् वाऴित् तिरुनामङ्गळ्", "अहोबिल मडम् वाऴित् तिरुनामङ्गळ्", "मुदलियाण्डान् तिरुमाळिगै", "मुदलियाण्डान् तिरुमाळिगै वाऴित् तिरुनामङ्गळ्", "आण्डवन् आश्रमम्", "परकाल मडम्", "अहोबिल मडम्", "परकाल मडम् वाऴित् तिरुनामङ्गळ्", "कडैसियिलिरुन्दु"],
+  iast: ["taniyan", "vāḻittirunāmam", "nāl̤bāṭṭu", "tŏṅgal", "tirunakṣattiram", "ācārya parambarai", "vānamāmalai maḍam", "paṭṭam", "āṇḍavan āśramam vāḻit tirunāmaṅgal̤", "ahobila maḍam vāḻit tirunāmaṅgal̤", "mudaliyāṇḍān tirumāl̤igai", "mudaliyāṇḍān tirumāl̤igai vāḻit tirunāmaṅgal̤", "āṇḍavan āśramam", "parakāla maḍam", "ahobila maḍam", "parakāla maḍam vāḻit tirunāmaṅgal̤", "kaḍaisiyilirundu"],
+  gu:   ["તનિયન્", "વાળ઼િત્તિરુનામમ્", "નાળ્બાટ્ટુ", "તોઙ્ગલ્", "તિરુનક્ષત્તિરમ્", "આચાર્ય પરમ્બરૈ", "વાનમામલૈ મડમ્", "પટ્ટમ્", "આણ્ડવન્ આશ્રમમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "અહોબિલ મડમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "મુદલિયાણ્ડાન્ તિરુમાળિગૈ", "મુદલિયાણ્ડાન્ તિરુમાળિગૈ વાળ઼િત્ તિરુનામઙ્ગળ્", "આણ્ડવન્ આશ્રમમ્", "પરકાલ મડમ્", "અહોબિલ મડમ્", "પરકાલ મડમ્ વાળ઼િત્ તિરુનામઙ્ગળ્", "કડૈસિયિલિરુન્દુ"],
+  bn:   ["তনিয়ন্", "বাষ়িত্তিরুনামম্", "নাল়্বাট্টু", "তোঙ্গল্", "তিরুনক্ষত্তিরম্", "আচার্য পরম্বরৈ", "বানমামলৈ মডম্", "পট্টম্", "আণ্ডবন্ আশ্রমম্ বাষ়িৎ তিরুনামঙ্গল়্", "অহোবিল মডম্ বাষ়িৎ তিরুনামঙ্গল়্", "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ", "মুদলিয়াণ্ডান্ তিরুমাল়িগৈ বাষ়িৎ তিরুনামঙ্গল়্", "আণ্ডবন্ আশ্রমম্", "পরকাল মডম্", "অহোবিল মডম্", "পরকাল মডম্ বাষ়িৎ তিরুনামঙ্গল়্", "কডৈসিয়িলিরুন্দু"]
 };
 // "Noto Sans" after each script font so the Tamil subscript digits always render.
 const VT_FONT = {
@@ -168,6 +172,41 @@ function vtNumber() {
     a._n = ++n;
   });
 }
+
+// ── ORDER BUTTON: last to first (daily anusandhanam starts from the present acharya
+//    and goes up to Perumal). Tap again = back to first to last. The group heading cards
+//    (Mudaliyandan 136, Ahobila 176, Parakala 263) stay on top; each acharya keeps his number.
+const VT_HEAD_IDS = [136, 176, 263];
+function vtOrdered() {
+  if (!vtRev) return vtRaw.slice();
+  const head = vtRaw.filter(a => VT_HEAD_IDS.includes(a.acharya_id));
+  return head.concat(vtRaw.filter(a => !VT_HEAD_IDS.includes(a.acharya_id)).reverse());
+}
+function vtDrawOrder() {
+  let box = document.getElementById("vtOrder");
+  if (!box) {
+    const tabs = document.getElementById("vtTabs");
+    if (!tabs) return;
+    box = document.createElement("div");
+    box.id = "vtOrder";
+    box.className = "vt-order";
+    tabs.insertAdjacentElement("afterend", box);
+  }
+  box.innerHTML = `<button type="button" class="vt-ord${vtRev ? " on" : ""}" aria-pressed="${vtRev}">⇅ ${vtL(16)}</button>`;
+  box.querySelector("button").onclick = vtToggleOrder;
+}
+function vtToggleOrder() {
+  vtRev = !vtRev;
+  vtData = vtOrdered();
+  vtCurrent = 0;
+  const trigger = document.getElementById("vtDropdownTrigger");
+  if (trigger) trigger.textContent = "— Select —";
+  vtDrawOrder();
+  buildDropdown();
+  renderCards();
+  if (vtFontSize !== 15) document.querySelectorAll(".vt-item").forEach(el => { el.style.fontSize = vtFontSize + "px"; });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 (function vtGroupStyle() {
   if (document.getElementById("vt-group-css")) return;
   const st = document.createElement("style");
@@ -176,6 +215,10 @@ function vtNumber() {
     ".vt-group-head{margin:8px 0 18px;padding:10px 12px;border-radius:10px;background:#7a4d00;color:#fff;" +
     "font-weight:bold;font-size:1.05rem;text-align:center;line-height:1.5}" +
     ".vt-dd-head{padding:8px 12px;font-size:13px;font-weight:bold;color:#fff;background:#7a4d00;cursor:default}" +
+    ".vt-order{display:flex;justify-content:flex-end;margin:-8px 0 14px}" +
+    ".vt-ord{padding:6px 14px;border:1.5px solid #b07a00;border-radius:16px;background:#fffdf5;color:#7a4d00;" +
+    "font-weight:bold;font-size:14px;cursor:pointer;font-family:inherit}" +
+    ".vt-ord.on{background:#7a4d00;color:#fff}" +
     "@media (max-width:480px){.vt-group-head{font-size:.95rem}}";
   document.head.appendChild(st);
 })();
@@ -185,13 +228,17 @@ async function loadVazhiThaniyan() {
   const lin = vtGetLineage();
   vtDrawScripts();
   vtDrawTabs();
+  vtDrawOrder();
   vtLoadFont(sc);
   try {
     const qs = [sc !== "ta" ? "script=" + sc : "", lin ? "lineage=" + lin : ""].filter(Boolean).join("&");
     const res = await fetch(VT_API + (qs ? "?" + qs : ""), { cache: "no-store" });
     if (!res.ok) throw new Error("API error " + res.status);
-    vtData = await res.json();
-    vtNumber();
+    vtRaw = await res.json();
+    vtData = vtRaw;
+    vtNumber();              // numbers set in book order, so each acharya keeps his own
+    vtData = vtOrdered();
+    vtDrawOrder();
     buildDropdown();
     renderCards();
   } catch (e) {
