@@ -287,6 +287,7 @@ function injectCSS() {
     .fsat-vz.off { opacity: 0.55; }
     .fsat-vz-head { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
     .fsat-vz-name { font-weight: 800; color: #4a2c00; font-size: var(--base-font, 18px); text-align: center; }
+    .fsat-ana-sub { display: inline-block; margin-top: 8px; font-size: 13.5px; color: #7a5a20; }
     .fsat-ana-note { text-align: center; color: #4a2c00; font-size: 16px; line-height: 1.9; padding: 26px 18px; }
     .fsat-none { text-align: center; color: #7a5a20; padding: 20px 0; }
     .fsat-error {
@@ -601,15 +602,18 @@ async function renderPlanSattrumurai() {
   }
   if (!list.success) return `<div class="fsat-error">Sattrumurai not available.</div>`;
 
-  // Anadhyayana kalam: first thousand and full 4000 show only today's Thiruppavai
-  // sattrumurai (no dropdown); the other thousands show a polite note.
+  // Anadhyayana kalam: no sattrumurai until Margazhi. In Margazhi the first
+  // thousand and the full 4000 show only today's Thiruppavai sattrumurai (no
+  // dropdown); every other page shows a polite note.
   if (list.anadhyayana) {
-    if (thousandId && Number(thousandId) !== 1) {
+    const thiruppavaiPage = !thousandId || Number(thousandId) === 1;
+    if (!list.margazhi || !thiruppavaiPage) {
       return `
         <div class="fsat-page">
           <div class="fsat-page-title">${cs("sat.page.title") || "சாற்றுமுறை"}</div>
           <div class="fsat-divider"></div>
-          <div class="fsat-box fsat-ana-note">Adiyen 🙏<br>During Anadhyayana kalam, no sattrumurai pasurams of this thousand are recited.</div>
+          <div class="fsat-box fsat-ana-note">Adiyen 🙏<br>During Anadhyayana kalam, no sattrumurai pasurams ${thiruppavaiPage ? "are" : "of this thousand are"} recited.
+            ${!list.margazhi ? `<br><span class="fsat-ana-sub">Thiruppavai sattrumurai will be shown from Margazhi.</span>` : ""}</div>
         </div>
         ${floatingNav()}`;
     }
