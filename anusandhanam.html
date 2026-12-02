@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#f5c242">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Arulicheyal">
+  <link rel="apple-touch-icon" href="/assets/icons/icon-152x152.png">
+  <title>அனுஸந்தானம் | Arulicheyal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/main.css?v=861">
+  <script src="./js/layout.js" defer></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      if (typeof loadLayout === "function") loadLayout();
+    });
+  </script>
+  <style>
+    .an-wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 110px; box-sizing: border-box;
+               font-family: "Noto Sans Tamil", "Latha", sans-serif; color: #3a2508; }
+    .an-wrap * { box-sizing: border-box; }
+    .an-head { text-align: center; margin: 4px 0 14px; }
+    .an-top { font-size: 13px; line-height: 1.7; color: #8e2a1a; }
+    .an-title { font-size: 20px; font-weight: 700; color: #7a4d00; margin: 6px 0 2px; }
+    .an-date { font-size: 14px; color: #6a4a10; }
+    .an-ana { display: inline-block; margin-top: 6px; font: 700 11px Arial, sans-serif; color: #8e2a1a; border: 1px solid #8e2a1a; border-radius: 999px; padding: 1px 10px; }
+    .an-names { margin: 8px 0 0; font-size: 15px; line-height: 1.7; }
+    .an-names b { font-size: 16px; }
+    .an-card { background: #fffdf5; border: 1.5px solid #e3cf9a; border-radius: 12px; margin: 0 0 14px; overflow: hidden; }
+    .an-card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+                 padding: 9px 12px; background: #f6e7bd; font-weight: 700; font-size: 15px; color: #5a3a00; }
+    .an-card-h small { font-weight: 400; font-size: 12px; color: #7a5a20; font-family: Arial, sans-serif; }
+    .an-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-top: 1px solid #efdca8; }
+    .an-row:first-child { border-top: 0; }
+    .an-row input[type=checkbox] { width: 20px; height: 20px; margin-top: 3px; accent-color: #7a4d00; flex: 0 0 auto; }
+    .an-row .bd { flex: 1; min-width: 0; }
+    .an-row .nm { font-size: 15px; font-weight: 600; line-height: 1.5; }
+    .an-row .mt { font-size: 12px; color: #7a5a20; margin-top: 1px; line-height: 1.45; }
+    .an-row.off .nm { color: #9a8a6a; font-weight: 400; }
+    .an-row.fixed input { visibility: hidden; }
+    .an-mv { display: flex; gap: 4px; flex: 0 0 auto; }
+    .an-mv span { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+                  border: 1px solid #d8c48a; border-radius: 6px; background: #fff; color: #7a4d00; cursor: pointer; font-size: 12px; }
+    .an-mv span.off { opacity: .3; pointer-events: none; }
+    .an-seg { display: inline-flex; margin-top: 6px; border: 1px solid #d8c48a; border-radius: 999px; overflow: hidden; background: #fff; max-width: 100%; }
+    .an-seg button { border: 0; background: transparent; color: #4a3728; font: inherit; font-size: 12.5px; padding: 4px 10px; cursor: pointer;
+                     display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
+    .an-seg button small { font: 10px Arial, sans-serif; opacity: .75; }
+    .an-seg button.on { background: #7a4d00; color: #fff; }
+    .an-flip { padding: 5px 12px; border: 1.5px solid #b07a00; border-radius: 14px; background: #fff; color: #7a4d00;
+               font: 700 13px inherit; cursor: pointer; }
+    .an-sat { list-style: none; margin: 0; padding: 6px 12px 10px; counter-reset: s; }
+    .an-sat li { counter-increment: s; padding: 4px 0 4px 26px; position: relative; font-size: 14px; border-top: 1px dashed #efdca8; }
+    .an-sat li:first-child { border-top: 0; }
+    .an-sat li::before { content: counter(s); position: absolute; left: 0; top: 5px; width: 20px; text-align: right;
+                         font: 700 11px Arial, sans-serif; color: #9a7a40; }
+    .an-note { font: 12.5px/1.55 Arial, sans-serif; color: #7a5a20; text-align: center; margin: 4px 0 14px; }
+    .an-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9100; background: #fffdf5; border-top: 1.5px solid #e3cf9a;
+              padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+    .an-bar .in { max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .an-bar .cnt { font: 13px Arial, sans-serif; color: #7a5a20; }
+    .an-go { border: 0; border-radius: 10px; background: #7a4d00; color: #fff; font: 700 15px Arial, sans-serif; padding: 8px 18px; cursor: pointer;
+             display: inline-flex; flex-direction: column; align-items: center; line-height: 1.3; }
+    .an-go small { font: 400 11.5px "Noto Sans Tamil", "Latha", sans-serif; opacity: .9; }
+    .an-loading { text-align: center; color: #b38b2e; padding: 40px 0; }
+    .an-disc { font: 11.5px/1.5 Arial, sans-serif; color: #7a5a20; margin: 0 0 14px; }
+    .an-disc summary { cursor: pointer; text-align: center; text-decoration: underline; font-weight: 600; list-style: none; }
+    .an-disc summary::-webkit-details-marker { display: none; }
+    .an-disc p { margin: 6px 0 0; }
+    body.an-page .pz-fab { display: none !important; }   /* the bottom bar sits there */
+  </style>
+</head>
+<body class="an-page">
+
+<div id="header"></div>
+
+<div class="an-wrap" id="anApp"><div class="an-loading">Loading…</div></div>
+
+<div class="an-bar" id="anBar" hidden>
+  <div class="in"><span class="cnt" id="anCnt"></span><button type="button" class="an-go" id="anGo">Click to Recite ▶<small>அனுஸந்தானம்</small></button></div>
+</div>
+
+<div id="footer"></div>
+
+<script src="./js/anuRules.js?v=1"></script>
+<script src="./js/anusandhanam.js?v=1" defer></script>
+</body>
+</html>

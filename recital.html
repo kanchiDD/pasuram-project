@@ -881,8 +881,34 @@
       return html;
     }
 
+    // ── Anusandhanam: /api/sattrumurai-plan?scope=anu blocks + the chosen vazhi → the
+    //    Sattrumurai view's data shape (same look as a ghoshti's sattrumurai). Optional
+    //    pasurams are left out; each vazhi is its own card, one heading per acharya. ──
+    function anuSatData(sj, vz, seg) {
+      const d = { pasurams: [], fixed_blocks: [], vazhi_blocks: [], desika_lines: null, adivan_lines: null };
+      const txt = l => (l && l.line_text != null) ? String(l.line_text) : String(l || "");
+      for (const b of (sj && sj.success && sj.blocks) || []) {
+        if (b.type === "pasurams") {
+          d.pasurams.push({ type: "heading", text: b.heading || "" });
+          (b.items || []).filter(i => !i.optional).forEach(i => d.pasurams.push({ dual: !!i.dual, lines: i.lines || [] }));
+        } else if (b.type === "lines") {
+          d.pasurams.push({ type: "heading", text: b.heading || "" }, { dual: false, lines: (b.lines || []).map(t => ({ text: t, group: 1 })) });
+        } else if (b.type === "madal") {
+          d.pasurams.push({ type: "heading", text: b.heading || "" },
+            { type: "madal_lines", lines: (b.records || []).flat().map(r => ({ line_text: r.text, is_dual: !!r.dual })) });
+        } else if (b.type === "fixed") {
+          d.fixed_blocks.push({ lines: [`(${b.heading || ""})`, ...(b.lines || [])] });
+        } else if (b.type === "mangalam") {
+          if (b.key === "fx7") d.desika_lines = b.lines || []; else d.adivan_lines = b.lines || [];
+        }
+      }
+      d.vazhi_blocks = (vz || []).map(it => ({ author_name: it.name || "", acharya_id: it.acharya_id,
+        after_mangalam: seg === "VM", lines: (it.lines || []).map(l => ({ line_text: txt(l), vazhi_group: 1 })) }));
+      return (d.pasurams.length || d.fixed_blocks.length || d.vazhi_blocks.length) ? d : null;
+    }
+
     function renderSattrumurai(data) {
-      if (!data || !data.pasurams || !data.pasurams.length) return "";
+      if (!data || ((!data.pasurams || !data.pasurams.length) && !(data.vazhi_blocks || []).length)) return "";
       function escH(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
       let html = '<div class="gsat-wrap-r">';
       html += '<span class="gsat-sat-back-r" onclick="showRecital()">← Back to Recital</span>';
@@ -1793,17 +1819,29 @@
       // If opened via ghoshti share link (plan_id in URL) — no login required
       const isGhoshtiView = !!urlPlanId;
 
-      if (!isGhoshtiView && !mobile) {
+      // ?anu=1 — opened from the Thirunatchathra anusandhanam page: the list it chose is in
+      // sessionStorage ("anu_list": { title, subtitle, seg, items, sat }). Nothing is saved; no login.
+      const anuMode = urlParams.get("anu") === "1" && !isGhoshtiView;
+      let anu = null;
+      if (anuMode) { try { anu = JSON.parse(sessionStorage.getItem("anu_list") || "null"); } catch (e) { anu = null; } }
+      if (anuMode && (!anu || !Array.isArray(anu.items) || !anu.items.length)) {
+        stage.innerHTML = `<div class="r-page-title">🙏 அனுஸந்தானம்</div>
+          <div class="r-no-plan">Please open it again from today's notice on the <a href="/">home page</a>.</div>`;
+        return;
+      }
+
+      if (!isGhoshtiView && !anuMode && !mobile) {
         stage.innerHTML = `
           <div class="r-page-title">🙏 My Daily Recital</div>
           <div class="r-no-plan">Please <a href="register.html">sign in</a> to view your daily recital.</div>`;
         return;
       }
 
-      const pageTitle   = isGhoshtiView
+      const pageTitle   = anu ? `🙏 ${anu.title || "அனுஸந்தானம்"}`
+        : isGhoshtiView
         ? (ghoshtiName ? `🙏 ${ghoshtiName}` : "🙏 Ghoshti Recital")
         : "🙏 My Daily Recital";
-      const pageSubtitle = isGhoshtiView
+      const pageSubtitle = anu ? (anu.subtitle || "") : isGhoshtiView
         ? (ghoshtiDate && ghoshtiTime
             ? `📅 ${ghoshtiDate}  🕐 ${ghoshtiTime}`
             : "Arulicheyal — Naalayira Divya Prabandham")
@@ -1816,7 +1854,9 @@
 
       try {
         let planId;
-        if (isGhoshtiView) {
+        if (anu) {
+          planId = null;
+        } else if (isGhoshtiView) {
           planId = urlPlanId;
         } else {
           const planRes  = await fetch(sq(`${WORKER}/recital/plan?mobile=${encodeURIComponent(mobile)}&day=${today}`));
@@ -1834,14 +1874,17 @@
           planId = planData.plan.plan_id;
         }
 
-        const renderRes  = await fetch(sq(`${WORKER}/recital/render?plan_id=${planId}`));
+        const renderRes  = anu
+          ? await fetch(sq(`${WORKER}/recital/render`), { method: "POST", headers: { "Content-Type": "application/json" },
+                                                          body: JSON.stringify({ items: anu.items }) })
+          : await fetch(sq(`${WORKER}/recital/render?plan_id=${planId}`));
         const renderData = await renderRes.json();
         if (renderData.error) throw new Error(renderData.error);
 
         // ── Anadhyayana Kalam: personal daily recital only (a shared ghoshti was
         //    already validated at creation) — drop non-qualified blocks pre-display ──
         let anaNote = "";
-        if (!isGhoshtiView && Array.isArray(renderData.blocks)) {
+        if (!isGhoshtiView && !anu && Array.isArray(renderData.blocks)) {
           const ana = await fetchAnadhyayana();
           if (ana.active) {
             const before = renderData.blocks.length;
@@ -1872,7 +1915,25 @@
             if (gsData && gsData.sattrumurai_data) _satData = gsData.sattrumurai_data;
           } catch(e) {}
         }
+        // Anusandhanam: the rule-based sattrumurai of the chosen works, then the vazhi thirunamam
+        // (the vazhi / naal pattu items move out of the recital into the Sattrumurai view).
+        if (anu) {
+          const avB = renderData.blocks.find(b => b.block_type === "acharya_vazhi");
+          const vz  = avB ? avB.items.filter(it => it.kind === "vz" || it.kind === "np") : [];
+          if (avB) avB.items = avB.items.filter(it => !(it.kind === "vz" || it.kind === "np"));
+          renderData.blocks = renderData.blocks.filter(b => b.block_type !== "acharya_vazhi" || b.items.length);
+          let sj = null;
+          if (anu.sat) {
+            try {
+              const satUrl = (SCRIPT ? API_I18N : API_PROD) + `/sattrumurai-plan?scope=anu&seg=${encodeURIComponent(anu.seg || "T")}`
+                + `&items=${encodeURIComponent(anu.sat)}` + (anu.date ? `&date=${encodeURIComponent(anu.date)}` : "");
+              sj = await fetch(sq(satUrl)).then(r => r.json());
+            } catch (e) { sj = null; }
+          }
+          _satData = anuSatData(sj, vz, anu.seg || "T");
+        }
         _greySet = buildSattrumuraiGreySet(_satData);
+        if (anu) _greySet = buildSattrumuraiGreySet(null);   // nothing greyed on the anusandhanam page
         _madalGhoshti = !!urlGhoshtiId && !!_satData;   // madal grey-out only in ghoshti recital
 
         const { indexHTML, contentHTML } = buildAll(renderData.blocks);
@@ -1957,7 +2018,7 @@
               else if (el.hasAttribute("data-thaniyan-sec")) q.push(window._gaThaniyanSecUrl(el.getAttribute("data-thaniyan-sec")));
               else q.push(window._gaPasuramUrl(el.getAttribute("data-global-no")));
             });
-          if (q.length) window._gaPlayUrls(q, isGhoshtiView ? (ghoshtiName || "Ghoshti") : "Today's Recital");
+          if (q.length) window._gaPlayUrls(q, anu ? (anu.title || "Anusandhanam") : isGhoshtiView ? (ghoshtiName || "Ghoshti") : "Today's Recital");
         };
 
         const _recPlayBtn = `

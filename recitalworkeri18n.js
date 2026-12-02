@@ -770,6 +770,8 @@ async function handleRender(request, env) {
     const sectionIds = new Array(items.length).fill(null);
     await Promise.all(items.map((item, i) => {
       if (item.entity_type === "section")     { sectionIds[i] = item.entity_id; return Promise.resolve(); }
+      // "section_thaniyan": only that work's thaniyan, no pasurams (Anadhyayana: the thaniyans of the 4000)
+      if (item.entity_type === "section_thaniyan") { sectionIds[i] = item.entity_id; return Promise.resolve(); }
       if (item.entity_type === "koil")        { sectionIds[i] = item.entity_id === 1 ? 11 : 26; return Promise.resolve(); }
       if (item.entity_type === "pathu")       return env.db.prepare(`SELECT section_id FROM pathu_master WHERE pathu_id = ? LIMIT 1`).bind(item.entity_id).first().then(r => { if (r) sectionIds[i] = r.section_id; });
       if (item.entity_type === "thirumozhi")  return env.db.prepare(`SELECT section_id FROM thirumozhi_master WHERE thirumozhi_id = ? LIMIT 1`).bind(item.entity_id).first().then(r => { if (r) sectionIds[i] = r.section_id; });

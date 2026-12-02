@@ -18,94 +18,7 @@
   const NS_LINEAGE = { MT: "முதலியாண்டான் திருமாளிகை", VMM: "வானமாமலை மடம்",
                        AA: "ஆண்டவன் ஆஶ்ரமம்", PM: "பரகால மடம்", AM: "அஹோபில மடம்" };
 
-  // ── today's suggested anusandhanam (the rules of the Thirunatchathram prototype) ──
-  const SEC = {1:"திருப்பல்லாண்டு",2:"பெரியாழ்வார் திருமொழி",3:"திருப்பாவை",4:"நாச்சியார் திருமொழி",5:"பெருமாள் திருமொழி",
-    6:"திருச்சந்தவிருத்தம்",7:"திருமாலை",8:"திருப்பள்ளியெழுச்சி",9:"அமலனாதிபிரான்",10:"கண்ணிநுண்சிறுத்தாம்பு",11:"பெரிய திருமொழி",
-    12:"திருக்குறுந்தாண்டகம்",13:"திருநெடுந்தாண்டகம்",14:"முதல் திருவந்தாதி",15:"இரண்டாம் திருவந்தாதி",16:"மூன்றாம் திருவந்தாதி",
-    17:"நான்முகன் திருவந்தாதி",18:"திருவிருத்தம்",19:"திருவாசிரியம்",20:"பெரிய திருவந்தாதி",21:"திருவெழுகூற்றிருக்கை",22:"சிறிய திருமடல்",
-    23:"பெரிய திருமடல்",24:"இராமாநுச நூற்றந்தாதி",25:"உபதேசரத்தினமாலை",26:"திருவாய்மொழி",27:"திருவாய்மொழி நூற்றந்தாதி",
-    33:"அதிகாரசங்கிரகம்",38:"அடைக்கலப்பத்து",49:"ப்ரபந்தசாரம்",51:"பிள்ளையந்தாதி",
-    52:"ஸ்ரீ ஆதிவண் ஶடகோப யதீந்த்ர மஹாதேஶிகன் அடைக்கலப்பத்து",53:"ஸ்ரீ லக்ஷ்மீந்ருஸிம்ஹன் அடைக்கலப்பத்து",
-    KTM:"கோயில் திருமொழி",KTV:"கோயில் திருவாய்மொழி"};
-  const ORDER = [1,2,3,4,5,6,7,8,9,10,11,"KTM",12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,"KTV",27,38,33,49,51,52,53];
-  const DESIKA4 = [38, 33, 49, 51];
-  // their own works, by acharya_master id (Amudhanar found by name); monthly: the koil for the two big ones
-  const WORKS = {5:[14], 6:[15], 7:[16], 8:[6,17], 15:[10], 10:[2], 11:[4], 9:[5], 12:[7], 13:[9], 4:[18,19,20,26],
-                 14:[11,12,13,21,22,23], 67:[25,27], 65:DESIKA4, AMUDHANAR:[24]};
-  const MONTHLY_KOIL = {4:"KTV", 14:"KTM"};
-  const BIG = new Set([11, 26]);                 // the full Periya Thirumozhi / Thiruvaimozhi: not suggested by default
-  const NO_SATT = new Set([1, 3, 8, 19, 21]);   // no sattrumurai of their own
-  const wkey = p => WORKS[p.acharya_id] ? p.acharya_id : (/அமுதனார்/.test(p.name || "") ? "AMUDHANAR" : null);
-
-  function plan(j, seg, morning) {
-    const pp = j.people || [], yearlyDay = pp.some(p => p.varsha);
-    const L = pp.filter(p => !p.lineage && wkey(p) != null
-      && !(p.acharya_id === NS_DESIKAN && seg === "T") && !(p.acharya_id === NS_MAMUNIGAL && seg !== "T"));
-    const others = pp.filter(p => !L.includes(p) && !(seg !== "T" && p.acharya_id === NS_DESIKAN));
-    const seva = [seg === "VM" ? "பொது தனியன் (கேஶவார்ய தனியன் + வடகலை)" : "பொது தனியன்கள்"];
-    const secs = [];
-    if (j.anadhyayana) {
-      seva.push("நாலாயிர திவ்யப்பிரபந்த தனியன்கள்");
-      if (seg === "T") secs.push(25, 27); else secs.push(...DESIKA4, ...(seg === "VM" ? [52, 53] : []));
-    } else {
-      secs.push(1); if (morning) secs.push(8, 3);
-      const set = new Set();
-      for (const x of L) {
-        const k = wkey(x);
-        if (k === NS_DESIKAN) { DESIKA4.forEach(s => set.add(s)); continue; }
-        if (!(yearlyDay && x.varsha) && MONTHLY_KOIL[k]) { set.add(MONTHLY_KOIL[k]); continue; }
-        WORKS[k].forEach(s => set.add(s));
-        if (yearlyDay && x.varsha && MONTHLY_KOIL[k]) set.add(MONTHLY_KOIL[k]);
-      }
-      if (yearlyDay || !set.size) { set.add("KTM"); set.add("KTV"); }
-      [...set].filter(s => ![1, 3, 8].includes(s) && !BIG.has(s)).forEach(s => secs.push(s));
-    }
-    // Pallandu, Thiruppalliyezhuchi, Thiruppavai stay first in that order; the works follow in 4000 order
-    const lead = [1, 8, 3].filter(s => secs.includes(s));
-    const rest = secs.filter(s => !lead.includes(s)).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-    secs.splice(0, secs.length, ...lead, ...rest);
-    secs.forEach(s => seva.push(SEC[s]));
-    if (others.length) seva.push("இன்றைய ஆசார்யர்கள் தனியன்கள்");
-
-    // sattrumurai
-    const sat = [];
-    const own = secs.filter(s => typeof s === "number" && !NO_SATT.has(s));
-    const desika = own.filter(s => DESIKA4.includes(s)), madam = own.filter(s => s === 52 || s === 53);
-    if (secs.includes(3)) sat.push("திருப்பாவை சாற்றுமுறை");
-    own.filter(s => !DESIKA4.includes(s) && ![52, 53, 25, 27].includes(s)).forEach(s => sat.push(SEC[s] + " சாற்றுமுறை"));
-    if (secs.includes("KTM")) sat.push(SEC.KTM + " சாற்றுமுறை");
-    if (secs.includes("KTV")) sat.push(SEC.KTV + " சாற்றுமுறை");
-    if (seg === "VM") [...desika, ...madam].forEach(s => sat.push(SEC[s] + " சாற்றுமுறை"));
-    if (!j.anadhyayana) sat.push("திருப்பல்லாண்டு");
-    own.filter(s => s === 25 || s === 27).forEach(s => sat.push(SEC[s] + " சாற்றுமுறை"));
-    if (seg === "V") desika.forEach(s => sat.push(SEC[s] + " சாற்றுமுறை"));
-    sat.push(seg === "T" ? "தென்கலை பொது சாற்றுமுறை" : "வடகலை பொது சாற்றுமுறை");
-
-    // vazhi thirunamam
-    let vz = [];
-    if (seg === "T") {
-      if (j.anadhyayana) vz = pp.map(p => nm(p.name));                       // chronological (the worker's order)
-      else if (yearlyDay) {
-        const pre = p => !p.lineage && p.order < 30;                          // before Udayavar (id 30) in the list
-        vz.push("ஸ்ரீ பெரிய பெருமாள்", "ஸ்ரீ பெரிய பிராட்டியார்", "ஸ்ரீ ஆண்டாள்",
-                L.some(p => p.acharya_id === 4) ? "ஸ்ரீ நம்மாழ்வார் (திருக்குருகை + மேதினியில்)" : "ஸ்ரீ நம்மாழ்வார்");
-        L.filter(p => p.acharya_id !== 4).forEach(p => vz.push(nm(p.name)));
-        others.filter(pre).forEach(p => vz.push(nm(p.name)));
-        vz.push("ஸ்ரீ எம்பெருமானார்", "ஸ்ரீ மணவாள மாமுனிகள்");
-        others.filter(p => !pre(p)).forEach(p => vz.push(nm(p.name)));
-      } else {
-        (L.length ? L : others.slice(0, 1)).forEach(p => vz.push(nm(p.name)));
-        if (others.some(p => p.acharya_id === NS_DESIKAN)) vz.push("ஸ்ரீ வேதாந்த தேசிகன்");
-      }
-    } else {
-      vz.push("ஸ்ரீ வேதாந்த தேசிகன்");
-      if (seg === "VM") vz.push("ஸ்ரீ ஆதிவண் ஶடகோப யதீந்த்ர மஹாதேஶிகன்");
-    }
-    vz = [...new Set(vz)];
-    const mang = seg === "VM" ? ["ஸ்ரீதேஶிக மங்களம்", "ஸ்ரீ ஆதிவண் ஶடகோப யதீந்த்ர மஹாதேஶிக மங்களம்"] : [];
-    return { seva, sat, vz, mang };
-  }
-
+  // today's suggested anusandhanam: the rules live in anuRules.js (window.ANU), shared with the anusandhanam page
   function nsSeg() {
     let s = "T", sub = "";
     try { s = localStorage.getItem("sect") || "T"; sub = localStorage.getItem("subsect") || ""; } catch (e) {}
@@ -169,6 +82,8 @@
 #noticeScroll .ns-plan .ns-sub{text-align:center;font-size:12.5px;font-weight:700;color:#7a2a12;margin:8px 0 2px}
 #noticeScroll .ns-plan ol{margin:0;padding-left:26px}
 #noticeScroll .ns-plan li{font-size:14px;margin:2px 0;color:#3d0f05;line-height:1.55}
+#noticeScroll .ns-btn{display:inline-block;margin:10px 0 4px;border-radius:999px;background:#9b2a1e;color:#fff6e3 !important;
+  text-decoration:none !important;font-weight:600;font-size:14px;padding:9px 18px;line-height:1.4}
 #noticeScroll .ns-disc{margin:6px 0 0;font-family:Arial,sans-serif;font-size:11.5px;color:#6a2a12;text-align:left}
 #noticeScroll .ns-disc summary{cursor:pointer;text-align:center;text-decoration:underline;list-style:none;font-weight:600}
 #noticeScroll .ns-disc summary::-webkit-details-marker{display:none}
@@ -203,6 +118,7 @@
     if (j.margazhi && j.margazhi_day) h += morning
       ? `<div class="ns-mar"><div class="big">இன்று மார்கழி ${esc(j.margazhi_day)}</div>
            <div style="font-size:14px">திருப்பள்ளியெழுச்சி, திருப்பாவை முப்பதும், சாற்றுமுறையுடன்</div>
+           <a class="ns-btn" href="/anusandhanam.html?mode=mar">திருப்பாவை அனுஸந்தானம் →</a>
            <div class="ns-note">shown until 12 noon</div></div>`
       : `<div class="ns-mar"><div class="big">இன்று மார்கழி ${esc(j.margazhi_day)}</div>
            <div class="ns-note">The morning Thiruppavai anusandhanam closed at 12 noon.</div></div>`;
@@ -211,13 +127,16 @@
       if (varsha.length) h += `<div class="ns-also">Varsha Thirunatchathram of</div><ul class="ns-names">${ord(varsha).map(li).join("")}</ul>`;
       if (monthly.length) h += `<div class="ns-also">${varsha.length ? "and the monthly Thirunatchathram of" : "Monthly Thirunatchathram of"}</div>
         <ul class="ns-names">${ord(monthly).map(li).join("")}</ul>`;
-      const P = plan(j, seg, morning);
-      const ol = a => `<ol>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
-      h += `<div class="ns-plan"><div class="ns-ph">இன்றைய அனுஸந்தானம்</div>
-          <div class="ns-sub">ஸேவாகாலம்</div>${ol(P.seva)}
-          <div class="ns-sub">சாற்றுமுறை</div>${ol(P.sat)}
-          <div class="ns-sub">வாழி திருநாமம்</div>${ol(P.vz)}
-          ${P.mang.length ? `<div class="ns-sub">மங்களம்</div>${ol(P.mang)}` : ""}</div>`;
+      if (window.ANU) {
+        const P = ANU.plan(j, seg, morning), on = P.seva.filter(it => it.def);
+        const sat = ANU.sattrumurai(on, seg, j, false).map(x => x.label);
+        const ol = a => `<ol>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
+        h += `<div class="ns-plan"><div class="ns-ph">இன்றைய அனுஸந்தானம்</div>
+            <div class="ns-sub">ஸேவாகாலம்</div>${ol(on.map(it => it.label))}
+            <div class="ns-sub">சாற்றுமுறை</div>${ol(sat)}
+            ${P.vz.length ? `<div class="ns-sub">வாழி திருநாமம்</div>${ol(P.vz.map(v => v.name))}` : ""}</div>
+          <a class="ns-btn" href="/anusandhanam.html">திருநட்சத்திர அனுஸந்தானம் →</a>`;
+      }
       h += `<div class="ns-note">A humble suggestion, in reverence to our Purvacharyas — recite as you are able.</div>`;
     }
     h += `<div class="ns-orn">❖</div>

@@ -2305,7 +2305,7 @@ const SATP_RULES = {
   "11_11": [[2029,1,1],[2030,1],[2031,1]],
   "14": [[2180,1],[2181,1],[2082,0]], "15": [[2280,1],[2281,1],[2182,0]], "16": [[2380,1],[2381,1],[2282,0]],
   "17": [[2476,1],[2477,1],[2382,0]], "18": [[2576,1],[2577,1],[2478,0]], "20": [[2670,1],[2671,1],[2585,0]],
-  "24": [[24106,1],[24107,1],[24108,1],[24001,0]], "25": [[25072,1],[25073,1],[25074,0]],
+  "24": [[24106,1],[24107,1],[24108,1],[24001,0]], "25": [[25072,1],[25073,1],[25074,0]], "27": [[27099,1],[27100,1],[27001,0]],
   "38": [[38010,1],[38011,1]], "33": [[33055,1],[33056,1]], "49": [[49017,1],[49018,1]], "51": [[51019,1],[51020,1],[51001,0]],
   "52": [[52010,1],[52011,1],[52001,0]], "53": [[53010,1],[53011,1]],
   "26_10": [[3775,1],[3776,1],[2675,0]],
@@ -2428,7 +2428,8 @@ export async function handleSattrumuraiPlan(request, env) {
     const blocks = [];
     const P = (key, heading, optional = false) => blocks.push({ type: "pasurams", key, heading, rule: SATP_RULES[key], ...(optional ? { optional: true } : {}) });
     const TPV = () => P("tpv", `${SN[3]} ${SAT}`);   // every full thousand and the full 4000 open with Thiruppavai's last two
-    let title = "", full = false, f4000 = false, tpvScope = false, margazhiScope = false, authors = [], none = null;
+    let title = "", full = false, f4000 = false, tpvScope = false, margazhiScope = false, authors = [], none = null, anu = false;
+    const people = [];
 
     const tvm10 = async () => {
       P("26_10", `${SN[26]} — ${await pathuName(26, 10)} ${SAT}`);
@@ -2436,7 +2437,25 @@ export async function handleSattrumuraiPlan(request, env) {
       P("kanTvm", SN[10]);
     };
     const m = scope.match(/^s(\d+)(?:_(\w+))?$/);
-    if (scope === "f4000") {
+    if (scope === "anu") {
+      // The Thirunatchathra anusandhanam page: the sattrumurai of the works it chose, in the order it sends.
+      //   &items=tpv,tpvm,kan1,11_11,tvm10,m22,m23,<section>,pl,fx2,pothu,fx7,fx6   (no vazhi: the page sends those)
+      anu = true; title = SAT;
+      for (const tk of (url.searchParams.get("items") || "").split(",").map(x => x.trim()).filter(Boolean)) {
+        if (tk === "tpv") P("tpv", `${SN[3]} ${SAT}`);
+        else if (tk === "tpvm") { const rule = SATP_RULES.tpv.slice(); if (marDay) rule.push([473 + marDay, 0]);
+          blocks.push({ type: "pasurams", key: "tpv", heading: `${SN[3]} ${SAT}${marDay ? ` (${W.mar} ${marDay})` : ""}`, rule }); }
+        else if (tk === "kan1") P("kan1", `${SN[10]} ${SAT}`);
+        else if (tk === "11_11") P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`);
+        else if (tk === "tvm10") await tvm10();
+        else if (tk === "m22" || tk === "m23") blocks.push({ type: "madal", key: tk, heading: `${SN[tk.slice(1)]} ${SAT}`, ids: SATP_MADAL[tk.slice(1)] });
+        else if (tk === "pl") P("pl", SN[1]);
+        else if (tk === "fx2") blocks.push({ type: "fixed", key: "fx2", fixed_id: 2 });
+        else if (tk === "pothu") blocks.push({ type: "fixed", key: seg === "T" ? "fx1" : "fx5", fixed_id: seg === "T" ? 1 : 5 });
+        else if (tk === "fx7" || tk === "fx6") blocks.push({ type: "mangalam", key: tk, fixed_id: Number(tk.slice(2)) });
+        else if (SATP_RULES[tk] && tk !== "tpv") P(tk, `${SN[tk.split("_")[0]]} ${SAT}`);
+      }
+    } else if (scope === "f4000") {
       title = `${W.naal} ${SAT}`; full = f4000 = true;
       if (!isAna) TPV();
       P("11_11", `${SN[11]} — ${await pathuName(11, 11)} ${SAT}`); P("13", `${SN[13]} ${SAT}`);
@@ -2475,6 +2494,7 @@ export async function handleSattrumuraiPlan(request, env) {
 
     if (none) return satpJson({ success: true, title, none, blocks: [] });
 
+    if (!anu) {
     const anaNow = isAna || margazhiScope;   // Margazhi is always in Anadhyayana kalam; at home Pallandu is left out then
     // before Pallandu
     if (f4000) {
@@ -2493,7 +2513,6 @@ export async function handleSattrumuraiPlan(request, env) {
     blocks.push({ type: "fixed", key: seg === "T" ? "fx1" : "fx5", fixed_id: seg === "T" ? 1 : 5 });
 
     // vazhi
-    const people = [];
     const A = new Set(authors);
     const andal = () => { people.push({ key: "andal" }); if (margazhiScope) people.push({ key: "andal_np", np: SATP_ANDAL_NAALPATTU }); };
     if (seg === "T") {
@@ -2518,6 +2537,7 @@ export async function handleSattrumuraiPlan(request, env) {
       blocks.push({ type: "mangalam", key: "fx7", fixed_id: 7 });
       blocks.push({ type: "mangalam", key: "fx6", fixed_id: 6 });
     }
+    }   // !anu
 
     // ── fetch every text in a few queries ──
     const gnos = [...new Set(blocks.filter(b => b.type === "pasurams").flatMap(b => b.rule.map(r => r[0])))];
