@@ -102,8 +102,9 @@
 
   function noticeHTML(j, seg) {
     const morning = new Date().getHours() < 12;
-    const head = seg === "T" ? "ஸ்ரீமதே ராமாநுஜாய நம:<br>ஸ்ரீமத் வரவரமுநயே நம:"
-                             : "ஸ்ரீமதே ராமாநுஜாய நம:<br>ஸ்ரீமதே நிகமாந்த மஹாதேஶிகாய நம:";
+    const L = window.ANU ? ANU.L : (x => x);
+    const head = seg === "T" ? L("ஸ்ரீமதே ராமாநுஜாய நம:") + "<br>" + L("ஸ்ரீமத் வரவரமுநயே நம:")
+                             : L("ஸ்ரீமதே ராமாநுஜாய நம:") + "<br>" + L("ஸ்ரீமதே நிகமாந்த மஹாதேஶிகாய நம:");
     const pp = j.people || [];
     const isMajor = p => NS_WORKS_IDS.includes(p.acharya_id) && !p.lineage
       && !(p.acharya_id === NS_DESIKAN && seg === "T") && !(p.acharya_id === NS_MAMUNIGAL && seg !== "T");
@@ -152,12 +153,13 @@
     if (!j || !j.panchangam || (!(j.people || []).length && !j.margazhi)) { box.innerHTML = ""; return; }
     const tubeLine = j.margazhi && j.margazhi_day ? `மார்கழி ${esc(j.margazhi_day)} · ${esc(j.star)}`
                                                   : `${esc(j.tamil_month)} ${esc(j.month_day)} · ${esc(j.star)}`;
-    box.innerHTML = `<div class="ns-scroll" role="button" tabindex="0" aria-expanded="false">
+    const html = `<div class="ns-scroll" role="button" tabindex="0" aria-expanded="false">
         <div class="ns-rod"><div class="ns-grip"></div></div>
         <div class="ns-tube"><b>இன்றைய அறிவிப்பு</b><small>${tubeLine}</small><small>Today's notice · tap to open</small></div>
         <div class="ns-paper"><div class="ns-in">${noticeHTML(j, seg)}</div></div>
         <div class="ns-rod"><div class="ns-grip"></div></div>
       </div>`;
+    box.innerHTML = window.ANU ? ANU.L(html) : html;     // Tamil labels → the reader's script ("Read in")
     const sc = box.querySelector(".ns-scroll");
     const toggle = () => {
       const open = !sc.classList.contains("open");
@@ -170,7 +172,8 @@
   }
 
   const seg = nsSeg();
-  fetch(NS_API + "?sect=" + seg)
+  const nsSc = window.ANU ? ANU.SC() : "";
+  fetch(NS_API + "?sect=" + seg + (nsSc ? "&script=" + nsSc : ""))
     .then(r => r.ok ? r.json() : null)
     .then(j => draw(j, seg))
     .catch(e => { console.error("[notice]", e); box.innerHTML = ""; });

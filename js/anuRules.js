@@ -25,8 +25,23 @@
   const MP = new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,24,26]);   // munnadi pinnadi exists (the 4000 only)
   const NO_RETTAI = new Set([21, 22, 23]);
   const wkey = p => WORKS[p.acharya_id] ? p.acharya_id : (/அமுதனார்/.test(p.name || "") ? "AMUDHANAR" : null);
+  // names: the list number "(14) " is dropped; a Tamil name gets ஸ்ரீ if missing (names in other scripts come with their own)
   const nm = s => { const t = String(s || "").replace(/^\(\s*[0-9]+\s*[^)]*\)\s*/, "").trim();
+                    if (!/[\u0B80-\u0BFF]/.test(t)) return t;
                     return /^(ஸ்ரீ|ஶ்ரீ)/.test(t) ? t.replace(/^ஶ்ரீ/, "ஸ்ரீ") : "ஸ்ரீ " + t; };
+
+  // the reader's script (the "Read in" choice); L() gives a Tamil label in that script (anuL10n.js)
+  const L10N_SC = ["te", "kn", "ml", "deva", "iast", "gu", "bn"];
+  function SC() { try { const s = (localStorage.getItem("script") || "ta").toLowerCase(); return L10N_SC.includes(s) ? s : ""; } catch (e) { return ""; } }
+  function L(s) {
+    const sc = SC();
+    if (!sc || s == null) return s;
+    const D = (window.ANU_L || {})[sc] || {};
+    const t = String(s);
+    if (D[t] != null) return D[t];
+    return t.replace(/[\u0B80-\u0BFF]+(?:\s+[\u0B80-\u0BFF]+)*/g,
+      run => D[run] != null ? D[run] : run.split(/(\s+)/).map(w => D[w] != null ? D[w] : w).join(""));
+  }
 
   function leads(pp, seg) {
     return pp.filter(p => !p.lineage && wkey(p) != null
@@ -121,5 +136,5 @@
     return out.filter((x, i) => out.findIndex(y => y.tok === x.tok) === i);
   }
 
-  window.ANU = { SEC, ORDER, ID, MP, NO_RETTAI, plan, marPlan, sattrumurai, nm, leads };
+  window.ANU = { SEC, ORDER, ID, MP, NO_RETTAI, plan, marPlan, sattrumurai, nm, leads, L, SC };
 })();

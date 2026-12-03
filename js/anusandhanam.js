@@ -10,7 +10,10 @@
 // ═══════════════════════════════════════════════════════════
 (function () {
   const NOTICE_API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/notice-today";
-  const RW         = "https://recitalworker.kanchitrust.workers.dev";
+  const SC         = ANU.SC();                       // the reader's script ("Read in"); "" = Tamil
+  const RW         = SC ? "https://recitalworkeri18n.kanchitrust.workers.dev" : "https://recitalworker.kanchitrust.workers.dev";
+  const SCQ        = SC ? "&script=" + SC : "";
+  const L          = ANU.L;
   const LEN = [["full", "முழு", "Full"], ["rettai", "இரட்டை பாசுரம்", "Shorter"], ["mp", "முன்னடி பின்னடி", "Shortest"]];
   const SEG_LIN = { T: ["MT", "VMM"], V: ["AA", "PM"], VM: ["AM"] };
   const SECTS_4000 = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26];
@@ -30,7 +33,7 @@
 
   async function avTab(lin) {
     const sect = S.seg === "T" ? "T" : "V";
-    const r = await fetch(`${RW}/recital/acharya-vazhi?sect=${sect}${lin ? "&lineage=" + lin : ""}&full=1`).then(x => x.json());
+    const r = await fetch(`${RW}/recital/acharya-vazhi?sect=${sect}${lin ? "&lineage=" + lin : ""}&full=1${SCQ}`).then(x => x.json());
     return Array.isArray(r.acharyas) ? r.acharyas : [];
   }
 
@@ -38,7 +41,7 @@
     S.seg = seg();
     const d = qs.get("date");
     try {
-      S.j = await fetch(NOTICE_API + "?sect=" + S.seg + (d ? "&date=" + encodeURIComponent(d) : "")).then(r => r.json());
+      S.j = await fetch(NOTICE_API + "?sect=" + S.seg + (d ? "&date=" + encodeURIComponent(d) : "") + SCQ).then(r => r.json());
     } catch (e) { S.j = null; }
     const j = S.j;
     if (!j || !j.panchangam) { app.innerHTML = `<div class="an-loading">Today's details are not available. Please try again later.</div>`; return; }
@@ -51,7 +54,7 @@
     const byId = {};
     tabs.flat().forEach(a => { byId[a.acharya_id] = byId[a.acharya_id] || a; });
     let adivan = null;
-    if (P.vz.some(v => v.adivan)) { try { adivan = (await fetch(`${RW}/recital/acharya-vazhi?adivan=1`).then(r => r.json())).item; } catch (e) {} }
+    if (P.vz.some(v => v.adivan)) { try { adivan = (await fetch(`${RW}/recital/acharya-vazhi?adivan=1${SCQ}`).then(r => r.json())).item; } catch (e) {} }
 
     // seva rows
     S.seva = P.seva.map(it => ({ ...it, on: !!it.def, len: "full" }));
@@ -100,7 +103,8 @@
   }
   function draw() {
     const j = S.j, P = S.P;
-    const head = S.seg === "T" ? "ஸ்ரீமதே ராமாநுஜாய நம:<br>ஸ்ரீமத் வரவரமுநயே நம:" : "ஸ்ரீமதே ராமாநுஜாய நம:<br>ஸ்ரீமதே நிகமாந்த மஹாதேஶிகாய நம:";
+    const head = S.seg === "T" ? L("ஸ்ரீமதே ராமாநுஜாய நம:") + "<br>" + L("ஸ்ரீமத் வரவரமுநயே நம:")
+                               : L("ஸ்ரீமதே ராமாநுஜாய நம:") + "<br>" + L("ஸ்ரீமதே நிகமாந்த மஹாதேஶிகாய நம:");
     const title = MAR ? "திருப்பாவை அனுஸந்தானம்" : "திருநட்சத்திர அனுஸந்தானம்";
     const datel = `${j.tamil_month} ${j.month_day} · ${j.star}` + (MAR && j.margazhi_day ? ` · மார்கழி ${j.margazhi_day}` : "");
     const pp = j.people || [], lead = ANU.leads(pp, S.seg);
@@ -142,7 +146,7 @@
     h += `<details class="an-disc"><summary>Disclaimer</summary>
       <p>The Thirunatchathram details are collected from various online resources. Please refer to your Madam, Ashramam or Thirumaligai for accuracy.</p>
       <p>The Thirunatchathrams are calculated as per the Panchangam available on arulicheyal.org. Please verify with your Madam, Ashramam or Thirumaligai.</p></details>`;
-    app.innerHTML = h;
+    app.innerHTML = L(h);                                  // Tamil labels → the reader's script
     const n = S.seva.filter(it => it.on).length + S.vz.filter(it => it.on).length;
     document.getElementById("anCnt").textContent = `${n} chosen`;
     document.getElementById("anBar").hidden = false;
@@ -183,13 +187,14 @@
     S.vz.filter(v => v.on).forEach(v => items.push({ entity_type: v.kind === "np" ? "acharya_naal" : "acharya_vazhi", entity_id: v.id }));
     const sat = ANU.sattrumurai(S.seva.filter(it => it.on), S.seg, j, MAR).map(s => s.tok).join(",");
     const list = {
-      title: MAR ? "திருப்பாவை அனுஸந்தானம்" : "திருநட்சத்திர அனுஸந்தானம்",
-      subtitle: `${j.tamil_month} ${j.month_day} · ${j.star}` + (MAR && j.margazhi_day ? ` · மார்கழி ${j.margazhi_day}` : ""),
+      title: L(MAR ? "திருப்பாவை அனுஸந்தானம்" : "திருநட்சத்திர அனுஸந்தானம்"),
+      subtitle: L(`${j.tamil_month} ${j.month_day} · ${j.star}` + (MAR && j.margazhi_day ? ` · மார்கழி ${j.margazhi_day}` : "")),
       seg: S.seg, date: j.date, items, sat
     };
     try { sessionStorage.setItem("anu_list", JSON.stringify(list)); } catch (e) {}
     location.href = "recital.html?anu=1";
   });
 
+  { const sm = document.querySelector("#anGo small"); if (sm) sm.textContent = L(sm.textContent); }
   load().catch(e => { console.error("[anu]", e); app.innerHTML = `<div class="an-loading">Could not load. Please try again.</div>`; });
 })();
