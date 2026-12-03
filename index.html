@@ -37,6 +37,8 @@
     line-height: 1.9;
     font-size: 16px;
   }
+  .lang-item.on { background:#7a4d00; color:#fff; }
+  .lang-item.on span { color:#fff; }
 </style>
 </head>
 
@@ -74,7 +76,7 @@ Loading...
 <script src="/js/layout.js?v=521"></script>
 <script src="/js/anuL10n.js?v=1" defer></script>
 <script src="/js/anuRules.js?v=2" defer></script>
-<script src="/js/noticeScroll.js?v=5" defer></script>
+<script src="/js/noticeScroll.js?v=6" defer></script>
 
 <script>
 async function loadIndex(lang = "ta"){
@@ -123,15 +125,37 @@ async function loadIndex(lang = "ta"){
     }
 }
 
-/* LANGUAGE CLICK */
+/* LANGUAGE CLICK — also the site-wide "Read in" choice (localStorage "script", the same one the
+   Vazhi, Recital, Search pages use), so the notice scroll, the anusandhanam page and the recital
+   text follow it. The letter in use is highlighted; the next visit opens in it. */
+const LANG_TO_SCRIPT = { ta: "", roman: "iast", hi: "deva", te: "te", kn: "kn", ml: "ml", bn: "bn", gu: "gu" };
+function savedLang(){
+    let s = "";
+    try { s = (localStorage.getItem("script") || "").toLowerCase(); } catch (e) {}
+    const hit = Object.keys(LANG_TO_SCRIPT).find(k => LANG_TO_SCRIPT[k] === s);
+    return hit || "ta";
+}
+function markLang(lang){
+    document.querySelectorAll(".lang-item").forEach(el => {
+        const on = (el.getAttribute("onclick") || "").indexOf("'" + lang + "'") > -1;
+        el.classList.toggle("on", on);
+        el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+}
 function changeLang(lang){
+    const sc = LANG_TO_SCRIPT[lang] ?? "";
+    try { if (sc) localStorage.setItem("script", sc); else localStorage.removeItem("script"); } catch (e) {}
+    markLang(lang);
     loadIndex(lang);
+    if (typeof window.nsRefresh === "function") window.nsRefresh();
 }
 
 /* 🔥 SAFE LOAD ORDER */
 document.addEventListener("DOMContentLoaded", function () {
     loadLayout();      // header + hamburger (unchanged)
-    loadIndex("ta");   // Tamil default (MANDATORY)
+    const lang = savedLang();
+    markLang(lang);
+    loadIndex(lang);   // the language chosen before (Tamil when none)
 });
 </script>
 

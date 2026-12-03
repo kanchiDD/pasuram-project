@@ -171,10 +171,15 @@
     sc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
   }
 
-  const seg = nsSeg();
-  const nsSc = window.ANU ? ANU.SC() : "";
-  fetch(NS_API + "?sect=" + seg + (nsSc ? "&script=" + nsSc : ""))
-    .then(r => r.ok ? r.json() : null)
-    .then(j => draw(j, seg))
-    .catch(e => { console.error("[notice]", e); box.innerHTML = ""; });
+  // (re)load: the home page's language letters call window.nsRefresh() after a new "Read in" choice
+  function nsLoad() {
+    const seg = nsSeg();
+    const nsSc = window.ANU ? ANU.SC() : "";
+    fetch(NS_API + "?sect=" + seg + (nsSc ? "&script=" + nsSc : ""))
+      .then(r => r.ok ? r.json() : null)
+      .then(j => draw(j, seg))
+      .catch(e => { console.error("[notice]", e); box.innerHTML = ""; });
+  }
+  window.nsRefresh = nsLoad;
+  nsLoad();
 })();

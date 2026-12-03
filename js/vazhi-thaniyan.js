@@ -122,15 +122,17 @@ function vtGetLineage() {
 function vtSetLineage(l) {
   try { if (VT_LINEAGES.includes(l)) localStorage.setItem("vt_lineage", l); else localStorage.removeItem("vt_lineage"); } catch (e) {}
 }
+// 👉 label 👈 — shows the tabs can be tapped
+const vtHand = t => `<span class="vt-hand" aria-hidden="true">👉</span> ${t} <span class="vt-hand" aria-hidden="true">👈</span>`;
 function vtDrawTabs() {
   const box = document.getElementById("vtTabs");
   if (!box) return;
   box.hidden = false;
   const cur = vtGetLineage();
   box.innerHTML =
-    `<button type="button" class="vt-tab${cur === "" ? " on" : ""}" data-l="">${vtL(5)}</button>` +
+    `<button type="button" class="vt-tab${cur === "" ? " on" : ""}" data-l="">${vtHand(vtL(5))}</button>` +
     vtTabsFor().map(l =>
-      `<button type="button" class="vt-tab${cur === l ? " on" : ""}" data-l="${l}">${vtL(VT_TAB_LABEL[l])}</button>`
+      `<button type="button" class="vt-tab${cur === l ? " on" : ""}" data-l="${l}">${vtHand(vtL(VT_TAB_LABEL[l]))}</button>`
     ).join("");
   box.querySelectorAll(".vt-tab").forEach(b => b.onclick = () => vtSwitchLineage(b.dataset.l));
 }
@@ -219,6 +221,7 @@ function vtToggleOrder() {
     ".vt-ord{padding:6px 14px;border:1.5px solid #b07a00;border-radius:16px;background:#fffdf5;color:#7a4d00;" +
     "font-weight:bold;font-size:14px;cursor:pointer;font-family:inherit}" +
     ".vt-ord.on{background:#7a4d00;color:#fff}" +
+    ".vt-hand{font-size:.9em;white-space:nowrap}" +
     "@media (max-width:480px){.vt-group-head{font-size:.95rem}}";
   document.head.appendChild(st);
 })();
