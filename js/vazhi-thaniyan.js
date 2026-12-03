@@ -215,7 +215,7 @@ function vtToggleOrder() {
     ".vt-group-head{margin:8px 0 18px;padding:10px 12px;border-radius:10px;background:#7a4d00;color:#fff;" +
     "font-weight:bold;font-size:1.05rem;text-align:center;line-height:1.5}" +
     ".vt-dd-head{padding:8px 12px;font-size:13px;font-weight:bold;color:#fff;background:#7a4d00;cursor:default}" +
-    ".vt-order{display:flex;justify-content:flex-end;margin:-8px 0 14px}" +
+    ".vt-order{display:flex;justify-content:center;margin:-8px 0 14px}" +
     ".vt-ord{padding:6px 14px;border:1.5px solid #b07a00;border-radius:16px;background:#fffdf5;color:#7a4d00;" +
     "font-weight:bold;font-size:14px;cursor:pointer;font-family:inherit}" +
     ".vt-ord.on{background:#7a4d00;color:#fff}" +
