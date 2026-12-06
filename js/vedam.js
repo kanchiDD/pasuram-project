@@ -53,11 +53,17 @@ async function loadVedam() {
 
             veda.items.forEach(audio => {
 
-    let sequence = audio.title.replace(/[A-Za-z]/g, "");
-    sequence = parseInt(sequence, 10);
+    // Numbered titles (RV001, KYV001...) show as "Veda - N";
+    // titles with no number (e.g. "Krimi Samhara Suktham") show as they are.
+    let displayTitle;
 
-    let displayTitle =
-        `${audio.veda_name} - ${sequence}`;
+    if (/\d/.test(audio.title)) {
+        let sequence = audio.title.replace(/[A-Za-z]/g, "");
+        sequence = parseInt(sequence, 10);
+        displayTitle = `${audio.veda_name} - ${sequence}`;
+    } else {
+        displayTitle = audio.title;
+    }
 
     html += `
         <div class="audio-row"
