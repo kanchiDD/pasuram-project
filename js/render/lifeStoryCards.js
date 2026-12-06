@@ -29,7 +29,7 @@ function lsInjectCss() {
   st.id = "ls-card-css";
   st.textContent = `
     .ls-card-slot:empty { display: none; }
-    .ls-card { display: flex; gap: 6px; margin: 8px 0; }
+    .ls-card { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
     .ls-card a {
       flex: 1; display: flex; align-items: center; gap: 8px; text-decoration: none;
       background: #FFF4D6; border: 1px solid #C9A84C; border-radius: 10px; padding: 7px 10px;
