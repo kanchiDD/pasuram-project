@@ -4636,7 +4636,7 @@ async function handleAuthRegister(request, env) {
 }
 
 // ── Life stories (vaibhavam) ──────────────────────────────────────
-// /api/lifestory?id=periyazhwar        -> whole story (names + parts in ta/en, film on its part)
+// /api/lifestory?id=periyazhwar        -> whole story (names + parts in ta/en, film on its part, prev/next story)
 // /api/lifestory?section_id=14         -> cards for one section, in link order
 // /api/lifestory?sections=18,19,20     -> cards for several sections (page shows each story once)
 async function handleLifeStory(request, env) {
@@ -4647,7 +4647,7 @@ async function handleLifeStory(request, env) {
 
     if (id) {
       const story = await env.db.prepare(
-        `SELECT story_id, name_ta, name_en, part_count FROM story_master WHERE story_id = ?`
+        `SELECT story_id, name_ta, name_en, part_count, sort_order FROM story_master WHERE story_id = ?`
       ).bind(id).first();
       if (!story) {
         return new Response(JSON.stringify({ error: "Story not found" }), { status: 404, headers });
@@ -4673,7 +4673,14 @@ async function handleLifeStory(request, env) {
           p.film_label = r.film_label;
         }
       }
-      return new Response(JSON.stringify({ ...story, parts }), { headers });
+      const prev = await env.db.prepare(
+        `SELECT story_id, name_ta, name_en FROM story_master WHERE sort_order < ? ORDER BY sort_order DESC LIMIT 1`
+      ).bind(story.sort_order).first();
+      const next = await env.db.prepare(
+        `SELECT story_id, name_ta, name_en FROM story_master WHERE sort_order > ? ORDER BY sort_order ASC LIMIT 1`
+      ).bind(story.sort_order).first();
+
+      return new Response(JSON.stringify({ ...story, parts, prev: prev || null, next: next || null }), { headers });
     }
 
     const one  = url.searchParams.get("section_id");
