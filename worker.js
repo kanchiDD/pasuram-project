@@ -147,6 +147,10 @@ if (url.pathname.includes("/api/sattrumurai/list")) {
   return handleAuthRegister(request, env);
 }
 
+if (url.pathname.includes("/api/lifestory")) {
+  return handleLifeStory(request, env);
+}
+
 if (url.pathname.includes("/api/vedam")) {
   return handleVedam(request, env);
 }
@@ -4628,6 +4632,72 @@ async function handleAuthRegister(request, env) {
       status: 500,
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
+  }
+}
+
+// ── Life stories (vaibhavam) ──────────────────────────────────────
+// /api/lifestory?id=periyazhwar        -> whole story (names + parts in ta/en, film on its part)
+// /api/lifestory?section_id=14         -> cards for one section, in link order
+// /api/lifestory?sections=18,19,20     -> cards for several sections (page shows each story once)
+async function handleLifeStory(request, env) {
+  const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
+  try {
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+
+    if (id) {
+      const story = await env.db.prepare(
+        `SELECT story_id, name_ta, name_en, part_count FROM story_master WHERE story_id = ?`
+      ).bind(id).first();
+      if (!story) {
+        return new Response(JSON.stringify({ error: "Story not found" }), { status: 404, headers });
+      }
+      const { results } = await env.db.prepare(`
+        SELECT part_no, lang, heading, body, film_path, film_label
+        FROM story_part
+        WHERE story_id = ?
+        ORDER BY part_no, CASE lang WHEN 'ta' THEN 0 ELSE 1 END
+      `).bind(id).all();
+
+      const parts = [];
+      const byNo = {};
+      for (const r of results) {
+        let p = byNo[r.part_no];
+        if (!p) {
+          p = byNo[r.part_no] = { part_no: r.part_no, film_path: null, film_label: null };
+          parts.push(p);
+        }
+        p[r.lang] = { heading: r.heading, body: r.body };
+        if (r.film_path && !p.film_path) {
+          p.film_path = r.film_path;
+          p.film_label = r.film_label;
+        }
+      }
+      return new Response(JSON.stringify({ ...story, parts }), { headers });
+    }
+
+    const one  = url.searchParams.get("section_id");
+    const many = url.searchParams.get("sections");
+    const ids = (one ? [one] : (many ? many.split(",") : []))
+      .map(s => parseInt(s, 10))
+      .filter(n => Number.isInteger(n) && n > 0);
+    const uniq = [...new Set(ids)].slice(0, 200);
+
+    if (!uniq.length) {
+      return new Response(JSON.stringify({ error: "Give id, section_id or sections" }), { status: 400, headers });
+    }
+
+    const rows = await _inQuery(env, uniq, `
+      SELECT m.section_id, m.story_id, m.link_order, s.name_ta, s.name_en
+      FROM story_section_map m
+      JOIN story_master s ON s.story_id = m.story_id
+      WHERE m.section_id IN (__IN__)
+      ORDER BY m.section_id, m.link_order
+    `);
+    return new Response(JSON.stringify(rows), { headers });
+
+  } catch (err) {
+    return new Response(JSON.stringify({ error: "DB error", details: err.message }), { status: 500, headers });
   }
 }
 
