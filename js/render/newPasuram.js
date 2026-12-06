@@ -11,6 +11,7 @@ import { THANIYAN_URL, PASURAM_URL, sectionListenBtn, sectionQueueBtn, inlinePla
 import { renderMadal, renderKootrirukkai } from "./newSpecial.js";
 import { isAdivaravu } from "../utils/displayTags.js";
 import { sectionTitle } from "../utils/contentStrings.js";
+import { lifeStorySlot, fillLifeStoryCards } from "./lifeStoryCards.js";
 
 
 export function renderPasuram(displayMapOverride, sectionClosingOverride) {
@@ -98,6 +99,9 @@ if (state.kootrirukkaiData) {
       const sectionRows = allRows.filter(r => r.type === "section");
       // Each gets its own bordered box via newThaniyan.js
       if (globalRows.length  > 0) html += renderThaniyan(globalRows,  state.prosodyMap);
+      // Vaibhavam card: after the pothu thaniyan, before the section thaniyan (section start only)
+      html += lifeStorySlot(state.selectedSectionId);
+      fillLifeStoryCards();
       if (sectionRows.length > 0) {
         const thSec = sectionRows.find(r => r.has_audio) || sectionRows[0];
         const secId = thSec.section_id || state.selectedSectionId;

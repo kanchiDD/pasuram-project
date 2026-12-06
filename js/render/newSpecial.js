@@ -7,6 +7,7 @@
 import { state } from "../state.js";
 import { t as uiText } from "../utils/uiStrings.js";
 import { renderThaniyan } from "./newThaniyan.js";
+import { lifeStorySlot, fillLifeStoryCards } from "./lifeStoryCards.js";
 import { buildMadalCoupletsHTML, buildKootrirukkaiLinesHTML } from "./madalKootrirukkaiCore.js";
 import { isAdivaravu } from "../utils/displayTags.js";
 import { sectionTitle as ceremonialTitle } from "../utils/contentStrings.js";
@@ -121,6 +122,9 @@ function renderHeader() {
       // Global/common thaniyan is shared across many sections — plain,
       // no audio controls (not part of this section's recording).
       if (globalRows.length > 0) html += renderThaniyan(globalRows, state.prosodyMap);
+      // Vaibhavam card: after the pothu thaniyan, before the section thaniyan
+      html += lifeStorySlot(state.selectedSectionId);
+      fillLifeStoryCards();
 
       // Section-specific thaniyan — only attach audio controls if THIS
       // section actually has recorded/split audio. Otherwise render
