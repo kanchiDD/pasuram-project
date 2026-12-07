@@ -1,5 +1,6 @@
 import { t as uiText } from "./utils/uiStrings.js";
 import { c, ensureContentStrings } from "./utils/contentStrings.js";
+import { fillLifeStoryCards } from "./render/lifeStoryCards.js";
 
 // =========================
 // 🔥 COVER ENTRY
@@ -230,6 +231,8 @@ async function showFinalScreen(loadPromise, thousandName) {
 
     setTimeout(() => {
       document.getElementById("app").innerHTML = html;
+      // Vaibhavam cards: the page is put on screen only now, after the cover
+      fillLifeStoryCards();
     }, 500);
   };
 }
