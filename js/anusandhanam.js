@@ -17,6 +17,8 @@
   const LEN = [["full", "முழு", "Full"], ["rettai", "இரட்டை பாசுரம்", "Shorter"], ["mp", "முன்னடி பின்னடி", "Shortest"]];
   const SEG_LIN = { T: ["MT", "VMM"], V: ["AA", "PM"], VM: ["AM"] };
   const SECTS_4000 = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26];
+  // Vadakalai / Vadakalai Madam: after the 2nd thousand comes Thiruvaimozhi (4th thousand), then the 3rd thousand
+  const SECTS_4000_V = [1,2,3,4,5,6,7,8,9,10,11,12,13,26,14,15,16,17,18,19,20,21,22,23,24];
   const app = document.getElementById("anApp");
   const qs  = new URLSearchParams(location.search);
   const MAR = qs.get("mode") === "mar";
@@ -179,7 +181,7 @@
     const j = S.j, items = [];
     for (const it of S.seva) {
       if (!it.on || it.kind === "pothu") continue;
-      if (it.kind === "th4000") SECTS_4000.forEach(s => items.push({ entity_type: "section_thaniyan", entity_id: s }));
+      if (it.kind === "th4000") (S.seg === "T" ? SECTS_4000 : SECTS_4000_V).forEach(s => items.push({ entity_type: "section_thaniyan", entity_id: s }));
       else if (it.kind === "sec") items.push({ entity_type: "section", entity_id: it.sec, is_rettai: it.len === "rettai" ? 1 : 0, item_opt: it.len === "mp" ? "mp" : null });
       else if (it.kind === "koil") items.push({ entity_type: "koil", entity_id: it.sec === "KTM" ? 1 : 2 });
       else if (it.kind === "ath") it.th.forEach(id => items.push({ entity_type: "acharya_thaniyan", entity_id: id }));

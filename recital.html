@@ -902,8 +902,10 @@
           if (b.key === "fx7") d.desika_lines = b.lines || []; else d.adivan_lines = b.lines || [];
         }
       }
+      // Anusandhanam (noticeboard): in Vadakalai Madam too the vazhi thirunamam come
+      // BEFORE the ஸ்ரீதேஶிக மங்களம் — so nothing is held back after the mangalams here.
       d.vazhi_blocks = (vz || []).map(it => ({ author_name: it.name || "", acharya_id: it.acharya_id,
-        after_mangalam: seg === "VM", lines: (it.lines || []).map(l => ({ line_text: txt(l), vazhi_group: 1 })) }));
+        after_mangalam: false, lines: (it.lines || []).map(l => ({ line_text: txt(l), vazhi_group: 1 })) }));
       return (d.pasurams.length || d.fixed_blocks.length || d.vazhi_blocks.length) ? d : null;
     }
 
