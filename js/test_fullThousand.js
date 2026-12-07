@@ -13,6 +13,7 @@ import { renderPasuram } from "./render/pasuram_full.js";
 import { sectionPlayAll, sectionAudioUrls, thousandPlayAll, specialSectionUrls, specialSectionPlayAll, globalThaniyanUrls, playUrls } from "./render/globalAudio.js";
 import { renderMadal, renderKootrirukkai } from "./render/special.js";
 import { getThaniyanHTML } from "./thaniyanController.js";
+import { lifeStorySlot, fillLifeStoryCards } from "./render/lifeStoryCards.js";
 import { renderIndex } from "./index.js";
 import { renderThaniyan } from "./render/thaniyan.js";
 import { sectionAllowedForSect, thousandAllowedForSect, SECTION_SECT } from "./utils/sectUtils.js";
@@ -256,6 +257,9 @@ if (isSpecial) {
 // ✅ ADD THIS FIRST
 html += `<div id="section-${sec.section_id || sec.id}" style="height:1px;"></div>`;
 
+// Vaibhavam card at the start of the section
+html += lifeStorySlot(sectionId);
+
   // ✅ THANIYAN OUTSIDE (IMPORTANT)
   if (thaniyanData && thaniyanData.length > 0) {
   html += `
@@ -293,12 +297,17 @@ html += `<div id="section-${sec.section_id || sec.id}" style="height:1px;"></div
 // =========================
 
 // ❗ Skip thaniyan for 2 / 12 / 13
+// Vaibhavam card: after the pothu thaniyan (when this section carries it),
+// before the section thaniyan. Sections 2 / 12 / 13 have no thaniyan, so the
+// card goes straight in.
 if (![2, 12, 13].includes(sec.id)) {
   html += `
     <div class="thaniyan-border">
-      ${getThaniyanHTML(sec, state, context)}
+      ${getThaniyanHTML(sec, state, context, lifeStorySlot(sec.id))}
     </div>
   `;
+} else {
+  html += lifeStorySlot(sec.id);
 }
 
 
@@ -509,6 +518,8 @@ if (isFullMode) {
 
 }
 state.isFullRender = false;
+// Fill the vaibhavam cards once the page is on screen
+fillLifeStoryCards();
 // 🔥 REMOVE accidental duplicates (safety)
 setTimeout(() => {
   const all = document.querySelectorAll("#main-4000-heading");

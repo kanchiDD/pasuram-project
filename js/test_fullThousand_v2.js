@@ -1,0 +1,600 @@
+import { state } from "./state.js";
+import { t as uiText } from "./utils/uiStrings.js";
+import {
+  fetchSections,
+  fetchThaniyan,
+  fetchPasuram,
+  fetchMadal,
+  fetchKootrirukkai,
+  fetchThousand
+  } from "./api.js";
+
+import { renderPasuram } from "./render/pasuram_full.js";
+import { sectionPlayAll, sectionAudioUrls, thousandPlayAll, specialSectionUrls, specialSectionPlayAll, globalThaniyanUrls, playUrls } from "./render/globalAudio.js";
+import { renderMadal, renderKootrirukkai } from "./render/special.js";
+import { getThaniyanHTML } from "./thaniyanController.js";
+import { lifeStorySlot, fillLifeStoryCards } from "./render/lifeStoryCards.js";
+import { renderIndex } from "./index.js";
+import { renderThaniyan } from "./render/thaniyan.js";
+import { sectionAllowedForSect, thousandAllowedForSect, SECTION_SECT } from "./utils/sectUtils.js";
+import { c, sectionTitle, ensureContentStrings } from "./utils/contentStrings.js";
+
+
+// =========================
+// 🔥 MAIN FUNCTION
+// =========================
+export async function testFullThousand(selectedThousandId = null) {
+
+let html = "";
+let fullAnchorRows = [];
+
+// ✅ ADD THIS
+const isFullMode = !selectedThousandId;
+
+
+  // Converted content strings must be in hand before any HTML is built.
+  await ensureContentStrings();
+
+  state.isFullRender = true;
+
+
+  const context = {
+    thousandId: null,
+    globalTracker: {}
+  };
+
+  // =========================
+  // 🔥 FETCH THOUSANDS
+  // =========================
+  await fetchThousand();
+
+  const thousands = state.thousandData || [];
+
+  // Sect scope for this render (VM users carry sect='V')
+  const _sect    = localStorage.getItem("sect") || "T";
+  const _subsect = localStorage.getItem("subsect") || "";
+
+  // Accumulates every rendered thousand's audio queue → Full-4000 play button
+  let grandQueue = [];
+
+  // 🔥 FILTER (FOR 1–4 OR FULL 4000) + sect scoping
+  const filteredThousands = (selectedThousandId
+    ? thousands.filter(t => Number(t.id) === Number(selectedThousandId))
+    : thousands
+  ).filter(t => thousandAllowedForSect(t.id, _sect));
+
+  // இதர பிரபந்தங்கள் (99) is NOT part of the 4000 — always render it LAST,
+  // after the 4000's closing, inside its own distinct box.
+  const _ordered = [...filteredThousands].sort(
+    (a, b) => (Number(a.id) === 99 ? 1 : 0) - (Number(b.id) === 99 ? 1 : 0)
+  );
+
+  // Is a section part of the core 4000 ('B') vs ithara (sect-specific)?
+  const _isItharaSection = id => (SECTION_SECT[Number(id)] || "B") !== "B";
+
+  const _CLOSING_4000 = `
+    <div style="text-align:center;margin:50px 0 30px 0;">
+      <div style="font-size:26px;font-weight:900;">
+        ${c("common.naalayiram")} ${c("common.muttrittru")}
+      </div>
+      <div style="font-size:18px;margin-top:10px;color:#b38b2e;">
+        ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖
+      </div>
+    </div>
+  `;
+  let _closing4000Done = false;
+
+  
+  // =========================
+  // 🔥 LOOP THOUSANDS
+  // =========================
+  for (const t of _ordered) {
+
+    const _isIthara = Number(t.id) === 99;
+
+    // In full mode: close out the 4000 BEFORE ithara begins, and open a
+    // visually distinct box so users see ithara is a separate collection.
+    if (_isIthara && isFullMode) {
+      html += _CLOSING_4000;
+      _closing4000Done = true;
+      html += `<div style="border:3px double #b38b2e;border-radius:10px;
+                           padding:14px 10px;margin:26px 0;background:#fffdf5;">`;
+    }
+
+    state.selectedThousandId = t.id;
+    context.thousandId = t.id;
+
+    // Per-thousand audio queue (accumulated across its sections, audio-only)
+    let thousandQueue = [];
+
+// =========================
+// 🔥 THOUSAND HEADER
+// =========================
+html += `
+  <div style="text-align:center;margin:30px 0 20px 0;">
+    
+    ${
+      selectedThousandId
+        ? `<div style="font-size:26px;font-weight:900;">
+             ${c("common.naalayiram")}
+           </div>`
+        : ``
+    }
+
+    <div style="font-size:20px;font-weight:700;margin-top:6px;">
+  ${
+    t.name === c("common.naalayiram")
+      ? ""
+      : (Number(t.id) === 99 ? c("common.ithara") : t.name)
+  }
+</div>
+
+  </div>
+`;
+
+// Full-Thousand Play button goes here (filled in after sections are gathered)
+html += `<!--FTP:${t.id}-->`;
+
+// =========================
+// 🔥 FETCH anchor map FIRST
+// =========================
+const res = await fetch(
+  "https://cdnaalayiram-api.kanchitrust.workers.dev/api/anchor-map?thousand_id=" + t.id
+);
+
+const anchorRows = await res.json();
+
+// Sections of this thousand, sect-scoped AND core/ithara-scoped:
+// core thousands render only shared ('B') sections; the ithara box
+// renders only the user's sect-specific (non-'B') sections.
+const _allowSec = id =>
+  sectionAllowedForSect(id, _sect) &&
+  (_isIthara ? _isItharaSection(id) : !_isItharaSection(id));
+
+// 🔥 accumulate for full index
+fullAnchorRows.push(...anchorRows);
+
+
+
+// =========================
+// 🔥 INDEX FOR THIS THOUSAND (IMPORTANT)
+// =========================
+// 🔥 SHOW INDEX ONLY FOR SINGLE THOUSAND
+if (selectedThousandId) {
+  html += `
+  <div class="index-border">
+
+    <div class="index-title">
+      📑 ${uiText("index")}
+    </div>
+
+    ${renderIndex(anchorRows.filter(r => _allowSec(r.section_id)), t.id)}
+
+  </div>
+`;
+
+html += `
+  <div class="page-spacer"></div>
+`;
+}
+
+// =========================
+// 🔥 BUILD SECTIONS FROM anchor map (MUST BE INSIDE LOOP)
+// =========================
+// Sections of this thousand, sect-scoped AND core/ithara-scoped (see
+// _allowSec above, defined right after the anchor-map fetch).
+const sections = [...new Set(anchorRows.map(r => r.section_id))]
+  .filter(_allowSec)
+  .sort((a, b) => a - b)
+  .map(id => ({ id }));
+
+
+// =========================
+// 🔥 LOOP SECTIONS
+// =========================
+for (const sec of sections) {
+
+  state.selectedSectionId = sec.id;
+
+  const sectionRow = anchorRows.find(
+    r => r.section_id === sec.id && r.type === "section"
+  );
+
+  let baseName = sectionRow?.canonical_text || "";
+
+  // 🔥 FIX missing section names
+  if (!baseName) {
+    const SECTION_BASE_NAME = {
+      2: "பெரியாழ்வார் திருமொழி",
+      4: "நாச்சியார் திருமொழி",
+      5: "பெருமாள் திருமொழி",
+      11: "பெரிய திருமொழி",
+      26: "திருவாய்மொழி"
+    };
+
+    baseName = SECTION_BASE_NAME[sec.id] || "";
+  }
+
+  state.selectedSectionName = baseName;
+
+  const secTitle = sectionTitle(sec.id, baseName);
+
+
+      // =========================
+      // 🔥 FETCH THANIYAN ALWAYS
+      // =========================
+      if (![2, 12, 13].includes(sec.id)) {
+    await fetchThaniyan();
+    }
+
+      const isSpecial = isSpecialSection(sec.id);
+
+// =========================
+// 🔥 SPECIAL SECTIONS (FINAL FIXED)
+// =========================
+if (isSpecial) {
+
+  const sectionId = Number(sec.section_id || sec.id);
+
+  let specialHtml = "";
+
+  if ([22, 23, 2673, 2674].includes(sectionId)) {
+    await fetchMadal();
+    specialHtml = renderMadal(state.madalData);
+  }
+  else if ([21, 2672].includes(sectionId)) {
+    await fetchKootrirukkai();
+    specialHtml = renderKootrirukkai(state.kootrirukkaiData);
+  }
+
+  // ✅ FILTER ONLY SECTION THANIYAN
+  const thaniyanData =
+    (state.thaniyanData?.data ||
+     state.thaniyanData?.rows ||
+     state.thaniyanData ||
+     []).filter(t => t.type === "section");
+
+// ✅ ADD THIS FIRST
+html += `<div id="section-${sec.section_id || sec.id}" style="height:1px;"></div>`;
+
+// Vaibhavam card at the start of the section
+html += lifeStorySlot(sectionId);
+
+  // ✅ THANIYAN OUTSIDE (IMPORTANT)
+  if (thaniyanData && thaniyanData.length > 0) {
+  html += `
+    <div class="thaniyan-border">
+      ${renderThaniyan(thaniyanData)}
+    </div>
+  `;
+}
+
+  // ✅ CONTENT BOX SEPARATE
+  html += `
+    <div class="content-border">
+
+      ${specialSectionPlayAll(sectionId)}
+
+      ${specialHtml}
+
+      <div class="section-final-ending">
+      ${sectionTitle(sec.id, state.selectedSectionName)} ${c("common.muttrittru")}
+      </div>
+
+    </div>
+  `;
+
+  // Special sections use hardcoded work files (thaniyan_id / work global_no),
+  // not the generic per-row scheme — push those exact URLs.
+  thousandQueue.push(...specialSectionUrls(sectionId));
+
+  continue;
+}
+
+
+// =========================
+// ✅ NORMAL SECTIONS
+// =========================
+
+// ❗ Skip thaniyan for 2 / 12 / 13
+// Vaibhavam card: after the pothu thaniyan (when this section carries it),
+// before the section thaniyan. Sections 2 / 12 / 13 have no thaniyan, so the
+// card goes straight in.
+if (![2, 12, 13].includes(sec.id)) {
+  html += `
+    <div class="thaniyan-border">
+      ${getThaniyanHTML(sec, state, context, lifeStorySlot(sec.id))}
+    </div>
+  `;
+} else {
+  html += lifeStorySlot(sec.id);
+}
+
+
+      // =========================
+      // ✅ PASURAM FLOW
+      // =========================
+      await fetchPasuram();
+
+      const currentDisplayMap = state.displayMap
+        ? JSON.parse(JSON.stringify(state.displayMap))
+        : { section: [], pathu: {}, thirumozhi: {}, pasuram: {} };
+
+      const currentSectionClosing = state.sectionClosing
+        ? JSON.parse(JSON.stringify(state.sectionClosing))
+        : [];
+
+      const hasPasuram =
+        state.pasuramData &&
+        (
+          Array.isArray(state.pasuramData)
+            ? state.pasuramData.length > 0
+            : Object.keys(state.pasuramData).length > 0
+        );
+
+      // accumulate this section's audio (thaniyan + pasurams) into the thousand queue
+      thousandQueue.push(...sectionAudioUrls(sec.id, state.thaniyanData, state.pasuramData));
+
+     
+// 🔥 CRITICAL RESET PER SECTION
+window._lastThiru = null;
+window._lastPathu = null;
+
+if (hasPasuram) {
+
+  
+
+  html += `
+    <div class="content-border">
+
+      <div id="section-${sec.id}"
+           class="section-heading"
+           style="scroll-margin-top:80px;">
+        ${secTitle}
+      </div>
+
+      ${sectionPlayAll(sec.id, state.thaniyanData, state.pasuramData)}
+
+      ${renderPasuram(currentDisplayMap, currentSectionClosing)}
+
+    </div>
+  `;
+
+  
+}
+
+    } // sections loop
+
+// Fill in the Full-Thousand Play button now that its queue is complete.
+// Prepend the sect pothu thaniyan once (T→t, V→v, Madam→k then v) so a
+// thousand's playback opens with the global thaniyan before the pasurams.
+// (Empty queue → thousandPlayAll returns "", so the placeholder just clears.)
+const _thousandFullQueue = thousandQueue.length
+  ? [...globalThaniyanUrls(_sect, _subsect), ...thousandQueue]
+  : thousandQueue;
+html = html.replace(`<!--FTP:${t.id}-->`,
+  thousandPlayAll(t.id, _isIthara ? c("common.ithara") : t.name, _thousandFullQueue));
+
+// Ithara is NOT part of the 4000 — keep it out of the Full-4000 queue.
+// (It keeps its own Play button above; nothing lost.)
+if (!_isIthara) grandQueue.push(...thousandQueue);
+
+// 🔥 THOUSAND CLOSING (SAFE + NON-DESTRUCTIVE)
+
+let closingText = t.closing_text || t.closingText || t.closing;
+
+
+// fallback only if missing (no override)
+if (!closingText) {
+  const fallback = {
+    1: "முதலாமாயிரம் முற்றிற்று",
+    2: "இரண்டாமாயிரம் முற்றிற்று",
+    3: "முன்றாமாயிரம் / இயற்பா முற்றிற்று",
+    4: "நான்காமாயிரம் முற்றிற்று",
+    99: "இதர பிரபந்தங்கள் முற்றிற்று"
+  };
+  closingText = fallback[t.id];
+}
+
+if (closingText) {
+ 
+
+  html += `
+  <div class="section-closing" style="text-align:center;margin:40px 0 30px 0;">
+
+    <div style="font-size:22px;font-weight:900;margin-bottom:10px;">
+      ${closingText}
+    </div>
+
+    <div style="width:100px;height:2px;background:#b38b2e;margin:8px auto;"></div>
+
+    <div style="font-size:16px;letter-spacing:5px;color:#b38b2e;">
+      ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖
+    </div>
+
+    <div style="width:100px;height:2px;background:#b38b2e;margin:8px auto;"></div>
+
+  </div>
+`;
+}
+
+// Close the distinct ithara box opened before this thousand's header.
+if (_isIthara && isFullMode) {
+  html += `</div>`;
+}
+} // ✅ CLOSE thousands loop properly
+
+// 🔥 ADD THIS BACK (CRITICAL FIX)
+state.fullData = fullAnchorRows;
+
+// 🔥 expose to bookMode
+window.fullAnchorRows = fullAnchorRows;
+
+
+// =========================
+// 🔥 AFTER LOOP (SAFE)
+// =========================
+
+// 🔥 expose full anchor data
+window.fullAnchorRows = fullAnchorRows;
+
+
+// =========================
+// 🔥 FINAL 4000 CLOSING
+// =========================
+if (!selectedThousandId && !_closing4000Done) {
+  html += _CLOSING_4000;
+}
+
+// =========================
+// 🔥 FLOATING NAV — matches site-wide naal-float-nav style
+html += `
+  <div id="floating-nav" class="naal-float-nav" style="display:flex;">
+    <button onclick="goHome()" title="Home">🏠</button>
+    <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Top">⬆</button>
+    <button onclick="goPrevPage()" title="Back">◀</button>
+    <button onclick="goNextPage()" title="Next">▶</button>
+    <button onclick="increaseFont()" title="Font+">A+</button>
+    <button onclick="decreaseFont()" title="Font−">A−</button>
+  </div>
+`;
+// ✅ ONLY FOR FULL 4000 (STRICT)
+if (isFullMode) {
+
+  // Full-4000 Play All: pothu thaniyan once, then every thousand's queue in
+  // order. Items without audio were never queued; bad files are skipped by
+  // the player's onerror → playback just moves to the next item.
+  const _f4kQueue = grandQueue.length
+    ? [...globalThaniyanUrls(_sect, _subsect), ...grandQueue]
+    : [];
+  window._f4kPlayAll = () => { if (_f4kQueue.length) playUrls(_f4kQueue); };
+
+  const _f4kBtn = _f4kQueue.length ? `
+    <div style="text-align:center;margin:14px 0 4px;">
+      <button onclick="window._f4kPlayAll && window._f4kPlayAll()"
+        style="background:linear-gradient(135deg,#2f7d32,#1b5e20);color:#fff;border:none;
+               border-radius:22px;padding:10px 24px;font-size:15px;font-weight:700;cursor:pointer;
+               box-shadow:0 3px 10px rgba(0,0,0,0.2)">${uiText("playFullNaalayiram")}</button>
+    </div>` : "";
+
+  // Index split: core 4000 sections vs ithara — separate boxes, separate
+  // numbering, both sect-scoped, so ithara never reads as "part of the 4000".
+  const _coreIdxRows = fullAnchorRows.filter(r =>
+    sectionAllowedForSect(r.section_id, _sect) && !_isItharaSection(r.section_id));
+  const _ithIdxRows = fullAnchorRows.filter(r =>
+    sectionAllowedForSect(r.section_id, _sect) && _isItharaSection(r.section_id));
+
+  const _ithIdxBox = _ithIdxRows.length ? `
+  <div class="index-border">
+    <div class="index-title">
+      📑 ${c("common.ithara")}
+    </div>
+
+    ${renderIndex(_ithIdxRows, null)}
+  </div>
+  ` : "";
+
+  html = `
+  <div id="main-4000-heading" style="text-align:center;margin:40px 0 50px 0;">
+    <div style="font-size:34px;font-weight:900;">
+      ${c("common.naalayiram")}
+    </div>
+    ${_f4kBtn}
+    <div style="width:140px;height:2px;background:#b38b2e;margin:12px auto;"></div>
+  </div>
+
+  <div class="index-border">
+    <div class="index-title">
+      📑 ${uiText("index")}
+    </div>
+
+    ${renderIndex(_coreIdxRows, null)}
+  </div>
+
+  ${_ithIdxBox}
+
+  <div class="page-spacer"></div>
+` + html;
+
+}
+state.isFullRender = false;
+// Fill the vaibhavam cards once the page is on screen
+fillLifeStoryCards();
+// 🔥 REMOVE accidental duplicates (safety)
+setTimeout(() => {
+  const all = document.querySelectorAll("#main-4000-heading");
+  if (all.length > 1) {
+    all.forEach((el, i) => {
+      if (i !== 0) el.remove();
+    });
+  }
+}, 0);
+
+
+
+return html;
+}
+
+
+
+window.goHome = function() {
+  window.location.href = "tree.html"; // 🔥 your entry page
+};
+
+
+window.goIndex = function() {
+
+  // 🔥 first index on page
+  const el = document.querySelector(".index-container");
+
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth" });
+  }
+};
+
+
+window.goPrevPage = function() {
+
+  window.scrollBy({
+    top: -window.innerHeight * 0.9,
+    behavior: "smooth"
+  });
+};
+
+
+window.goNextPage = function() {
+
+  window.scrollBy({
+    top: window.innerHeight * 0.9,
+    behavior: "smooth"
+  });
+};
+
+window.increaseFont = function () {
+  // Update both --base-font (used by this file) and --nf (used by shared madal module)
+  const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--base-font')) || 18;
+  const next = cur + 2;
+  document.documentElement.style.setProperty('--base-font', next + 'px');
+  document.documentElement.style.setProperty('--nf', next + 'px');
+};
+
+window.decreaseFont = function () {
+  const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--base-font')) || 18;
+  if (cur > 12) {
+    const next = cur - 2;
+    document.documentElement.style.setProperty('--base-font', next + 'px');
+    document.documentElement.style.setProperty('--nf', next + 'px');
+  }
+};
+
+
+
+
+
+
+// =========================
+// 🔥 HELPER (REQUIRED)
+// =========================
+function isSpecialSection(id) {
+  return [21, 22, 23].includes(Number(id));
+}

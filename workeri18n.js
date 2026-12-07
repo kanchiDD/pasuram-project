@@ -5397,12 +5397,17 @@ async function handleLifeStory(request, env) {
           p.film_label = r.film_label;
         }
       }
-      const prev = await env.db.prepare(
+      // Ring: the first story's previous is the last one, the last story's next is the first.
+      const prev = (await env.db.prepare(
         `SELECT story_id, name_ta, name_en FROM story_master WHERE sort_order < ? ORDER BY sort_order DESC LIMIT 1`
-      ).bind(story.sort_order).first();
-      const next = await env.db.prepare(
+      ).bind(story.sort_order).first()) || (await env.db.prepare(
+        `SELECT story_id, name_ta, name_en FROM story_master ORDER BY sort_order DESC LIMIT 1`
+      ).first());
+      const next = (await env.db.prepare(
         `SELECT story_id, name_ta, name_en FROM story_master WHERE sort_order > ? ORDER BY sort_order ASC LIMIT 1`
-      ).bind(story.sort_order).first();
+      ).bind(story.sort_order).first()) || (await env.db.prepare(
+        `SELECT story_id, name_ta, name_en FROM story_master ORDER BY sort_order ASC LIMIT 1`
+      ).first());
 
       return new Response(JSON.stringify({ ...story, parts, prev: prev || null, next: next || null }), { headers });
     }

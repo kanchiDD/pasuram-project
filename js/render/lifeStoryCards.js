@@ -61,6 +61,21 @@ async function lsFill() {
   lsInjectCss();
   const tamil = lsIsTamil();
 
+  // One request for every section on the page not yet in the cache
+  // (the full Naalayiram view has many sections at once).
+  const need = [...new Set(slots.map(s => Number(s.getAttribute("data-section"))))]
+    .filter(id => id && !lsCache.has(id));
+  if (need.length > 1) {
+    try {
+      const res = await fetch(`${LS_API}?sections=${need.join(",")}`);
+      const all = res.ok ? await res.json() : null;
+      if (Array.isArray(all)) {
+        need.forEach(id => lsCache.set(id, []));
+        all.forEach(r => lsCache.get(Number(r.section_id)).push(r));
+      }
+    } catch (e) { /* fall back to one request per section below */ }
+  }
+
   for (const slot of slots) {
     slot.setAttribute("data-done", "1");
     const id = Number(slot.getAttribute("data-section"));

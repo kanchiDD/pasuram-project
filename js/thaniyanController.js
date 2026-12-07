@@ -1,11 +1,13 @@
 import { renderThaniyan } from "./render/thaniyan.js";
 
-export function getThaniyanHTML(section, state, context) {
+// midHtml (optional): placed after the pothu thaniyan, before the section
+// thaniyan — used for the vaibhavam card in the full view.
+export function getThaniyanHTML(section, state, context, midHtml = "") {
 
-  if (!section || !state?.thaniyanData) return "";
+  if (!section || !state?.thaniyanData) return midHtml;
 
   const mode = Number(section.thaniyan_display_mode ?? 1);
-  if (mode === 0) return "";
+  if (mode === 0) return midHtml;
 
   const data = state.thaniyanData?.data || state.thaniyanData || [];
 
@@ -28,6 +30,8 @@ export function getThaniyanHTML(section, state, context) {
       context.globalTracker[key] = true;
     }
 
+    html += midHtml;
+
     if (sectionOnly.length) {
       html += renderThaniyan(sectionOnly, state.prosodyMap);
     }
@@ -35,6 +39,7 @@ export function getThaniyanHTML(section, state, context) {
 
   // MODE 2
   else if (mode === 2) {
+    html += midHtml;
     if (sectionOnly.length) {
       html += renderThaniyan(sectionOnly, state.prosodyMap);
     }
