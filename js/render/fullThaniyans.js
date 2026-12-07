@@ -184,7 +184,15 @@ export async function renderFullThaniyans(selectedThousandId = null) {
   const thousands = await fetchThousandRaw();
   const filtered = selectedThousandId
     ? thousands.filter(t => Number(t.id) === Number(selectedThousandId))
-    : thousands;
+    : [...thousands];
+
+  // Vadakalai / Vadakalai Madam, full 4000 only: the 4th thousand
+  // (Thiruvaimozhi) comes after the 2nd thousand, then the 3rd thousand.
+  if (!selectedThousandId && (localStorage.getItem("sect") || "T").toUpperCase() === "V") {
+    const i3 = filtered.findIndex(t => Number(t.id) === 3);
+    const i4 = filtered.findIndex(t => Number(t.id) === 4);
+    if (i3 >= 0 && i4 > i3) filtered.splice(i3, 0, filtered.splice(i4, 1)[0]);
+  }
 
   const isFullMode = !selectedThousandId;
   const pageTitle = isFullMode
