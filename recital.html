@@ -1890,8 +1890,11 @@
           const ana = await fetchAnadhyayana();
           if (ana.active) {
             const before = renderData.blocks.length;
-            // stotras and the thaniyan / vazhi block are outside the Anadhyayana rule
-            renderData.blocks = renderData.blocks.filter(b => b.block_type === "stotra" || b.block_type === "acharya_vazhi" || anaBlockQualifies(b.section_id, ana));
+            // stotras, the thaniyan / vazhi block and the pothu thaniyan are outside the Anadhyayana rule
+            renderData.blocks = renderData.blocks.filter(b => b.block_type === "global_thaniyan" || b.block_type === "stotra" || b.block_type === "acharya_vazhi" || anaBlockQualifies(b.section_id, ana));
+            // the pothu thaniyan is always recited — but only when a prabandham is left to recite
+            if (!renderData.blocks.some(b => b.section_id != null))
+              renderData.blocks = renderData.blocks.filter(b => b.block_type !== "global_thaniyan");
             if (renderData.blocks.length === 0) {
               stage.innerHTML = `
                 <div class="r-page-title">${pageTitle}</div>
