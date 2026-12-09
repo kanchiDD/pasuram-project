@@ -71,7 +71,7 @@
 #noticeScroll .ns-h{font-family:Georgia,serif;font-size:18px;font-weight:600;color:#9b2a1e;margin:4px 0 2px}
 #noticeScroll .ns-also{font-size:12px;color:#6a2a12;margin:6px 0 2px;font-family:Arial,sans-serif}
 #noticeScroll .ns-names{list-style:none;padding:0;margin:2px 0 6px}
-#noticeScroll .ns-names li{font-size:15px;margin:4px 0;color:#3d0f05;line-height:1.5}
+#noticeScroll .ns-names li{font-size:15px;margin:4px 0;color:#3d0f05;line-height:1.5;overflow-wrap:break-word}
 #noticeScroll .ns-names li.major{font-size:17px;font-weight:700}
 #noticeScroll .ns-names li small{display:block;font-size:11.5px;color:#7a3a1a;font-weight:400}
 #noticeScroll .ns-mar{border:1px dashed #9b2a1e;border-radius:10px;padding:8px 10px;margin:4px 0 8px;background:rgba(255,255,255,.25)}
@@ -168,8 +168,26 @@
       sc.classList.remove("rolling"); void sc.offsetWidth; sc.classList.add("rolling");
     };
     sc.addEventListener("click", e => { if (e.target.closest("a, details")) return; toggle(); });
+    nsFit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(nsFit);   // Tamil web font may arrive later
     sc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
   }
+
+  // Every name and heading stays inside the scroll, however long: a line that is wider than the
+  // scroll (one long word such as ஸ்ரீ தொண்டரடிப்பொடியாழ்வார்) gets a smaller font, step by step,
+  // down to 11px at the least. Runs after each draw, when the web font arrives and on resize.
+  function nsFit() {
+    box.querySelectorAll(".ns-in li, .ns-in .ns-h, .ns-in .ns-ph, .ns-in .ns-mar .big, .ns-in .ns-also").forEach(el => {
+      el.style.fontSize = "";
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 1 && fs > 11) {
+        fs -= 0.5;
+        el.style.fontSize = fs + "px";
+      }
+    });
+  }
+  let nsFitT;
+  window.addEventListener("resize", () => { clearTimeout(nsFitT); nsFitT = setTimeout(nsFit, 150); });
 
   // (re)load: the home page's language letters call window.nsRefresh() after a new "Read in" choice
   function nsLoad() {
