@@ -9,6 +9,9 @@
 // ═══════════════════════════════════════════════════════════
 (function () {
   const NS_API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/notice-today";
+  // Thiru Adhyayana Utsavam: on its days a second button opens adhyayana.html at today's day
+  const NS_ADH = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/adhyayana";
+  let nsAdhDay = 0;
   const box = document.getElementById("noticeScroll");
   if (!box) return;
 
@@ -85,6 +88,8 @@
 #noticeScroll .ns-btn{display:inline-flex;flex-direction:column;align-items:center;margin:10px 0 4px;border-radius:14px;background:#9b2a1e;
   color:#fff6e3 !important;text-decoration:none !important;font:700 14px Arial,sans-serif;padding:7px 20px;line-height:1.35}
 #noticeScroll .ns-btn small{font:400 11.5px "Noto Sans Tamil","Latha",serif;opacity:.92}
+#noticeScroll .ns-adh{margin:12px 0 2px;padding-top:10px;border-top:1px dashed #b07a00}
+#noticeScroll .ns-btn.adh{background:#a86b00;margin-top:4px}
 #noticeScroll .ns-disc{margin:6px 0 0;font-family:Arial,sans-serif;font-size:11.5px;color:#6a2a12;text-align:left}
 #noticeScroll .ns-disc summary{cursor:pointer;text-align:center;text-decoration:underline;list-style:none;font-weight:600}
 #noticeScroll .ns-disc summary::-webkit-details-marker{display:none}
@@ -141,6 +146,7 @@
       }
       h += `<div class="ns-note">A humble suggestion, in reverence to our Purvacharyas — recite as you are able.</div>`;
     }
+    if (nsAdhDay) h += `<div class="ns-adh"><a class="ns-btn adh" href="/adhyayana.html#day-${nsAdhDay}">Adhyayana Utsavam Ghoshti →<small>Today's recital in the temples</small></a></div>`;
     h += `<div class="ns-orn">❖</div>
       <details class="ns-disc" onclick="event.stopPropagation()"><summary>Disclaimer</summary>
         <p>The Thirunatchathram details are collected from various online resources. Please refer to your Madam, Ashramam or Thirumaligai for accuracy.</p>
@@ -150,7 +156,7 @@
   }
 
   function draw(j, seg) {
-    if (!j || !j.panchangam || (!(j.people || []).length && !j.margazhi)) { box.innerHTML = ""; return; }
+    if (!j || !j.panchangam || (!(j.people || []).length && !j.margazhi && !nsAdhDay)) { box.innerHTML = ""; return; }
     const tubeLine = j.margazhi && j.margazhi_day ? `மார்கழி ${esc(j.margazhi_day)} · ${esc(j.star)}`
                                                   : `${esc(j.tamil_month)} ${esc(j.month_day)} · ${esc(j.star)}`;
     const html = `<div class="ns-scroll" role="button" tabindex="0" aria-expanded="false">
@@ -193,9 +199,13 @@
   function nsLoad() {
     const seg = nsSeg();
     const nsSc = window.ANU ? ANU.SC() : "";
-    fetch(NS_API + "?sect=" + seg + (nsSc ? "&script=" + nsSc : ""))
-      .then(r => r.ok ? r.json() : null)
-      .then(j => draw(j, seg))
+    // is today a Thiru Adhyayana Utsavam day? (this year's list; in January also last year's)
+    const t = new Date(), iso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const years = t.getMonth() === 0 ? [t.getFullYear(), t.getFullYear() - 1] : [t.getFullYear()];
+    const adh = Promise.all(years.map(y => fetch(NS_ADH + "?year=" + y).then(r => r.ok ? r.json() : null).catch(() => null)))
+      .then(list => { nsAdhDay = 0; list.forEach(j => ((j && j.days) || []).forEach(d => { if (d.p_date === iso) nsAdhDay = d.day_no; })); });
+    Promise.all([fetch(NS_API + "?sect=" + seg + (nsSc ? "&script=" + nsSc : "")).then(r => r.ok ? r.json() : null), adh])
+      .then(([j]) => draw(j, seg))
       .catch(e => { console.error("[notice]", e); box.innerHTML = ""; });
   }
   window.nsRefresh = nsLoad;
