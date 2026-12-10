@@ -109,6 +109,10 @@ if (url.pathname.includes("/api/munnadi-pinnadi")) {
   return handleMunnadiPinnadi(request, env);
 }
 
+if (url.pathname.includes("/api/adhyayana")) {
+    return handleAdhyayana(request, env);
+  }
+
 if (url.pathname.includes("/api/sattrumurai-plan")) {
     return handleSattrumuraiPlan(request, env);
   }
@@ -2620,6 +2624,219 @@ export async function handleSattrumuraiPlan(request, env) {
   } catch (e) {
     return satpJson({ success: false, error: e.message }, 500);
   }
+}
+
+
+
+// =============================================================
+// 📜 Thiru Adhyayana Utsavam  —  GET /api/adhyayana
+//   ?year=2026                                   → the list of days (for the day strip)
+//   ?year=2026&day=N&sect=T|V|VM&script=xx       → one day, every text ready to show
+//   The day split lives in D1 (adhyayana_day, adhyayana_item: adh_01_tables.sql).
+//   Sattrumurai pasurams follow the Ghoshti sattrumurai rules above (SATP_RULES, SATP_MADAL).
+//   Vazhi — Thenkalai: Periya Perumal, Periya Piraatti, Andal, Nammazhwar, Emperumanar, Mamunigal,
+//   + the Azhwars whose prabandham is recited that day (Madhurakavi too on the Kanninun days)
+//   + the day's thirunakshatram people (adhyayana_day.star_ids), all in the Ghoshti order.
+//   Vadakalai: Desikan only. Vadakalai Madam: Desikan and Adivan Sadagopan, then the two mangalams.
+// =============================================================
+const ADH_FIXED = [1, 2, 11, 4, 30, 67];
+const ADH_HIER  = [1, 2, 11, 4, 5, 6, 7, 8, 15, 10, 9, 12, 13, 14, 22, 24, 30, 31, 42, 48, 51, 53, 57, 67];
+const ADH_AUTH  = { 1:10, 2:10, 3:11, 4:11, 5:9, 6:8, 7:12, 8:12, 9:13, 10:15, 11:14, 12:14, 13:14, 14:5, 15:6, 16:7,
+                    17:8, 18:4, 19:4, 20:4, 21:14, 22:14, 23:14, 24:42, 26:4 };
+const ADH_NO_SAT = new Set([1, 8, 19, 21]);   // no sattrumurai of their own
+const ADH_ONE_VZ = new Set([11]);             // Andal: only திருவாடிப் பூரத்தில்
+const ADH_SC = ["deva", "te", "kn", "ml", "bn", "gu", "iast"];
+
+export async function handleAdhyayana(request, env) {
+  try {
+    const url  = new URL(request.url);
+    const year = Number(url.searchParams.get("year")) || 2026;
+    let sc = (url.searchParams.get("script") || "").toLowerCase(); if (sc === "hi") sc = "deva";
+    const script = ADH_SC.includes(sc) ? sc : null;
+    const W = SATP_W[script || "ta"];
+    const sg  = (url.searchParams.get("sect") || "T").toUpperCase();
+    const seg = ["T", "V", "VM"].includes(sg) ? sg : "T";
+    const conv = (table, col, rows, keyOf, field) => satpScript(env, script, table, col, rows, keyOf, field);
+
+    const days = (await env.db.prepare(
+      `SELECT day_no, p_date, weekday, tamil_date, star, phase FROM adhyayana_day WHERE year = ? ORDER BY day_no`
+    ).bind(year).all()).results || [];
+    const dayNo = Number(url.searchParams.get("day")) || 0;
+    if (!dayNo) return satpJson({ success: true, year, days });
+
+    const d = await env.db.prepare(`SELECT * FROM adhyayana_day WHERE year = ? AND day_no = ?`).bind(year, dayNo).first();
+    if (!d) return satpJson({ success: false, error: "No such day" }, 404);
+    const items = (await env.db.prepare(
+      `SELECT seq, section_id, pathu_no FROM adhyayana_item WHERE year = ? AND day_no = ? ORDER BY seq`
+    ).bind(year, dayNo).all()).results || [];
+
+    // ── names ──
+    const secIds = [...new Set(items.map(i => i.section_id))];
+    let secRows = await satpIn(env, `SELECT section_id, section_name FROM section_master WHERE section_id IN (__IN__)`, secIds);
+    secRows = await conv("section_master", "section_name", secRows, r => r.section_id, "section_name");
+    const SN = {}; secRows.forEach(r => SN[r.section_id] = (r.section_name || "").replace(/‌/g, ""));
+    let pRows = await satpIn(env,
+      `SELECT pathu_id, section_id, pathu_no, pathu_name, sub_unit_no, pathu_subunit_name, thirumozhi_heading, global_no_start, global_no_end
+       FROM pathu_master WHERE section_id IN (__IN__) ORDER BY section_id, pathu_no, sub_unit_no`, secIds);
+    pRows = await conv("pathu_master", "pathu_name", pRows, r => r.pathu_id, "pathu_name");
+    pRows = await conv("pathu_master", "pathu_subunit_name", pRows, r => r.pathu_id, "pathu_subunit_name");
+    pRows = await conv("pathu_master", "thirumozhi_heading", pRows, r => r.pathu_id, "thirumozhi_heading");
+    let secSpan = await satpIn(env, `SELECT section_id, global_no_start, global_no_end FROM section_master WHERE section_id IN (__IN__)`, secIds);
+    const SPAN = {}; secSpan.forEach(r => SPAN[r.section_id] = r.global_no_end - r.global_no_start + 1);
+
+    // ── thaniyans: pothu once, then each section's own just before it ──
+    const thSect = seg === "T" ? "T" : "V";
+    const thRows = async (ref, sid) => (await env.db.prepare(
+      `SELECT tl.line_id, tl.line_no, tl.line_text, tl.line_role FROM thaniyan_master tm
+       JOIN thaniyan_line_master tl ON tl.thaniyan_ref = ? AND (tl.sect = ? OR tl.sect = 'B')
+       WHERE ${sid ? "tm.section_id = ?" : "tm.thaniyan_type = 'global' AND tm.thaniyan_id = ?"}
+       ORDER BY tm.thaniyan_id, tl.line_no`).bind(ref, thSect, sid || (thSect === "T" ? 1 : 33)).all()).results || [];
+    const groupTh = rows => {
+      const g = []; let cur = null;
+      for (const r of rows) {
+        const t = (r.line_text || "").trim(); if (!t || r.line_role === "title") continue;
+        if (r.line_role === "subhead") {
+          if (/^\(.*\)$/.test(t)) { if (!cur) { cur = { head: "", by: "", lines: [] }; g.push(cur); } cur.by = t.slice(1, -1).trim(); }
+          else { cur = { head: t, by: "", lines: [] }; g.push(cur); }
+        } else { if (!cur) { cur = { head: "", by: "", lines: [] }; g.push(cur); } cur.lines.push(t); }
+      }
+      return g;
+    };
+    let gRows = await thRows("global", 0);
+    gRows = await conv("thaniyan_line_master", "line_text", gRows, r => r.line_id, "line_text");
+    let gth = groupTh(gRows);
+    if (seg === "VM") {                                      // Madam: Kesavarya first, then the Vadakalai pothu thaniyan
+      let kes = (await env.db.prepare(`SELECT fixed_id, line_no, line_text FROM fixed_text_line_master WHERE fixed_id = 8 ORDER BY line_no`).all()).results || [];
+      kes = await conv("fixed_text_line_master", "line_text", kes, r => `${r.fixed_id}|${r.line_no}`, "line_text");
+      gth = [{ head: W === SATP_W.ta ? "பொது தனியன் — அஹோபிலமடம் (கேஶவார்ய)" : "", by: "", lines: kes.map(r => r.line_text).filter(Boolean) }, ...gth];
+    }
+    const seva = [{ kind: "gth", groups: gth }];
+    let lastTh = null;
+    const sevaSecs = [];
+    for (const it of items) {
+      if (sevaSecs.length && sevaSecs[sevaSecs.length - 1].sec === it.section_id) { sevaSecs[sevaSecs.length - 1].pnos.push(it.pathu_no); continue; }
+      sevaSecs.push({ sec: it.section_id, pnos: [it.pathu_no] });
+    }
+    for (const s of sevaSecs) {
+      let tr = await thRows("section_" + s.sec, s.sec);
+      tr = await conv("thaniyan_line_master", "line_text", tr, r => r.line_id, "line_text");
+      const groups = groupTh(tr), sig = JSON.stringify(groups.map(g => g.lines[0] || ""));
+      seva.push({ kind: "th", sec: s.sec, name: SN[s.sec], groups, same: sig === lastTh });
+      lastTh = sig;
+      const entry = { kind: "sec", sec: s.sec, name: SN[s.sec], n: SPAN[s.sec] };
+      if (s.pnos[0] != null) {
+        entry.pathus = s.pnos.map(no => {
+          const rs = pRows.filter(r => r.section_id === s.sec && r.pathu_no === no);
+          return { no, name: rs[0] ? rs[0].pathu_name : "", n: rs.length ? rs[rs.length - 1].global_no_end - rs[0].global_no_start + 1 : 0,
+                   tms: rs.map(r => ({ name: r.pathu_subunit_name, head: r.thirumozhi_heading, n: r.global_no_end - r.global_no_start + 1 })) };
+        });
+        entry.n = entry.pathus.reduce((a, p) => a + p.n, 0);
+      }
+      seva.push(entry);
+    }
+
+    // ── sattrumurai, as in the Ghoshti sattrumurai ──
+    const sat = [];
+    const P = (key, ref, label) => sat.push({ type: "pasurams", key, ref, label, rule: SATP_RULES[key] });
+    for (const s of sevaSecs) {
+      if (ADH_NO_SAT.has(s.sec)) continue;
+      if (s.pnos[0] != null) {
+        for (const no of s.pnos) {
+          const ref = `q:${s.sec}:${no}`, pn = (pRows.find(r => r.section_id === s.sec && r.pathu_no === no) || {}).pathu_name || "";
+          P(`${s.sec}_${no}`, ref, `${SN[s.sec]} — ${pn}`);
+          if (s.sec === 26 && no === 10) {                  // then the Kanninun thaniyan and Kanninun
+            sat.push({ type: "lines", key: "kan_thaniyan", ref, label: `${SN[10] || "கண்ணிநுண்சிறுத்தாம்பு"} — Thaniyan`, lines: W.kan });
+            P("kanTvm", ref, SN[10] || "கண்ணிநுண்சிறுத்தாம்பு");
+          }
+        }
+      } else if (SATP_MADAL[s.sec]) sat.push({ type: "madal", key: "m" + s.sec, ref: `p:${s.sec}`, label: SN[s.sec], ids: SATP_MADAL[s.sec] });
+      else P(s.sec === 10 ? "kan1" : s.sec === 3 ? "tpv" : String(s.sec), `p:${s.sec}`, SN[s.sec]);
+    }
+    // Kanninun names section 10 even when the day does not recite it
+    if (sat.some(b => b.key === "kanTvm") && !SN[10]) {
+      let r = await satpIn(env, `SELECT section_id, section_name FROM section_master WHERE section_id IN (__IN__)`, [10]);
+      r = await conv("section_master", "section_name", r, x => x.section_id, "section_name");
+      const nm = (r[0] && r[0].section_name || "").replace(/‌/g, "");
+      sat.forEach(b => { if (b.key === "kan_thaniyan") b.label = nm + " — Thaniyan"; if (b.key === "kanTvm") b.label = nm; });
+    }
+    const pallandu = { type: "pasurams", key: "pl", rule: SATP_RULES.pl };
+    const fixedIds = [seg === "T" ? 1 : 5];
+    if (dayNo === 21 && seg === "T") fixedIds.push(2);       // இயல் சாத்து on the Iyarpa day
+    if (seg === "VM") fixedIds.push(7, 6);
+
+    // ── texts in a few queries ──
+    const gnos = [...new Set([...sat, pallandu].filter(b => b.type === "pasurams").flatMap(b => b.rule.map(r => r[0])))];
+    const pl = await satpIn(env,
+      `SELECT p.global_no, p.local_pasuram_no, l.id AS line_id, l.line_no, l.line_text FROM pasuram_master p
+       JOIN pasuram_line_master l ON l.global_no = p.global_no WHERE p.global_no IN (__IN__) ORDER BY p.global_no, l.line_no`, gnos)
+      .then(rows => conv("pasuram_line_master", "line_text", rows, r => r.line_id, "line_text"));
+    const PT = {};
+    for (const r of pl) { (PT[r.global_no] = PT[r.global_no] || { n: r.local_pasuram_no, lines: [] }); if (r.line_text && r.line_text.trim()) PT[r.global_no].lines.push(r.line_text.trim()); }
+    const fill = b => { b.items = b.rule.map(([g, dd, o]) => ({ g, n: PT[g] ? PT[g].n : null, dual: !!dd, optional: !!o, lines: PT[g] ? PT[g].lines : [] })); delete b.rule; };
+    sat.filter(b => b.type === "pasurams").forEach(fill); fill(pallandu);
+    const mIds = sat.filter(b => b.type === "madal").flatMap(b => b.ids);
+    const mRows = await satpIn(env, `SELECT madal_sattrumurai_id AS id, line_no, line_text, is_dual_recital FROM madal_sattrumurai_line_master
+                                     WHERE madal_sattrumurai_id IN (__IN__) ORDER BY madal_sattrumurai_id, line_no`, mIds)
+      .then(rows => conv("madal_sattrumurai_line_master", "line_text", rows, r => `${r.id}|${r.line_no}`, "line_text"));
+    sat.filter(b => b.type === "madal").forEach(b => { b.records = b.ids.map(id => { const rs = mRows.filter(r => r.id === id); return { dual: rs.some(r => r.is_dual_recital === 1), lines: rs.map(r => r.line_text) }; }); delete b.ids; });
+    const fNames = await satpIn(env, `SELECT fixed_id, name FROM fixed_text_master WHERE fixed_id IN (__IN__)`, fixedIds)
+      .then(rows => conv("fixed_text_master", "name", rows, r => r.fixed_id, "name"));
+    const fRows = await satpIn(env, `SELECT fixed_id, line_no, line_text FROM fixed_text_line_master WHERE fixed_id IN (__IN__) ORDER BY fixed_id, line_no`, fixedIds)
+      .then(rows => conv("fixed_text_line_master", "line_text", rows, r => `${r.fixed_id}|${r.line_no}`, "line_text"));
+    const FX = id => ({ id, heading: (fNames.find(r => r.fixed_id === id) || {}).name || "", lines: fRows.filter(r => r.fixed_id === id).map(r => r.line_text).filter(t => t && t.trim()) });
+
+    // ── vazhi ──
+    let people;
+    if (seg === "T") {
+      const star = String(d.star_ids || "").split(",").map(Number).filter(Boolean);
+      const auth = new Set(sevaSecs.map(s => ADH_AUTH[s.sec]).filter(Boolean));
+      if (sat.some(b => b.key === "kanTvm")) auth.add(15);
+      const ids = [...new Set([...ADH_FIXED, ...star, ...auth])].sort((a, b) => (ADH_HIER.indexOf(a) + 1 || 999) - (ADH_HIER.indexOf(b) + 1 || 999));
+      const vz = await satpIn(env,
+        `SELECT m.vazhi_id, m.acharya_id, l.line_no, l.line_text FROM acharya_vazhi_thirunamam_master m
+         JOIN acharya_vazhi_thirunamam_line_master l ON l.vazhi_id = m.vazhi_id
+         WHERE m.acharya_id IN (__IN__) AND (m.sect IS NULL OR m.sect = 'T') AND COALESCE(m.recital_skip, 0) = 0
+         ORDER BY m.acharya_id, m.vazhi_id, l.line_no`, ids)
+        .then(rows => conv("acharya_vazhi_thirunamam_line_master", "line_text", rows, r => `${r.vazhi_id}|${r.line_no}`, "line_text"));
+      let names = await satpIn(env, `SELECT acharya_id, canonical_name FROM acharya_master WHERE acharya_id IN (__IN__)`, ids);
+      names = await conv("acharya_master", "canonical_name", names, r => r.acharya_id, "canonical_name");
+      people = ids.map(aid => {
+        const vids = [...new Set(vz.filter(r => r.acharya_id === aid).map(r => r.vazhi_id))].slice(0, ADH_ONE_VZ.has(aid) ? 1 : 99);
+        return { aid, name: ((names.find(r => r.acharya_id === aid) || {}).canonical_name || "").replace(/ஶ்ரீ/g, "ஸ்ரீ"),
+                 star: star.includes(aid), auth: auth.has(aid), opts: vids.map(id => adhOpt(id, vz.filter(r => r.vazhi_id === id).map(r => r.line_text))) };
+      }).filter(p => p.opts.length);
+    } else {
+      const vids = seg === "VM" ? [SATP_DESIKAN_VAZHI, SATP_ADIVAN_VAZHI] : [SATP_DESIKAN_VAZHI];
+      const vz = await satpIn(env,
+        `SELECT m.vazhi_id, m.acharya_id, l.line_no, l.line_text FROM acharya_vazhi_thirunamam_master m
+         JOIN acharya_vazhi_thirunamam_line_master l ON l.vazhi_id = m.vazhi_id WHERE m.vazhi_id IN (__IN__) ORDER BY m.vazhi_id, l.line_no`, vids)
+        .then(rows => conv("acharya_vazhi_thirunamam_line_master", "line_text", rows, r => `${r.vazhi_id}|${r.line_no}`, "line_text"));
+      const aids = [...new Set(vz.map(r => r.acharya_id))];
+      let names = await satpIn(env, `SELECT acharya_id, canonical_name FROM acharya_master WHERE acharya_id IN (__IN__)`, aids);
+      names = await conv("acharya_master", "canonical_name", names, r => r.acharya_id, "canonical_name");
+      people = vids.map(id => { const rs = vz.filter(r => r.vazhi_id === id); const aid = rs[0] ? rs[0].acharya_id : 0;
+        return { aid, name: (names.find(r => r.acharya_id === aid) || {}).canonical_name || "", star: false, auth: false, opts: [adhOpt(id, rs.map(r => r.line_text))] }; })
+        .filter(p => p.opts[0].lines.length);
+    }
+
+    return satpJson({
+      success: true, year, sect: seg, script: script || "ta", days,
+      day: { n: d.day_no, date: d.p_date, weekday: d.weekday, tamil_date: d.tamil_date, star: d.star, phase: d.phase,
+             notes: String(d.notes || "").split("|").map(s => s.trim()).filter(Boolean) },
+      seva, sat, pallandu: pallandu.items,
+      iyal: fixedIds.includes(2) ? FX(2) : null,
+      pothu: FX(seg === "T" ? 1 : 5),
+      vazhi: people,
+      mangalam: seg === "VM" ? [FX(7), FX(6)] : [],
+    });
+  } catch (e) {
+    return satpJson({ success: false, error: e.message }, 500);
+  }
+}
+function adhOpt(id, lines) {
+  const ls = lines.map(t => String(t || "").trim()).filter(Boolean);
+  const by = ls.length && /^\(.*\)$/.test(ls[0]) ? ls[0].slice(1, -1).trim() : "";
+  return { id, by, lines: by ? ls.slice(1) : ls };
 }
 
 
