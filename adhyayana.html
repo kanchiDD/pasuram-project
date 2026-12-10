@@ -124,6 +124,19 @@
     .ad-dl { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--red); font-weight: 700; cursor: pointer; }
     .ad-dl input { width: 18px !important; height: 18px !important; margin: 0 !important; }
     .ad-rm { flex: none; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--mute); cursor: pointer; }
+    /* text boxes: each pasuram / thaniyan in a very light box; site number on top, its own number at the end of the last line */
+    .pc, .tc { border: 1px solid #f0e6d6; border-radius: 8px; padding: 6px 10px 8px; margin: 6px 0; background: #fffefb; line-height: 1.75; break-inside: avoid; page-break-inside: avoid; }
+    .pc .pg { font: 700 12.5px Arial, sans-serif; color: #9a7a40; margin-bottom: 2px; }
+    .pc .lno { float: right; font: 700 12px Arial, sans-serif; color: #9a7a40; margin-left: 10px; line-height: 2; }
+    .pc .dm, .tc .dm { color: #8e1b0e; font-weight: 700; }
+    .gap { display: block; height: .7em; }
+    .c { text-align: center; }
+    .tc .th { color: #c9870c; font-weight: 600; font-size: 14.5px; }
+    .by.c { color: #7a5a3a; font-size: 12.5px; }
+    .ad-mv { display: flex; gap: 4px; flex: 0 0 auto; align-self: flex-start; }
+    .ad-mv button { width: 32px; height: 32px; border: 1px solid #d8c48a; border-radius: 6px; background: #fff; color: #7a4d00; cursor: pointer; font-size: 12px; padding: 0; }
+    .ad-mv button:disabled { opacity: .3; cursor: default; }
+    .ad-flip { margin-left: 8px; padding: 4px 10px; border: 1.5px solid #b07a00; border-radius: 14px; background: #fff; color: #7a4d00; font: 700 12.5px Arial, sans-serif; cursor: pointer; }
     .ad-none { padding: 10px 14px; color: var(--mute); font-size: 14px; }
     .ad-loading { text-align: center; color: #b38b2e; padding: 40px 0; }
     .ad-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9100; background: #fffdf5; border-top: 1.5px solid #e3cf9a;
@@ -171,6 +184,6 @@
 
 <div id="footer"></div>
 
-<script src="./js/adhyayana.js?v=3" defer></script>
+<script src="./js/adhyayana.js?v=4" defer></script>
 </body>
 </html>

@@ -2700,18 +2700,20 @@ export async function handleAdhyayana(request, env) {
     // ── thaniyans: pothu once, then each section's own just before it ──
     const thSect = seg === "T" ? "T" : "V";
     const thRows = async (ref, sid) => (await env.db.prepare(
-      `SELECT tl.line_id, tl.line_no, tl.line_text, tl.line_role FROM thaniyan_master tm
+      `SELECT tl.line_id, tl.line_no, tl.line_text, tl.line_role, tl.line_group FROM thaniyan_master tm
        JOIN thaniyan_line_master tl ON tl.thaniyan_ref = ? AND (tl.sect = ? OR tl.sect = 'B')
        WHERE ${sid ? "tm.section_id = ?" : "tm.thaniyan_type = 'global' AND tm.thaniyan_id = ?"}
        ORDER BY tm.thaniyan_id, tl.line_no`).bind(ref, thSect, sid || (thSect === "T" ? 1 : 33)).all()).results || [];
+    // groups: { head, by, lines (flat), gl (line_group of each line — a new verse where it changes) }
     const groupTh = rows => {
       const g = []; let cur = null;
+      const neu = head => { cur = { head, by: "", lines: [], gl: [] }; g.push(cur); };
       for (const r of rows) {
         const t = (r.line_text || "").trim(); if (!t || r.line_role === "title") continue;
         if (r.line_role === "subhead") {
-          if (/^\(.*\)$/.test(t)) { if (!cur) { cur = { head: "", by: "", lines: [] }; g.push(cur); } cur.by = t.slice(1, -1).trim(); }
-          else { cur = { head: t, by: "", lines: [] }; g.push(cur); }
-        } else { if (!cur) { cur = { head: "", by: "", lines: [] }; g.push(cur); } cur.lines.push(t); }
+          if (/^\(.*\)$/.test(t)) { if (!cur || cur.lines.length) neu(cur && !cur.lines.length ? cur.head : ""); cur.by = t.slice(1, -1).trim(); }
+          else neu(t);
+        } else { if (!cur) neu(""); cur.lines.push(t); cur.gl.push(r.line_group ?? 1); }
       }
       return g;
     };
@@ -2786,12 +2788,12 @@ export async function handleAdhyayana(request, env) {
     // ── texts in a few queries ──
     const gnos = [...new Set([...sat, pallandu].filter(b => b.type === "pasurams").flatMap(b => b.rule.map(r => r[0])))];
     const pl = await satpIn(env,
-      `SELECT p.global_no, p.local_pasuram_no, l.id AS line_id, l.line_no, l.line_text FROM pasuram_master p
+      `SELECT p.global_no, p.local_pasuram_no, l.id AS line_id, l.line_no, l.line_text, l.recital_group FROM pasuram_master p
        JOIN pasuram_line_master l ON l.global_no = p.global_no WHERE p.global_no IN (__IN__) ORDER BY p.global_no, l.line_no`, gnos)
       .then(rows => conv("pasuram_line_master", "line_text", rows, r => r.line_id, "line_text"));
     const PT = {};
-    for (const r of pl) { (PT[r.global_no] = PT[r.global_no] || { n: r.local_pasuram_no, lines: [] }); if (r.line_text && r.line_text.trim()) PT[r.global_no].lines.push(r.line_text.trim()); }
-    const fill = b => { b.items = b.rule.map(([g, dd, o]) => ({ g, n: PT[g] ? PT[g].n : null, dual: !!dd, optional: !!o, lines: PT[g] ? PT[g].lines : [] })); delete b.rule; };
+    for (const r of pl) { (PT[r.global_no] = PT[r.global_no] || { n: r.local_pasuram_no, lines: [], gl: [] }); if (r.line_text && r.line_text.trim()) { PT[r.global_no].lines.push(r.line_text.trim()); PT[r.global_no].gl.push(r.recital_group || 1); } }
+    const fill = b => { b.items = b.rule.map(([g, dd, o]) => ({ g, n: PT[g] ? PT[g].n : null, dual: !!dd, optional: !!o, lines: PT[g] ? PT[g].lines : [], gl: PT[g] ? PT[g].gl : [] })); delete b.rule; };
     sat.filter(b => b.type === "pasurams").forEach(fill); fill(pallandu);
     const mIds = sat.filter(b => b.type === "madal").flatMap(b => b.ids);
     const mRows = await satpIn(env, `SELECT madal_sattrumurai_id AS id, line_no, line_text, is_dual_recital FROM madal_sattrumurai_line_master
@@ -2871,7 +2873,7 @@ async function adhFullText(env, script, sec, entry, pRows) {
   }
   const range = async (a, b) => {
     const rows = (await env.db.prepare(
-      `SELECT p.global_no, p.local_pasuram_no AS n, p.double_recital AS dual, p.pathu_id, p.thirumozhi_id, ${tx("pasuram_line_master", "line_text", "l.id", "l.line_text")} AS t
+      `SELECT p.global_no, p.local_pasuram_no AS n, p.double_recital AS dual, p.pathu_id, p.thirumozhi_id, l.recital_group AS rg, ${tx("pasuram_line_master", "line_text", "l.id", "l.line_text")} AS t
        FROM pasuram_master p JOIN pasuram_line_master l ON l.global_no = p.global_no
        WHERE p.global_no BETWEEN ? AND ? ORDER BY p.global_no, l.line_no`).bind(a, b).all()).results || [];
     const tmIds = [...new Set(rows.map(r => r.thirumozhi_id).filter(Boolean))];
@@ -2887,10 +2889,9 @@ async function adhFullText(env, script, sec, entry, pRows) {
         const sub = r.pathu_id ? ((pRows.find(x => x.pathu_id === r.pathu_id) || {}).pathu_subunit_name || "") : "";
         blk = { head, sub, ps: [] }; blocks.push(blk); last = null;
       }
-      if (!last || last.g !== r.global_no) { last = { g: r.global_no, n: r.n, dual: r.dual === 1, lines: [] }; blk.ps.push(last); }
-      if (r.t && String(r.t).trim()) last.lines.push(String(r.t).trim());
+      if (!last || last.g !== r.global_no) { last = { g: r.global_no, n: r.n, dual: r.dual === 1, lines: [], gl: [] }; blk.ps.push(last); }
+      if (r.t && String(r.t).trim()) { last.lines.push(String(r.t).trim()); last.gl.push(r.rg || 1); }
     }
-    blocks.forEach(b => b.ps.forEach(p => delete p.g));
     return blocks;
   };
   if (entry.pathus) {
@@ -2918,7 +2919,7 @@ async function adhPasurams(env, script, spec) {
     : "l.line_text";
   const rows = [];
   for (let i = 0; i < gs.length; i += 90) {
-    rows.push(...await satpIn(env, `SELECT p.global_no, p.section_id, p.local_pasuram_no AS n, p.double_recital AS dual, ${tx} AS t
+    rows.push(...await satpIn(env, `SELECT p.global_no, p.section_id, p.local_pasuram_no AS n, p.double_recital AS dual, l.recital_group AS rg, ${tx} AS t
        FROM pasuram_master p JOIN pasuram_line_master l ON l.global_no = p.global_no
        WHERE p.global_no IN (__IN__) ORDER BY p.global_no, l.line_no`, gs.slice(i, i + 90)));
   }
@@ -2927,9 +2928,9 @@ async function adhPasurams(env, script, spec) {
   if (script) names = await satpScript(env, script, "section_master", "section_name", names, r => r.section_id, "section_name");
   const out = {};
   for (const r of rows) {
-    const o = out[r.global_no] || (out[r.global_no] = { g: r.global_no, sec: r.section_id, n: r.n, dual: r.dual === 1, lines: [],
+    const o = out[r.global_no] || (out[r.global_no] = { g: r.global_no, sec: r.section_id, n: r.n, dual: r.dual === 1, lines: [], gl: [],
       name: ((names.find(x => x.section_id === r.section_id) || {}).section_name || "").replace(/\u200c/g, "") });
-    if (r.t && String(r.t).trim()) o.lines.push(String(r.t).trim());
+    if (r.t && String(r.t).trim()) { o.lines.push(String(r.t).trim()); o.gl.push(r.rg || 1); }
   }
   return Object.values(out).filter(o => o.lines.length);
 }
