@@ -90,6 +90,40 @@
     .ad-seg label:has(input:checked) { border-color: var(--red); background: var(--soft); }
     .ad-seg input { width: 20px !important; height: 20px !important; margin: 1px 0 0 !important; }
     .ad-seg small { display: block; color: var(--mute); font-size: 12px; }
+    .ad-read { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--mute); }
+    .ad-read select { min-height: 42px; font-size: 16px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+    /* Show all — the full text of the selections, with an index (the PDF is made from this) */
+    .ad-all { position: fixed; inset: 0; z-index: 9200; background: #fffaf1; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .ad-all[hidden] { display: none; }
+    .ad-all .bar { position: sticky; top: 0; z-index: 2; background: #fffdf5; border-bottom: 1.5px solid #e3cf9a; padding: 8px 12px; display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+    .ad-doc { max-width: 760px; margin: 0 auto; padding: 16px 16px 60px; color: #2b120a; font: 16px/1.7 "Noto Sans Tamil", "Latha", system-ui, sans-serif; }
+    .ad-doc .sri { text-align: center; color: #8e1b0e; font-size: 13.5px; }
+    .ad-doc h1 { text-align: center; color: #8e1b0e; font-size: 24px; margin: 6px 0 0; line-height: 1.25; }
+    .ad-doc .dl { text-align: center; color: #6a4a2a; font-size: 14px; border-bottom: 2px solid #8e1b0e; padding-bottom: 10px; margin-bottom: 12px; }
+    .ad-doc .idx { background: #fbefd9; border: 1px solid #ecdcc4; border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; }
+    .ad-doc .idx b { color: #8e1b0e; }
+    .ad-doc .idx ol { margin: 6px 0 0; padding-left: 22px; } .ad-doc .idx li { margin: 2px 0; }
+    .ad-doc .idx a { color: #2b120a; text-decoration: none; border-bottom: 1px dotted #c9870c; }
+    .ad-doc h2 { color: #8e1b0e; font-size: 20px; margin: 22px 0 6px; border-bottom: 1px solid #ecdcc4; padding-bottom: 4px; scroll-margin-top: 64px; }
+    .ad-doc h3 { color: #8e1b0e; font-size: 17px; margin: 16px 0 4px; scroll-margin-top: 64px; }
+    .ad-doc h4 { color: #c9870c; font-size: 15px; margin: 12px 0 2px; }
+    .ad-doc .by { color: #7a5a3a; font-size: 13px; }
+    .ad-doc .ps { margin: 6px 0 10px; }
+    .ad-doc .ps .no { color: #9a7a40; font-size: 12.5px; font-weight: 700; margin-right: 4px; }
+    .ad-doc .x2 { color: #8e1b0e; font-size: 12px; margin-left: 4px; }
+    .ad-addbox { border-top: 1px solid var(--line); padding: 12px 14px; background: #fffaf1; }
+    .ad-addbox label b { color: var(--red); font-size: 15px; }
+    .ad-addrow { display: flex; gap: 8px; margin: 6px 0; }
+    .ad-addrow input { flex: 1; min-height: 44px; font-size: 16px; padding: 6px 10px; border: 1px solid #d8c48a; border-radius: 10px; background: #fff; color: var(--ink); }
+    .ad-addbox .mt { font-size: 13px; color: var(--mute); line-height: 1.5; }
+    .ad-msg { margin-top: 6px; font-size: 13.5px; color: var(--red); }
+    .ad-clear { margin-top: 8px; min-height: 36px; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 0 12px; font-size: 13px; cursor: pointer; color: var(--mute); }
+    .ad-added { background: #fffdf5; }
+    .ad-al { display: flex; align-items: flex-start; gap: 8px; margin: 3px 0; }
+    .ad-al .fl { flex: 1; }
+    .ad-dl { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--red); font-weight: 700; cursor: pointer; }
+    .ad-dl input { width: 18px !important; height: 18px !important; margin: 0 !important; }
+    .ad-rm { flex: none; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--mute); cursor: pointer; }
     .ad-none { padding: 10px 14px; color: var(--mute); font-size: 14px; }
     .ad-loading { text-align: center; color: #b38b2e; padding: 40px 0; }
     .ad-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9100; background: #fffdf5; border-top: 1.5px solid #e3cf9a;
@@ -99,6 +133,7 @@
     .ad-bar .btns { display: flex; gap: 8px; }
     .ad-go { border: 0; border-radius: 10px; background: #8e1b0e; color: #fff; font: 700 15px Arial, sans-serif; padding: 10px 16px; cursor: pointer; min-height: 44px; }
     .ad-go.alt { background: #fff; color: #8e1b0e; border: 1.5px solid #8e1b0e; }
+    #adApp .ad-go { color: #fff; } #adApp .ad-go.alt { color: #8e1b0e; }
     .ad-go:disabled { opacity: .5; cursor: default; }
     body.ad-page .pz-fab { display: none !important; }
   </style>
@@ -109,10 +144,11 @@
 
 <div id="adApp">
   <div class="ad-top">
-    <div class="sri">ஸ்ரீமதே ராமாநுஜாய நம: · ஸ்ரீமத் வரவரமுநயே நம:</div>
+    <div class="sri" id="adSri"></div>
     <h1>Thiru Adhyayana Utsavam</h1>
     <div class="sub" id="adSub">Arulicheyal kramam · 21 days</div>
   </div>
+  <p class="ad-note"><b>How to use:</b> pick your tradition and the day. In each section tick what you will recite and untick what you will not, then tap <b>Show all</b> to see the full text of everything you selected, with an index. The PDF is made from that page.</p>
   <p class="ad-note"><b>Please note:</b> this is overall guidance for the Anadhyayana ghoshti as it is mostly followed. Different temples may add or leave out items on any day, so please follow your temple's tradition.</p>
   <div class="ad-sects" role="group" aria-label="Tradition"><span>Tradition:</span><button type="button" data-sect="T">Thenkalai</button><button type="button" data-sect="V">Vadakalai</button><button type="button" data-sect="VM">Vadakalai Madam</button></div>
   <nav class="ad-strip" aria-label="Days">
@@ -125,11 +161,16 @@
 </div>
 
 <div class="ad-bar" id="adBar" hidden>
-  <div class="in"><span class="cnt" id="adCnt"></span><span class="btns"><button type="button" class="ad-go alt" id="adReset">Reset day</button><button type="button" class="ad-go" id="adPdf">Download PDF</button></span></div>
+  <div class="in"><span class="cnt" id="adCnt"></span><span class="btns"><button type="button" class="ad-go alt" id="adReset">Reset day</button><button type="button" class="ad-go" id="adAll">Show all</button></span></div>
+</div>
+
+<div class="ad-all" id="adAllView" hidden role="dialog" aria-label="Show all">
+  <div class="bar"><button type="button" class="ad-go alt" id="adBack">◀ Back to selections</button><button type="button" class="ad-go" id="adPdf">Download PDF</button></div>
+  <div class="ad-doc" id="adDoc"></div>
 </div>
 
 <div id="footer"></div>
 
-<script src="./js/adhyayana.js?v=1" defer></script>
+<script src="./js/adhyayana.js?v=3" defer></script>
 </body>
 </html>

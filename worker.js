@@ -2657,6 +2657,7 @@ export async function handleAdhyayana(request, env) {
     const sg  = (url.searchParams.get("sect") || "T").toUpperCase();
     const seg = ["T", "V", "VM"].includes(sg) ? sg : "T";
     // text_script lookup in chunks (D1 allows at most 100 bound values in one query)
+    const FULL = url.searchParams.get("full") === "1";   // Show all / PDF: every pasuram of the seva kalam too
     const conv = async (table, col, rows, keyOf, field) => {
       if (!script || !rows.length) return rows;
       const ids = [...new Set(rows.map(keyOf).filter(v => v != null).map(String))], map = {};
@@ -2671,6 +2672,8 @@ export async function handleAdhyayana(request, env) {
     const days = (await env.db.prepare(
       `SELECT day_no, p_date, weekday, tamil_date, star, phase FROM adhyayana_day WHERE year = ? ORDER BY day_no`
     ).bind(year).all()).results || [];
+    // ?pas=474,502-503 → those pasurams (the reader's additions), in the reader's script
+    if (url.searchParams.get("pas")) return satpJson({ success: true, items: await adhPasurams(env, script, url.searchParams.get("pas")) });
     const dayNo = Number(url.searchParams.get("day")) || 0;
     if (!dayNo) return satpJson({ success: true, year, days });
 
@@ -2692,7 +2695,7 @@ export async function handleAdhyayana(request, env) {
     pRows = await conv("pathu_master", "pathu_subunit_name", pRows, r => r.pathu_id, "pathu_subunit_name");
     pRows = await conv("pathu_master", "thirumozhi_heading", pRows, r => r.pathu_id, "thirumozhi_heading");
     let secSpan = await satpIn(env, `SELECT section_id, global_no_start, global_no_end FROM section_master WHERE section_id IN (__IN__)`, secIds);
-    const SPAN = {}; secSpan.forEach(r => SPAN[r.section_id] = r.global_no_end - r.global_no_start + 1);
+    const SPAN = {}, SG = {}; secSpan.forEach(r => { SPAN[r.section_id] = r.global_no_end - r.global_no_start + 1; SG[r.section_id] = [r.global_no_start, r.global_no_end]; });
 
     // ── thaniyans: pothu once, then each section's own just before it ──
     const thSect = seg === "T" ? "T" : "V";
@@ -2736,15 +2739,18 @@ export async function handleAdhyayana(request, env) {
       const groups = groupTh(tr), sig = JSON.stringify(groups.map(g => g.lines[0] || ""));
       seva.push({ kind: "th", sec: s.sec, name: SN[s.sec], groups, same: sig === lastTh });
       lastTh = sig;
-      const entry = { kind: "sec", sec: s.sec, name: SN[s.sec], n: SPAN[s.sec] };
+      const entry = { kind: "sec", sec: s.sec, name: SN[s.sec], n: SPAN[s.sec], g: (SG[s.sec] || [])[0], e: (SG[s.sec] || [])[1] };
       if (s.pnos[0] != null) {
         entry.pathus = s.pnos.map(no => {
           const rs = pRows.filter(r => r.section_id === s.sec && r.pathu_no === no);
           return { no, name: rs[0] ? rs[0].pathu_name : "", n: rs.length ? rs[rs.length - 1].global_no_end - rs[0].global_no_start + 1 : 0,
+                   g: rs[0] ? rs[0].global_no_start : null, e: rs.length ? rs[rs.length - 1].global_no_end : null,
                    tms: rs.map(r => ({ name: r.pathu_subunit_name, head: r.thirumozhi_heading, n: r.global_no_end - r.global_no_start + 1 })) };
         });
         entry.n = entry.pathus.reduce((a, p) => a + p.n, 0);
+        entry.g = entry.pathus[0].g;
       }
+      if (FULL) await adhFullText(env, script, s.sec, entry, pRows);
       seva.push(entry);
     }
 
@@ -2845,6 +2851,87 @@ export async function handleAdhyayana(request, env) {
   } catch (e) {
     return satpJson({ success: false, error: e.message }, 500);
   }
+}
+// Full text of one seva section for Show all / PDF, in the reader's script (one query per range).
+async function adhFullText(env, script, sec, entry, pRows) {
+  // the converted text where text_script has it, else the Tamil column (expr = the column as written in the query)
+  const tx = (table, col, key, expr = col) => script
+    ? `COALESCE((SELECT ts.text FROM text_script ts WHERE ts.src_table = '${table}' AND ts.src_col = '${col}' AND ts.script = '${script}' AND ts.src_key = CAST(${key} AS TEXT)), ${expr})`
+    : expr;
+  if (sec === 21) {
+    const r = (await env.db.prepare(`SELECT line_no, ${tx("thiruvezhukootrarikkai_master", "line_text", "id")} AS t FROM thiruvezhukootrarikkai_master WHERE section_id = 21 ORDER BY line_no`).all()).results || [];
+    entry.text = [{ head: "", ps: [{ n: 1, lines: r.map(x => x.t).filter(Boolean) }] }];
+    return;
+  }
+  if (sec === 22 || sec === 23) {
+    const cols = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `${tx("madal_unit_master", "line_" + i, "id")} AS l${i}`).join(", ");
+    const r = (await env.db.prepare(`SELECT couplet_no, ${cols} FROM madal_unit_master WHERE madal_id = ? ORDER BY couplet_no`).bind(sec === 22 ? 1 : 2).all()).results || [];
+    entry.text = [{ head: "", ps: r.map(x => ({ n: x.couplet_no, lines: [1, 2, 3, 4, 5, 6, 7, 8].map(i => x["l" + i]).filter(v => v && String(v).trim()) })) }];
+    return;
+  }
+  const range = async (a, b) => {
+    const rows = (await env.db.prepare(
+      `SELECT p.global_no, p.local_pasuram_no AS n, p.double_recital AS dual, p.pathu_id, p.thirumozhi_id, ${tx("pasuram_line_master", "line_text", "l.id", "l.line_text")} AS t
+       FROM pasuram_master p JOIN pasuram_line_master l ON l.global_no = p.global_no
+       WHERE p.global_no BETWEEN ? AND ? ORDER BY p.global_no, l.line_no`).bind(a, b).all()).results || [];
+    const tmIds = [...new Set(rows.map(r => r.thirumozhi_id).filter(Boolean))];
+    let tms = tmIds.length ? await satpIn(env, `SELECT thirumozhi_id, thirumozhi_heading FROM thirumozhi_master WHERE thirumozhi_id IN (__IN__)`, tmIds) : [];
+    if (script) tms = await satpScript(env, script, "thirumozhi_master", "thirumozhi_heading", tms, r => r.thirumozhi_id, "thirumozhi_heading");
+    const blocks = []; let key = null, blk = null, last = null;
+    for (const r of rows) {
+      const k = r.pathu_id ? "p" + r.pathu_id : r.thirumozhi_id ? "t" + r.thirumozhi_id : "s";
+      if (k !== key) {
+        key = k;
+        const head = r.pathu_id ? ((pRows.find(x => x.pathu_id === r.pathu_id) || {}).thirumozhi_heading || "")
+                   : r.thirumozhi_id ? ((tms.find(x => x.thirumozhi_id === r.thirumozhi_id) || {}).thirumozhi_heading || "") : "";
+        const sub = r.pathu_id ? ((pRows.find(x => x.pathu_id === r.pathu_id) || {}).pathu_subunit_name || "") : "";
+        blk = { head, sub, ps: [] }; blocks.push(blk); last = null;
+      }
+      if (!last || last.g !== r.global_no) { last = { g: r.global_no, n: r.n, dual: r.dual === 1, lines: [] }; blk.ps.push(last); }
+      if (r.t && String(r.t).trim()) last.lines.push(String(r.t).trim());
+    }
+    blocks.forEach(b => b.ps.forEach(p => delete p.g));
+    return blocks;
+  };
+  if (entry.pathus) {
+    for (const q of entry.pathus) {
+      const rs = pRows.filter(r => r.section_id === sec && r.pathu_no === q.no);
+      if (rs.length) q.text = await range(rs[0].global_no_start, rs[rs.length - 1].global_no_end);
+    }
+  } else {
+    const span = await env.db.prepare(`SELECT global_no_start, global_no_end FROM section_master WHERE section_id = ?`).bind(sec).first();
+    if (span) entry.text = await range(span.global_no_start, span.global_no_end);
+  }
+}
+// The reader's added pasurams: "474, 502-503" → [{ g, sec, name, n, dual, lines }] (at most 200)
+async function adhPasurams(env, script, spec) {
+  const want = [];
+  for (const part of String(spec).split(",")) {
+    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/); if (!m) continue;
+    let a = Number(m[1]), b = Number(m[2] || m[1]); if (b < a) [a, b] = [b, a];
+    for (let g = a; g <= b && want.length < 200; g++) want.push(g);
+  }
+  const gs = [...new Set(want)];
+  if (!gs.length) return [];
+  const tx = script
+    ? `COALESCE((SELECT ts.text FROM text_script ts WHERE ts.src_table = 'pasuram_line_master' AND ts.src_col = 'line_text' AND ts.script = '${script}' AND ts.src_key = CAST(l.id AS TEXT)), l.line_text)`
+    : "l.line_text";
+  const rows = [];
+  for (let i = 0; i < gs.length; i += 90) {
+    rows.push(...await satpIn(env, `SELECT p.global_no, p.section_id, p.local_pasuram_no AS n, p.double_recital AS dual, ${tx} AS t
+       FROM pasuram_master p JOIN pasuram_line_master l ON l.global_no = p.global_no
+       WHERE p.global_no IN (__IN__) ORDER BY p.global_no, l.line_no`, gs.slice(i, i + 90)));
+  }
+  const secs = [...new Set(rows.map(r => r.section_id))];
+  let names = secs.length ? await satpIn(env, `SELECT section_id, section_name FROM section_master WHERE section_id IN (__IN__)`, secs) : [];
+  if (script) names = await satpScript(env, script, "section_master", "section_name", names, r => r.section_id, "section_name");
+  const out = {};
+  for (const r of rows) {
+    const o = out[r.global_no] || (out[r.global_no] = { g: r.global_no, sec: r.section_id, n: r.n, dual: r.dual === 1, lines: [],
+      name: ((names.find(x => x.section_id === r.section_id) || {}).section_name || "").replace(/\u200c/g, "") });
+    if (r.t && String(r.t).trim()) o.lines.push(String(r.t).trim());
+  }
+  return Object.values(out).filter(o => o.lines.length);
 }
 function adhOpt(id, lines) {
   const ls = lines.map(t => String(t || "").trim()).filter(Boolean);
