@@ -2656,7 +2656,17 @@ export async function handleAdhyayana(request, env) {
     const W = SATP_W[script || "ta"];
     const sg  = (url.searchParams.get("sect") || "T").toUpperCase();
     const seg = ["T", "V", "VM"].includes(sg) ? sg : "T";
-    const conv = (table, col, rows, keyOf, field) => satpScript(env, script, table, col, rows, keyOf, field);
+    // text_script lookup in chunks (D1 allows at most 100 bound values in one query)
+    const conv = async (table, col, rows, keyOf, field) => {
+      if (!script || !rows.length) return rows;
+      const ids = [...new Set(rows.map(keyOf).filter(v => v != null).map(String))], map = {};
+      for (let i = 0; i < ids.length; i += 90) {
+        const got = await satpIn(env, `SELECT src_key, text FROM text_script WHERE src_table = '${table}' AND src_col = '${col}'
+                                       AND script = '${script}' AND src_key IN (__IN__)`, ids.slice(i, i + 90));
+        got.forEach(r => map[r.src_key] = r.text);
+      }
+      return rows.map(r => ({ ...r, [field]: map[String(keyOf(r))] ?? r[field] }));
+    };
 
     const days = (await env.db.prepare(
       `SELECT day_no, p_date, weekday, tamil_date, star, phase FROM adhyayana_day WHERE year = ? ORDER BY day_no`
@@ -2671,8 +2681,8 @@ export async function handleAdhyayana(request, env) {
     ).bind(year, dayNo).all()).results || [];
 
     // ── names ──
-    const secIds = [...new Set(items.map(i => i.section_id))];
-    let secRows = await satpIn(env, `SELECT section_id, section_name FROM section_master WHERE section_id IN (__IN__)`, secIds);
+    const secIds = [...new Set([1, ...items.map(i => i.section_id)])];   // Thiruppallandu is recited in full every day
+    let secRows = await satpIn(env, `SELECT section_id, section_name FROM section_master WHERE section_id IN (__IN__)`, [...new Set([...secIds, 1, 10])]);
     secRows = await conv("section_master", "section_name", secRows, r => r.section_id, "section_name");
     const SN = {}; secRows.forEach(r => SN[r.section_id] = (r.section_name || "").replace(/‌/g, ""));
     let pRows = await satpIn(env,
@@ -2717,6 +2727,9 @@ export async function handleAdhyayana(request, env) {
       if (sevaSecs.length && sevaSecs[sevaSecs.length - 1].sec === it.section_id) { sevaSecs[sevaSecs.length - 1].pnos.push(it.pathu_no); continue; }
       sevaSecs.push({ sec: it.section_id, pnos: [it.pathu_no] });
     }
+    // Every day: after the pothu thaniyan, Thiruppallandu in full (with its thaniyan), then the day's prabandhams
+    const daySecs = sevaSecs.map(s => s.sec);
+    if (!sevaSecs.length || sevaSecs[0].sec !== 1) sevaSecs.unshift({ sec: 1, pnos: [null] });
     for (const s of sevaSecs) {
       let tr = await thRows("section_" + s.sec, s.sec);
       tr = await conv("thaniyan_line_master", "line_text", tr, r => r.line_id, "line_text");
@@ -2789,7 +2802,7 @@ export async function handleAdhyayana(request, env) {
     let people;
     if (seg === "T") {
       const star = String(d.star_ids || "").split(",").map(Number).filter(Boolean);
-      const auth = new Set(sevaSecs.map(s => ADH_AUTH[s.sec]).filter(Boolean));
+      const auth = new Set(daySecs.map(s => ADH_AUTH[s]).filter(Boolean));   // the daily Pallandu does not add Periyazhwar
       if (sat.some(b => b.key === "kanTvm")) auth.add(15);
       const ids = [...new Set([...ADH_FIXED, ...star, ...auth])].sort((a, b) => (ADH_HIER.indexOf(a) + 1 || 999) - (ADH_HIER.indexOf(b) + 1 || 999));
       const vz = await satpIn(env,
@@ -2823,7 +2836,7 @@ export async function handleAdhyayana(request, env) {
       success: true, year, sect: seg, script: script || "ta", days,
       day: { n: d.day_no, date: d.p_date, weekday: d.weekday, tamil_date: d.tamil_date, star: d.star, phase: d.phase,
              notes: String(d.notes || "").split("|").map(s => s.trim()).filter(Boolean) },
-      seva, sat, pallandu: pallandu.items,
+      seva, sat, pallandu: pallandu.items, pallandu_name: SN[1] || "",
       iyal: fixedIds.includes(2) ? FX(2) : null,
       pothu: FX(seg === "T" ? 1 : 5),
       vazhi: people,
