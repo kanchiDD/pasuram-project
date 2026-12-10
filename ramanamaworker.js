@@ -23,9 +23,11 @@
 //        Text    AUDIO_BASE       = https://audio.arulicheyal.org
 //        Text    FROM_EMAIL       = Sri Rama Nama Voice Bank <ramanama@mail.arulicheyal.org>
 //        Text    SITE_URL         = https://arulicheyal.org/ramanama.html
+//  5) Direct recording (Dec 2026): Secret TURNSTILE_SECRET = the Turnstile widget's
+//     secret key; run rn_02_direct.sql once on pasuram_db.
 // =============================================================
 
-const BUILD = "rn-2026-11-17-c";
+const BUILD = "rn-2026-12-10-direct";
 
 const DEFAULTS = {
   ALLOW_ORIGIN: "https://arulicheyal.org,https://www.arulicheyal.org",
@@ -47,7 +49,7 @@ function corsFor(request, env) {
   return {
     "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-RN-Session",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -103,6 +105,82 @@ function publicUrl(env, key) { return cfg(env, "AUDIO_BASE").replace(/\/$/, "") 
 
 async function devoteeBySub(env, sub) {
   return env.db.prepare("SELECT * FROM rn_devotee WHERE google_sub = ?").bind(sub).first();
+}
+
+// ── direct recording: phones that remember, own PIN, email code ──
+const SESSION_DAYS = 180;
+const DAY_LIMIT = 5;                       // recordings per mobile number per day
+const OTP_MIN = 10, OTP_TRIES = 5, OTP_SENDS = 3, OTP_WINDOW_MIN = 15;
+const PIN_TRIES = 5, PIN_LOCK_MIN = 60;
+
+async function sha256(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function randToken() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+const mobileKey = m => String(m || "").replace(/\D/g, "").slice(-10);
+const isEmail = s => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
+const maskEmail = e => { const [u, d] = String(e).split("@"); return (u.length <= 2 ? u[0] + "*" : u.slice(0, 2) + "***") + "@" + d; };
+
+async function newSession(env, personId, email) {
+  const tok = randToken();
+  await env.db.prepare("INSERT INTO rn_session (token_hash, person_id, email, expires_at) VALUES (?,?,?,?)")
+    .bind(await sha256(tok), personId, email || null, Date.now() + SESSION_DAYS * 864e5).run();
+  return tok;
+}
+async function sessionOf(env, request) {
+  const tok = (request.headers.get("X-RN-Session") || "").trim();
+  if (!tok) return null;
+  const s = await env.db.prepare("SELECT * FROM rn_session WHERE token_hash = ?").bind(await sha256(tok)).first();
+  if (!s || s.expires_at < Date.now()) return null;
+  return { ...s, token: tok };
+}
+// every devotee row that belongs to this phone / email / PIN person
+async function rowsOf(env, s) {
+  return (await env.db.prepare(
+    `SELECT * FROM rn_devotee WHERE person_id = ? OR (? <> '' AND email = ?)`
+  ).bind(s.person_id, s.email || "", s.email || "").all()).results || [];
+}
+async function turnstileOk(env, token, ip) {
+  if (!env.TURNSTILE_SECRET) return false;
+  if (!token) return false;
+  const f = new FormData();
+  f.append("secret", env.TURNSTILE_SECRET); f.append("response", token);
+  if (ip) f.append("remoteip", ip);
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f });
+    const j = await r.json();
+    return !!j.success;
+  } catch (e) { return false; }
+}
+const OTP_MAIL = {
+  ta: { s: "ஸ்ரீ ராம நாம குரல் வங்கி – உங்கள் குறியீடு", t: c => `உங்கள் பதிவுகளைத் திறக்கும் குறியீடு: ${c}. இது 10 நிமிடங்கள் மட்டுமே செல்லும்.` },
+  deva: { s: "श्री राम नाम स्वर बैंक – आपका कोड", t: c => `आपकी रिकॉर्डिंग खोलने का कोड: ${c}। यह केवल 10 मिनट मान्य है।` },
+  iast: { s: "Sri Rama Nama Voice Bank – your code", t: c => `Your code to open your recordings: ${c}. It is valid for 10 minutes only.` }
+};
+function mailOtp(env, email, script, code) {
+  const lang = OTP_MAIL[script] ? script : "iast", M = OTP_MAIL[lang], E = OTP_MAIL.iast;
+  const parts = [{ text: M.t(code), html: esc(M.t(code)) }];
+  if (lang !== "iast") parts.push({ text: E.t(code), html: esc(E.t(code)) });
+  const m = buildMail(cfg(env, "SITE_URL"), lang, parts);
+  return sendMail(env, email, M.s, m.html, m.text);
+}
+// which email does this mobile number / email belong to (newest recording first)
+async function emailFor(env, id) {
+  id = String(id || "").trim();
+  if (id.includes("@")) {
+    const e = id.toLowerCase();
+    const d = await env.db.prepare("SELECT * FROM rn_devotee WHERE email = ? ORDER BY created_at DESC LIMIT 1").bind(e).first();
+    return d ? { email: e, d } : null;
+  }
+  const k = mobileKey(id);
+  if (k.length < 6) return null;
+  const d = await env.db.prepare(
+    "SELECT * FROM rn_devotee WHERE mobile_key = ? AND email <> '' ORDER BY created_at DESC LIMIT 1").bind(k).first();
+  return d ? { email: d.email, d } : null;
 }
 
 // ── email (Resend, same account as the contact form) ─────────
@@ -187,7 +265,7 @@ export default {
 
       if (path === "/rn/stats" && request.method === "GET") {
         const a = await env.db.prepare(
-          `SELECT COUNT(*) AS voices, COUNT(DISTINCT d.country_code) AS countries,
+          `SELECT COUNT(DISTINCT COALESCE(d.person_id, d.devotee_id)) AS voices, COUNT(DISTINCT d.country_code) AS countries,
                   COALESCE(SUM(c.nama_count),0) AS nama_in_bank,
                   COALESCE(SUM(c.duration_sec),0) AS seconds_in_bank
              FROM rn_contribution c JOIN rn_devotee d ON d.devotee_id = c.devotee_id
@@ -243,6 +321,225 @@ export default {
         return json({ ok: true, counted: stmts.length }, 200, cors);
       }
 
+
+      // ---------- direct recording (no Google) ----------
+      if (path === "/rn/direct-upload" && request.method === "POST") {
+        const f = await request.formData().catch(() => null);
+        if (!f) return err("Bad request.", 400, cors);
+        const ip = request.headers.get("CF-Connecting-IP") || "";
+        if (!(await turnstileOk(env, String(f.get("ts") || ""), ip)))
+          return err("Please wait for the check below the Submit button, then press Submit again.", 403, cors);
+
+        const name = clean(f.get("name"), 60);
+        const mobile = String(f.get("mobile") || "").replace(/[^\d+]/g, "").slice(0, 20);
+        const mkey = mobileKey(mobile);
+        const cc = String(f.get("country_code") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
+        const cn = clean(f.get("country_name"), 60);
+        const email = String(f.get("email") || "").trim().toLowerCase().slice(0, 120);
+        const pin = String(f.get("pin") || "").trim();
+        const anon = f.get("anon") === "1" ? 1 : 0;
+        const script = ["ta", "te", "kn", "ml", "deva", "iast", "gu", "bn"].includes(f.get("script")) ? f.get("script") : "ta";
+        const count = parseInt(f.get("count"), 10);
+        if (!name || mkey.length < 6 || cc.length !== 2 || !cn)
+          return err("Please fill in name, mobile number and country.", 400, cors);
+        if (email && !isEmail(email)) return err("Please check the email address.", 400, cors);
+        if (pin && !/^\d{4}$/.test(pin)) return err("The PIN must be 4 digits.", 400, cors);
+        if (!COUNTS.includes(count)) return err("Choose 18, 36 or 108.", 400, cors);
+        if (f.get("consent") !== CONSENT_VERSION) return err("Please accept the consent.", 400, cors);
+
+        // who is this: the phone may already remember them
+        const s = await sessionOf(env, request);
+        const mine = s ? await rowsOf(env, s) : [];
+        const personId = s ? s.person_id : crypto.randomUUID();
+        const hadPin = mine.some(r => r.pin_hash), hadEmail = mine.some(r => r.email);
+        if (!email && !pin && !hadPin && !hadEmail)
+          return err("Please give your email, or choose a 4-digit PIN.", 400, cors);
+
+        // at most DAY_LIMIT recordings a day for one mobile number
+        const n = await env.db.prepare(
+          `SELECT COUNT(*) AS n FROM rn_contribution c JOIN rn_devotee d ON d.devotee_id = c.devotee_id
+            WHERE d.mobile_key = ? AND c.submitted_at >= ?`).bind(mkey, today()).first();
+        if (n.n >= DAY_LIMIT) return err("You have offered " + DAY_LIMIT + " recordings today. Please come back tomorrow.", 429, cors);
+
+        const audio = f.get("audio");
+        const buf = audio && typeof audio.arrayBuffer === "function" ? await audio.arrayBuffer() : null;
+        if (!buf || buf.byteLength < MIN_BYTES || buf.byteLength > MAX_BYTES || !looksLikeMp3(buf))
+          return err("The recording could not be read. Please record again.", 400, cors);
+        const pace = Math.min(3, Math.max(0.5, parseFloat(f.get("pace")) || 0));
+        const dur = Math.min(900, Math.max(1, parseFloat(f.get("dur")) || buf.byteLength * 8 / 32000));
+        const silent = String(f.get("silent") || "").replace(/[^\d ]/g, "").slice(0, 400);
+
+        // a new devotee row for this recording, joined to the person
+        const devId = crypto.randomUUID();
+        const pinHash = pin ? await sha256(personId + ":" + pin) : (mine.find(r => r.pin_hash) || {}).pin_hash || null;
+        const key = "pending/" + devId + "/" + crypto.randomUUID() + ".mp3";
+        await env.PENDING.put(key, buf, { httpMetadata: { contentType: "audio/mpeg" } });
+        try {
+          await env.db.batch([
+            env.db.prepare(
+              `INSERT INTO rn_devotee (devotee_id, google_sub, email, google_name, mobile, display_name,
+                                       country_code, country_name, anonymous, ui_script, person_id, pin_hash, mobile_key)
+               VALUES (?,?,?,NULL,?,?,?,?,?,?,?,?,?)`)
+              .bind(devId, "direct:" + devId, email, mobile, name, cc, cn, anon, script, personId, pinHash, mkey),
+            env.db.prepare(
+              `INSERT INTO rn_contribution (devotee_id, nama_count, pace_sec, duration_sec, size_bytes, silent_beats,
+                                            status, audio_key, consent_version, consent_at)
+               VALUES (?,?,?,?,?,?,'PENDING',?,?,?)`)
+              .bind(devId, count, pace, dur, buf.byteLength, silent, key, CONSENT_VERSION, nowIso())
+          ]);
+          if (pin) await env.db.prepare("UPDATE rn_devotee SET pin_hash = ? WHERE person_id = ?").bind(pinHash, personId).run();
+        } catch (e) {
+          await env.PENDING.delete(key).catch(() => {});
+          throw e;
+        }
+        const c = await env.db.prepare("SELECT contribution_id FROM rn_contribution WHERE devotee_id = ?").bind(devId).first();
+        const session = s ? null : await newSession(env, personId, null);
+        return json({ ok: true, no: contribNo(c.contribution_id), session, pin_set: !!pin }, 200, cors);
+      }
+
+      // ---------- open my recordings: email code ----------
+      if (path === "/rn/otp-send" && request.method === "POST") {
+        const b = await request.json().catch(() => ({}));
+        const hit = await emailFor(env, b.id);
+        if (!hit) return err(String(b.id || "").includes("@")
+          ? "This email has no recordings yet."
+          : "No email was given with this mobile number. Please open with your mobile number and PIN.", 404, cors);
+        const now = Date.now();
+        const o = await env.db.prepare("SELECT * FROM rn_otp WHERE email = ?").bind(hit.email).first();
+        const inWindow = o && now - o.window_start < OTP_WINDOW_MIN * 6e4;
+        if (inWindow && o.sends >= OTP_SENDS) return err("Too many codes asked. Please try again after 15 minutes.", 429, cors);
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+        const h = await sha256(hit.email + ":" + code);
+        await env.db.prepare(
+          `INSERT INTO rn_otp (email, code_hash, expires_at, tries, sends, window_start) VALUES (?,?,?,0,1,?)
+           ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0,
+             sends = CASE WHEN ? THEN rn_otp.sends + 1 ELSE 1 END,
+             window_start = CASE WHEN ? THEN rn_otp.window_start ELSE excluded.window_start END`)
+          .bind(hit.email, h, now + OTP_MIN * 6e4, now, inWindow ? 1 : 0, inWindow ? 1 : 0).run();
+        const sent = await mailOtp(env, hit.email, hit.d.ui_script, code);
+        if (sent !== "sent") return err("The email could not be sent. Please try again in a while.", 502, cors);
+        return json({ ok: true, to: maskEmail(hit.email) }, 200, cors);
+      }
+
+      if (path === "/rn/otp-verify" && request.method === "POST") {
+        const b = await request.json().catch(() => ({}));
+        const hit = await emailFor(env, b.id);
+        const code = String(b.code || "").replace(/\D/g, "");
+        if (!hit || code.length !== 6) return err("Please check the code.", 400, cors);
+        const o = await env.db.prepare("SELECT * FROM rn_otp WHERE email = ?").bind(hit.email).first();
+        if (!o || o.expires_at < Date.now()) return err("The code has expired. Please ask for a new one.", 400, cors);
+        if (o.tries >= OTP_TRIES) return err("Too many wrong tries. Please ask for a new code.", 429, cors);
+        if (o.code_hash !== await sha256(hit.email + ":" + code)) {
+          await env.db.prepare("UPDATE rn_otp SET tries = tries + 1 WHERE email = ?").bind(hit.email).run();
+          return err("That code is not right. Please check and try again.", 400, cors);
+        }
+        await env.db.prepare("DELETE FROM rn_otp WHERE email = ?").bind(hit.email).run();
+        const pid = hit.d.person_id || hit.d.devotee_id;
+        return json({ ok: true, session: await newSession(env, pid, hit.email) }, 200, cors);
+      }
+
+      // ---------- open my recordings: mobile + PIN ----------
+      if (path === "/rn/pin-login" && request.method === "POST") {
+        const b = await request.json().catch(() => ({}));
+        const k = mobileKey(b.mobile), pin = String(b.pin || "").trim();
+        if (k.length < 6 || !/^\d{4}$/.test(pin)) return err("Please enter your mobile number and 4-digit PIN.", 400, cors);
+        const now = Date.now();
+        const fl = await env.db.prepare("SELECT * FROM rn_pin_fail WHERE mobile_key = ?").bind(k).first();
+        const fresh = fl && now - fl.first_at < PIN_LOCK_MIN * 6e4;
+        if (fresh && fl.fails >= PIN_TRIES) return err("Too many wrong tries. Please try again after an hour.", 429, cors);
+        const rows = (await env.db.prepare(
+          "SELECT DISTINCT person_id, pin_hash FROM rn_devotee WHERE mobile_key = ? AND pin_hash IS NOT NULL").bind(k).all()).results || [];
+        // the same mobile + PIN may have been used on more than one phone: join them into one person
+        const hits = [];
+        for (const r of rows) if (!hits.includes(r.person_id) && r.pin_hash === await sha256(r.person_id + ":" + pin)) hits.push(r.person_id);
+        const pid = hits[0] || null;
+        if (hits.length > 1) {
+          const ph = await sha256(pid + ":" + pin);
+          await env.db.prepare(
+            "UPDATE rn_devotee SET person_id = ?, pin_hash = ? WHERE person_id IN (SELECT value FROM json_each(?))")
+            .bind(pid, ph, JSON.stringify(hits.slice(1))).run();
+          await env.db.prepare("UPDATE rn_session SET person_id = ? WHERE person_id IN (SELECT value FROM json_each(?))")
+            .bind(pid, JSON.stringify(hits.slice(1))).run();
+        }
+        if (!pid) {
+          await env.db.prepare(
+            `INSERT INTO rn_pin_fail (mobile_key, fails, first_at) VALUES (?,1,?)
+             ON CONFLICT (mobile_key) DO UPDATE SET fails = CASE WHEN ? THEN rn_pin_fail.fails + 1 ELSE 1 END,
+               first_at = CASE WHEN ? THEN rn_pin_fail.first_at ELSE excluded.first_at END`)
+            .bind(k, now, fresh ? 1 : 0, fresh ? 1 : 0).run();
+          return err("Mobile number or PIN is not right.", 400, cors);
+        }
+        await env.db.prepare("DELETE FROM rn_pin_fail WHERE mobile_key = ?").bind(k).run();
+        return json({ ok: true, session: await newSession(env, pid, null) }, 200, cors);
+      }
+
+      // ---------- my recordings (phone that remembers) ----------
+      if (path === "/rn/mine" || path === "/rn/mine-audio" || path === "/rn/mine-withdraw" || path === "/rn/logout") {
+        const s = await sessionOf(env, request);
+        if (!s) return err("Please open your recordings again.", 401, cors);
+        if (path === "/rn/logout") {
+          await env.db.prepare("DELETE FROM rn_session WHERE token_hash = ?").bind(await sha256(s.token)).run();
+          return json({ ok: true }, 200, cors);
+        }
+        const rows = await rowsOf(env, s);
+        const ids = rows.map(r => r.devotee_id);
+        const cs = ids.length ? ((await env.db.prepare(
+          `SELECT c.*, d.display_name FROM rn_contribution c JOIN rn_devotee d ON d.devotee_id = c.devotee_id
+            WHERE c.devotee_id IN (SELECT value FROM json_each(?)) ORDER BY c.submitted_at DESC`)
+          .bind(JSON.stringify(ids)).all()).results || []) : [];
+
+        if (path === "/rn/mine-audio" || path === "/rn/mine-withdraw") {
+          const id = parseInt(request.method === "GET" ? url.searchParams.get("id")
+                                                      : (await request.json().catch(() => ({}))).id, 10);
+          const c = cs.find(x => x.contribution_id === id);
+          if (!c || !c.audio_key) return err("No recording.", 404, cors);
+          if (path === "/rn/mine-audio") {
+            if (c.status === "APPROVED") return json({ ok: true, url: publicUrl(env, c.audio_key) }, 200, cors);
+            const obj = await env.PENDING.get(c.audio_key);
+            if (!obj) return err("No recording.", 404, cors);
+            return new Response(obj.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, no-store", ...cors } });
+          }
+          if (c.status === "APPROVED") await env.AUDIO.delete(c.audio_key); else await env.PENDING.delete(c.audio_key);
+          await env.db.prepare("UPDATE rn_contribution SET status='WITHDRAWN', audio_key=NULL, random_key=NULL WHERE contribution_id=?")
+            .bind(c.contribution_id).run();
+          return json({ ok: true }, 200, cors);
+        }
+
+        // /rn/mine
+        const approvedIds = cs.filter(c => c.status === "APPROVED").map(c => c.contribution_id);
+        const pl = approvedIds.length ? ((await env.db.prepare(
+          `SELECT contribution_id, COALESCE(SUM(plays),0) AS total, COUNT(DISTINCT country) AS countries,
+                  COALESCE(SUM(CASE WHEN play_date = ? THEN plays END),0) AS today
+             FROM rn_play_daily WHERE contribution_id IN (SELECT value FROM json_each(?)) GROUP BY contribution_id`)
+          .bind(today(), JSON.stringify(approvedIds)).all()).results || []) : [];
+        const plays = Object.fromEntries(pl.map(p => [p.contribution_id, p]));
+        const last = rows.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0] || {};
+        const items = cs.map(c => {
+          const p = plays[c.contribution_id];
+          return {
+            id: c.contribution_id, no: contribNo(c.contribution_id), status: c.status, count: c.nama_count,
+            dur: c.duration_sec, reason: c.reject_reason, submitted_at: c.submitted_at, published_at: c.published_at,
+            name: c.display_name,
+            plays: p ? { total: p.total, countries: p.countries, today: p.today, nama: p.total * c.nama_count } : null
+          };
+        });
+        const live = items.filter(i => i.status === "PENDING" || i.status === "APPROVED");
+        const todayN = cs.filter(c => String(c.submitted_at) >= today()).length;
+        return json({
+          ok: true,
+          profile: {
+            display_name: last.display_name || "", mobile: last.mobile || "", country_code: last.country_code || "",
+            country_name: last.country_name || "", anonymous: !!last.anonymous,
+            email: rows.find(r => r.email) ? maskEmail(rows.find(r => r.email).email) : "",
+            has_email: rows.some(r => r.email), has_pin: rows.some(r => r.pin_hash)
+          },
+          items,
+          totals: { recordings: live.length, nama: live.reduce((a, i) => a + i.count, 0),
+                    accepted: items.filter(i => i.status === "APPROVED").reduce((a, i) => a + i.count, 0) },
+          today: todayN, limit: DAY_LIMIT
+        }, 200, cors);
+      }
+
       // ---------- signed-in devotee ----------
       if (path === "/rn/me" || path === "/rn/register" || path === "/rn/upload" ||
           path === "/rn/my-audio" || path === "/rn/withdraw") {
@@ -296,8 +593,8 @@ export default {
           } else {
             await env.db.prepare(
               `INSERT INTO rn_devotee (devotee_id, google_sub, email, google_name, mobile, display_name,
-                                       country_code, country_name, anonymous, ui_script)
-               VALUES (?,?,?,?,?,?,?,?,?,?)`)
+                                       country_code, country_name, anonymous, ui_script, person_id)
+               VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?1)`)
               .bind(crypto.randomUUID(), u.sub, u.email, u.name, mobile, name, cc, cn, anon, script).run();
           }
           return json({ ok: true }, 200, cors);
