@@ -31,7 +31,12 @@
     return s === "V" ? (sub === "madam" ? "VM" : "V") : "T";
   }
   const morning = () => new Date().getHours() < 12;
-  const firstLine = it => { const l = (it.lines || [])[0]; return l ? String(l.line_text != null ? l.line_text : l) : ""; };
+  // A vazhi / naalpattu often opens with "(… அருளிச் செய்தது)". That line is shown as who composed it,
+  // and the first verse line is shown below, so the reader knows which vazhi it is.
+  const lineTx = l => String(l && l.line_text != null ? l.line_text : (l || "")).trim();
+  const isBy = s => /^\(.*\)$/.test(s);
+  const firstLine = it => (it.lines || []).map(lineTx).filter(Boolean).find(s => !isBy(s)) || "";
+  const byLine = it => { const s = lineTx((it.lines || [])[0]); return isBy(s) ? s.slice(1, -1).trim() : ""; };
 
   async function avTab(lin) {
     const sect = S.seg === "T" ? "T" : "V";
@@ -72,7 +77,7 @@
     S.vz = [];
     for (const v of P.vz) {
       if (v.adivan) {
-        if (adivan) S.vz.push({ kind: "vz", id: adivan.id, name: v.name, label: "வாழித்திருநாமம்", first: firstLine(adivan), on: true });
+        if (adivan) S.vz.push({ kind: "vz", id: adivan.id, name: v.name, label: "வாழித்திருநாமம்", first: firstLine(adivan), by: byLine(adivan), on: true });
         continue;
       }
       const a = byId[v.acharya_id];
@@ -80,11 +85,11 @@
       const name = v.name || ANU.nm(a.name);
       const vzs = (a.items || []).filter(x => x.kind === "vz");
       vzs.forEach((x, i) => S.vz.push({ kind: "vz", id: x.id, name, label: "வாழித்திருநாமம்" + (vzs.length > 1 ? " " + (i + 1) : ""),
-                                        first: firstLine(x), on: v.first ? i === 0 : true }));
+                                        first: firstLine(x), by: byLine(x), on: v.first ? i === 0 : true }));
       if (v.np) {
         const nps = (a.items || []).filter(x => x.kind === "np");
         nps.forEach((x, i) => S.vz.push({ kind: "np", id: x.id, name, label: "நாள்பாட்டு" + (nps.length > 1 ? " " + (i + 1) : ""),
-                                          first: firstLine(x), on: true }));
+                                          first: firstLine(x), by: byLine(x), on: true }));
       }
     }
     draw();
@@ -140,7 +145,7 @@
       h += `<div class="an-card"><div class="an-card-h">வாழி திருநாமம் ${S.vz.length > 1 ? `<button type="button" class="an-flip" data-flip="1">⇅ Change order</button>` : ""}</div>`;
       S.vz.forEach((it, i) => {
         h += `<div class="an-row${it.on ? "" : " off"}"><input type="checkbox" ${it.on ? "checked" : ""} data-tick="vz" data-i="${i}" aria-label="${esc(it.name)}">
-          <div class="bd"><div class="nm">${esc(it.name)}</div><div class="mt">${esc(it.label)}${it.first ? " · " + esc(it.first) + "…" : ""}</div></div>
+          <div class="bd"><div class="nm">${esc(it.name)}</div><div class="mt">${esc(it.label)}${it.by ? " · " + esc(it.by) : ""}</div>${it.first ? `<div class="fl">${esc(it.first)} …</div>` : ""}</div>
           ${mv(S.vz, i, "vz")}</div>`;
       });
       h += `</div>`;
