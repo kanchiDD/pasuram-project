@@ -3026,8 +3026,8 @@ export async function handleAdhyayanaPdf(request, env) {
   });
   const call = path => fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/${path}/pdf`,
     { method: "POST", headers: { Authorization: `Bearer ${env.CF_PDF_TOKEN}`, "Content-Type": "application/json" }, body: job });
-  let r = await call("browser-run");
-  if (r.status === 404) r = await call("browser-rendering");
+  let r = await call("browser-rendering");                 // the documented path; the newer name only if that is refused
+  if (r.status === 404 || r.status === 405) r = await call("browser-run");
   if (!r.ok || !(r.headers.get("Content-Type") || "").includes("pdf")) {
     const t = await r.text().catch(() => "");
     return satpJson({ success: false, error: `The PDF could not be made (${r.status})`, detail: t.slice(0, 300) }, 502);
