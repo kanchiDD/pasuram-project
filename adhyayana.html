@@ -137,6 +137,11 @@
     .ad-mv button { width: 32px; height: 32px; border: 1px solid #d8c48a; border-radius: 6px; background: #fff; color: #7a4d00; cursor: pointer; font-size: 12px; padding: 0; }
     .ad-mv button:disabled { opacity: .3; cursor: default; }
     .ad-flip { margin-left: 8px; padding: 4px 10px; border: 1.5px solid #b07a00; border-radius: 14px; background: #fff; color: #7a4d00; font: 700 12.5px Arial, sans-serif; cursor: pointer; }
+    .ad-tms { margin: 4px 0 2px; padding-left: 22px; }
+    .ad-tms li { display: list-item; margin: 4px 0; }
+    .ad-tms li span { display: inline-block; max-width: calc(100% - 80px); vertical-align: middle; font-size: 13.5px; color: var(--ink); }
+    .ad-tms .ad-mv { display: inline-flex; float: right; }
+    .ad-tms li::after { content: ""; display: block; clear: both; }
     .ad-none { padding: 10px 14px; color: var(--mute); font-size: 14px; }
     .ad-loading { text-align: center; color: #b38b2e; padding: 40px 0; }
     .ad-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9100; background: #fffdf5; border-top: 1.5px solid #e3cf9a;
@@ -184,6 +189,6 @@
 
 <div id="footer"></div>
 
-<script src="./js/adhyayana.js?v=4" defer></script>
+<script src="./js/adhyayana.js?v=5" defer></script>
 </body>
 </html>

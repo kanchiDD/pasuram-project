@@ -2747,10 +2747,20 @@ export async function handleAdhyayana(request, env) {
           const rs = pRows.filter(r => r.section_id === s.sec && r.pathu_no === no);
           return { no, name: rs[0] ? rs[0].pathu_name : "", n: rs.length ? rs[rs.length - 1].global_no_end - rs[0].global_no_start + 1 : 0,
                    g: rs[0] ? rs[0].global_no_start : null, e: rs.length ? rs[rs.length - 1].global_no_end : null,
-                   tms: rs.map(r => ({ name: r.pathu_subunit_name, head: r.thirumozhi_heading, n: r.global_no_end - r.global_no_start + 1 })) };
+                   tms: rs.map(r => ({ id: "p" + r.pathu_id, name: r.pathu_subunit_name, head: r.thirumozhi_heading, n: r.global_no_end - r.global_no_start + 1 })) };
         });
         entry.n = entry.pathus.reduce((a, p) => a + p.n, 0);
         entry.g = entry.pathus[0].g;
+      } else if (![1, 21, 22, 23].includes(s.sec)) {
+        // a whole prabandham made of thirumozhis (e.g. Nachiyar Thirumozhi): its thirumozhis, so the reader can reorder them
+        let tms = (await env.db.prepare(
+          `SELECT p.thirumozhi_id, COUNT(*) AS n, MIN(p.global_no) AS g0, t.thirumozhi_name, t.thirumozhi_heading
+           FROM pasuram_master p LEFT JOIN thirumozhi_master t ON t.thirumozhi_id = p.thirumozhi_id
+           WHERE p.section_id = ? AND p.thirumozhi_id IS NOT NULL GROUP BY p.thirumozhi_id ORDER BY g0`).bind(s.sec).all()).results || [];
+        if (tms.length > 1) {
+          tms = await conv("thirumozhi_master", "thirumozhi_heading", tms, r => r.thirumozhi_id, "thirumozhi_heading");
+          entry.tms = tms.map(r => ({ id: "t" + r.thirumozhi_id, name: r.thirumozhi_name || "", head: r.thirumozhi_heading || "", n: r.n }));
+        }
       }
       if (FULL) await adhFullText(env, script, s.sec, entry, pRows);
       seva.push(entry);
@@ -2887,7 +2897,7 @@ async function adhFullText(env, script, sec, entry, pRows) {
         const head = r.pathu_id ? ((pRows.find(x => x.pathu_id === r.pathu_id) || {}).thirumozhi_heading || "")
                    : r.thirumozhi_id ? ((tms.find(x => x.thirumozhi_id === r.thirumozhi_id) || {}).thirumozhi_heading || "") : "";
         const sub = r.pathu_id ? ((pRows.find(x => x.pathu_id === r.pathu_id) || {}).pathu_subunit_name || "") : "";
-        blk = { head, sub, ps: [] }; blocks.push(blk); last = null;
+        blk = { id: k, head, sub, ps: [] }; blocks.push(blk); last = null;
       }
       if (!last || last.g !== r.global_no) { last = { g: r.global_no, n: r.n, dual: r.dual === 1, lines: [], gl: [] }; blk.ps.push(last); }
       if (r.t && String(r.t).trim()) { last.lines.push(String(r.t).trim()); last.gl.push(r.rg || 1); }

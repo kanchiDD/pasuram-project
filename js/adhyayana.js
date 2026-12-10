@@ -136,10 +136,19 @@
       if (x.kind === "sec") { units.push({ key: "sec:" + x.sec, th, sec: x, pos: pos(x.g) }); th = null; }
     });
     addGroups(A.seva).forEach(g => units.push({ key: "as:" + g.sec, add: g, pos: g.pos }));
-    const def = units.slice().sort((a, b) => a.pos - b.pos);
-    const order = applyOrder(def.map(u => u.key), st().ord.seva);
-    return order.map(k => def.find(u => u.key === k));
+    return units.sort((a, b) => a.pos - b.pos);         // prabandhams and pathus keep the Naalayiram order
   }
+  // thirumozhis within one pathu (or one prabandham) can be interchanged: the reader's order of their ids
+  const tmKey = (sec, no) => `tm:${sec}:${no ?? 0}`;
+  const tmOrder = (sec, no, tms) => applyOrder(tms.map(t => t.id), st().ord[tmKey(sec, no)]).map(id => tms.find(t => t.id === id));
+  const tmBlocks = (sec, no, blocks) => {                // full-text blocks in the reader's thirumozhi order
+    const ids = (blocks || []).map(b => b.id), order = applyOrder(ids, st().ord[tmKey(sec, no)]);
+    return order.map(id => blocks.find(b => b.id === id));
+  };
+  const tmList = (sec, no, tms) => {
+    const list = tmOrder(sec, no, tms), key = tmKey(sec, no);
+    return `<ol class="ad-tms">${list.map((t, i) => `<li><span>${esc(t.head || t.name)} (${t.n})</span>${mv(key, t.id, i, list.length)}</li>`).join("")}</ol>`;
+  };
   // Sattrumurai units before Pallandu: { key, b, i } or { key, add }
   function satUnits(src) {
     const A = getAdd(), groups = addGroups(A.sat), def = [];
@@ -267,14 +276,13 @@
     const A = getAdd();
     // Seva kalam — pothu thaniyan, then each unit (its thaniyan just before it), in the reader's order
     const units = sevaUnits(J);
-    h += `<section class="ad-sec"><h3>Seva kalam<small>▲ ▼ to change the order</small></h3>`;
+    h += `<section class="ad-sec"><h3>Seva kalam<small>Thirumozhis can be reordered within their pathu</small></h3>`;
     const g0 = J.seva[0];
     h += row("gth", "Pothu thaniyans", `<div class="nm">Pothu thaniyans</div><div class="mt">${esc(g0.groups.map(g => g.head).filter(Boolean).join(" · "))}</div>`, "ad-th",
              full("Show thaniyans", thHtml(g0.groups)));
     let lastSig = "";
     units.forEach((u, ui) => {
-      const m = mv("seva", u.key, ui, units.length);
-      if (u.add) { h += addedRow(u.add, "seva", A, m); lastSig = ""; return; }
+      if (u.add) { h += addedRow(u.add, "seva", A, ""); lastSig = ""; return; }
       const x = u.sec, sig = thSig(u.th), same = sig && sig === lastSig;
       if (u.th && !same) {
         const t0 = u.th.groups[0] || { lines: [] };
@@ -285,14 +293,15 @@
       const sameNote = same ? `<div class="mt">Same thaniyan as above — not repeated</div>` : "";
       if (x.pathus) {
         const ks = x.pathus.map(q => `q:${x.sec}:${q.no}`), on = ks.filter(isOn).length;
-        h += `<div class="ad-row${on ? "" : " ad-off"}"><label><input type="checkbox" data-par="${esc(ks.join("|"))}" ${on === ks.length ? "checked" : ""} ${on && on < ks.length ? 'data-mixed="1"' : ""} aria-label="${esc(x.name)}"><div class="bd"><div class="nm">${esc(x.name)}</div><div class="mt">${x.pathus.length} pathu${x.pathus.length > 1 ? "s" : ""} · ${x.n} pasurams</div>${sameNote}</div></label>${m}</div>`;
+        h += `<div class="ad-row${on ? "" : " ad-off"}"><label><input type="checkbox" data-par="${esc(ks.join("|"))}" ${on === ks.length ? "checked" : ""} ${on && on < ks.length ? 'data-mixed="1"' : ""} aria-label="${esc(x.name)}"><div class="bd"><div class="nm">${esc(x.name)}</div><div class="mt">${x.pathus.length} pathu${x.pathus.length > 1 ? "s" : ""} · ${x.n} pasurams</div>${sameNote}</div></label></div>`;
         x.pathus.forEach(q => {
           const k = `q:${x.sec}:${q.no}`;
           h += row(k, q.name, `<div class="nm">${esc(q.name)}</div><div class="mt">${q.tms.length} thirumozhis · ${q.n} pasurams</div>`, "ad-kid",
-                   full("Show thirumozhis", `<ol>${q.tms.map(t => `<li>${esc(t.head || t.name)} (${t.n})</li>`).join("")}</ol>`));
+                   full("Thirumozhis — ▲ ▼ to change their order", tmList(x.sec, q.no, q.tms)));
         });
       } else {
-        h += row(`p:${x.sec}`, x.name, `<div class="nm">${esc(x.name)}</div><div class="mt">${x.n > 1 ? x.n + " pasurams" : "Whole"}</div>${sameNote}`, "", "", m);
+        h += row(`p:${x.sec}`, x.name, `<div class="nm">${esc(x.name)}</div><div class="mt">${x.n > 1 ? x.n + " pasurams" : "Whole"}</div>${sameNote}`, "",
+                 x.tms ? full("Thirumozhis — ▲ ▼ to change their order", tmList(x.sec, null, x.tms)) : "");
       }
     });
     h += addBox("seva", A.seva.length, `Type the pasuram numbers shown in the Naalayiram Tree, separated by commas; a dash gives a range. They are placed in Naalayiram order. Example: <b>917-926, 937</b> adds Thiruppalliyezhuchi and the first pasuram of Kanninun Siruthambu.`);
@@ -399,8 +408,8 @@
       const recited = x.pathus ? x.pathus.some(q => isOn(`q:${x.sec}:${q.no}`)) : isOn(`p:${x.sec}`);
       if (u.th && !same && isOn("t:" + x.sec) && recited) { H3(sv, `${x.name} — Thaniyan`); out.push(thHtml(u.th.groups)); }
       if (recited) lastSig = sig;
-      if (x.pathus) x.pathus.filter(q => isOn(`q:${x.sec}:${q.no}`)).forEach(q => { H3(sv, `${x.name} — ${q.name}`); out.push(blocks(q.text)); });
-      else if (isOn(`p:${x.sec}`)) { H3(sv, x.name); out.push(blocks(x.text)); }
+      if (x.pathus) x.pathus.filter(q => isOn(`q:${x.sec}:${q.no}`)).forEach(q => { H3(sv, `${x.name} — ${q.name}`); out.push(blocks(tmBlocks(x.sec, q.no, q.text))); });
+      else if (isOn(`p:${x.sec}`)) { H3(sv, x.name); out.push(blocks(tmBlocks(x.sec, null, x.text))); }
     });
     // Sattrumurai
     const sa = H2("Sattrumurai");
@@ -468,7 +477,12 @@
     if (clr) { const a = getAdd(); a[clr.dataset.clear] = []; setAdd(a); MSG[clr.dataset.clear] = ""; redraw(); }
     if (m) {
       const [list, key, dir] = m.dataset.mv.split("|");
-      const keys = list === "seva" ? sevaUnits(J).map(u => u.key) : list === "sat" ? satUnits(J).map(u => u.key) : vzUnits(J).map(p => "v:" + p.aid);
+      let keys;
+      if (list.startsWith("tm:")) {                     // a thirumozhi within its pathu / prabandham
+        const [, sec, no] = list.split(":"), x = J.seva.find(y => y.kind === "sec" && String(y.sec) === sec);
+        const tms = no === "0" ? (x && x.tms) || [] : ((x && x.pathus || []).find(q => String(q.no) === no) || {}).tms || [];
+        keys = tmOrder(+sec, no === "0" ? null : +no, tms).map(t => t.id);
+      } else keys = list === "sat" ? satUnits(J).map(u => u.key) : vzUnits(J).map(p => "v:" + p.aid);
       const i = keys.indexOf(key), j = i + Number(dir);
       if (i >= 0 && j >= 0 && j < keys.length) { [keys[i], keys[j]] = [keys[j], keys[i]]; st().ord[list] = keys; redraw(); }
     }
