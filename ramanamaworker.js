@@ -27,7 +27,7 @@
 //     secret key; run rn_02_direct.sql once on pasuram_db.
 // =============================================================
 
-const BUILD = "rn-2026-12-10-direct";
+const BUILD = "rn-2026-12-10-fair";
 
 const DEFAULTS = {
   ALLOW_ORIGIN: "https://arulicheyal.org,https://www.arulicheyal.org",
@@ -280,17 +280,28 @@ export default {
       }
 
       if (path === "/rn/playlist" && request.method === "GET") {
+        // Fair turns: one turn per devotee (person) in each round, so a devotee with many
+        // recordings is heard as often as one with a single recording. In round r a devotee
+        // with n recordings plays their (r mod n)-th one, so all of them come in turn.
+        // Devotees are ordered by a fixed random key (the smallest key of their recordings).
         const after = Math.max(-1, parseInt(url.searchParams.get("after") || "-1", 10) || -1);
         const limit = Math.min(200, Math.max(1, parseInt(url.searchParams.get("limit") || "100", 10) || 100));
-        const sel = `SELECT c.contribution_id AS id, c.audio_key, c.nama_count AS count, c.duration_sec AS dur,
-                            c.random_key AS k, d.display_name, d.anonymous, d.country_code, d.country_name
-                       FROM rn_contribution c JOIN rn_devotee d ON d.devotee_id = c.devotee_id
-                      WHERE c.status = 'APPROVED' AND c.random_key `;
-        let rows = (await env.db.prepare(sel + "> ? ORDER BY c.random_key LIMIT ?").bind(after, limit).all()).results || [];
-        let wrapped = false;
-        if (rows.length < limit && after >= 0) {          // wrap round to the start
-          const more = (await env.db.prepare(sel + "<= ? ORDER BY c.random_key LIMIT ?").bind(after, limit - rows.length).all()).results || [];
-          if (more.length) wrapped = true;
+        const round = Math.max(0, parseInt(url.searchParams.get("round") || "0", 10) || 0) % 1000000;
+        const sel = `WITH a AS (
+              SELECT c.contribution_id AS id, c.audio_key, c.nama_count AS count, c.duration_sec AS dur, c.random_key AS rk,
+                     d.display_name, d.anonymous, d.country_code, d.country_name,
+                     COALESCE(d.person_id, d.devotee_id) AS pid
+                FROM rn_contribution c JOIN rn_devotee d ON d.devotee_id = c.devotee_id
+               WHERE c.status = 'APPROVED' AND c.random_key IS NOT NULL),
+            b AS (SELECT a.*, MIN(rk) OVER (PARTITION BY pid) AS k, COUNT(*) OVER (PARTITION BY pid) AS n,
+                         ROW_NUMBER() OVER (PARTITION BY pid ORDER BY rk) AS i FROM a)
+            SELECT * FROM b WHERE i = (? % n) + 1 AND k `;
+        let rows = (await env.db.prepare(sel + "> ? ORDER BY k LIMIT ?").bind(round, after, limit).all()).results || [];
+        let wrapped = false, nextRound = round;
+        if (rows.length < limit && after >= 0) {          // wrap round to the start: the next round begins
+          nextRound = round + 1;
+          const more = (await env.db.prepare(sel + "<= ? ORDER BY k LIMIT ?").bind(nextRound, after, limit - rows.length).all()).results || [];
+          if (more.length) wrapped = true; else nextRound = round;
           rows = rows.concat(more);
         }
         const items = rows.map(r => ({
@@ -298,7 +309,7 @@ export default {
           dur: r.dur, name: r.anonymous ? null : r.display_name,
           country: r.country_name, country_code: r.country_code, k: r.k
         }));
-        return json({ ok: true, items, wrapped, next: items.length ? items[items.length - 1].k : -1 },
+        return json({ ok: true, items, wrapped, round: nextRound, next: items.length ? items[items.length - 1].k : -1 },
           200, cors, { "Cache-Control": "public, max-age=60" });
       }
 

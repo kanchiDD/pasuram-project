@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#f5c242">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Arulicheyal">
+  <link rel="apple-touch-icon" href="/assets/icons/icon-152x152.png">
+  <title>Sri Rama Nama Voice Bank — Arulicheyal</title>
+  <link rel="stylesheet" href="/css/main.css?v=861">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/css/intlTelInput.css"/>
+  <script src="./js/layout.js" defer></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      if (typeof loadLayout === "function") loadLayout();
+    });
+  </script>
+  <style>
+    #rnRoot { max-width: 620px; margin: 0 auto; padding: 16px 14px 50px; box-sizing: border-box; color: #3B2410;
+      font-family: "Noto Sans Tamil", "Noto Sans Devanagari", "Latha", "Segoe UI", Arial, sans-serif; font-size: 15px; line-height: 1.55; }
+    #rnRoot * { box-sizing: border-box; }
+    #rnRoot .top { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-bottom: 8px; }
+    #rnRoot .langs button { border: 1px solid #C9A84C; background: #fff; color: #3B2410; border-radius: 999px; padding: 3px 10px;
+      font-size: 12px !important; cursor: pointer; font-family: inherit; }
+    #rnRoot .langs button.on { background: #2f7d32; border-color: #2f7d32; color: #fff; font-weight: 700; }
+    #rnRoot h1 { text-align: center; color: #7B3F00; font-size: 21px !important; margin: 4px 0 2px; line-height: 1.35; }
+    #rnRoot .tag { text-align: center; color: #8B6A45; font-size: 13.5px !important; margin-bottom: 12px; }
+    #rnRoot .card { background: #FFFDF7; border: 1.5px solid #E8D5A8; border-radius: 12px; padding: 14px; margin: 12px 0; }
+    #rnRoot .card h2 { font-size: 16.5px !important; color: #7B3F00; margin: 0 0 8px; }
+    #rnRoot .soon { color: #8B6A45; font-size: 13.5px !important; }
+    #rnRoot .lbl { font-size: 13px !important; color: #8a6a40; margin: 10px 0 4px; display: block; }
+    #rnRoot input[type=text], #rnRoot input[type=tel], #rnRoot input[type=email], #rnRoot select {
+      width: 100%; font-size: 15px !important; padding: 9px 10px; border: 1px solid #E6C98A; border-radius: 8px; background: #FFFBF1; font-family: inherit; }
+    #rnRoot .iti { width: 100%; }
+    #rnRoot .chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 14px !important; }
+    #rnRoot .chk input { margin-top: 4px; flex-shrink: 0; width: 18px; height: 18px; }
+    #rnRoot .opts { display: flex; gap: 8px; }
+    #rnRoot .opts button { flex: 1; font-size: 16px !important; font-weight: 700; padding: 9px 0; border-radius: 10px; border: 2px solid #E6C98A;
+      background: #FFFBF1; color: #7B3F00; line-height: 1.2; font-family: inherit; }
+    #rnRoot .opts button small { display: block; font-size: 11px !important; font-weight: 500; opacity: .8; }
+    #rnRoot .opts button.on { background: #7B3F00; color: #fff; border-color: #7B3F00; }
+    #rnRoot .big { width: 100%; font-size: 17px !important; font-weight: 700; padding: 13px 0; border-radius: 12px; border: 0;
+      background: #7B3F00; color: #fff; margin-top: 12px; font-family: inherit; cursor: pointer; }
+    #rnRoot .big.stop { background: #B03A2E; }
+    #rnRoot .big:disabled { opacity: .45; }
+    #rnRoot .btn2 { display: inline-block; font-size: 14px !important; font-weight: 600; padding: 8px 14px; border-radius: 10px;
+      border: 2px solid #7B3F00; color: #7B3F00; background: #fff; margin: 10px 6px 0 0; font-family: inherit; cursor: pointer; }
+    #rnRoot .btn2.red { border-color: #B03A2E; color: #B03A2E; }
+    #rnRoot .stage { text-align: center; }
+    #rnRoot .count { font-size: 40px !important; font-weight: 800; color: #7B3F00; line-height: 1.1; margin-top: 8px; }
+    #rnRoot .count small { font-size: 20px !important; color: #b08850; font-weight: 600; }
+    #rnRoot .rem { color: #8a6a40; font-size: 14px !important; }
+    #rnRoot .circle { width: 180px; height: 180px; margin: 12px auto 10px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; background: #FFF1D2; border: 4px solid #E6C98A; font-size: 44px !important; font-weight: 700; color: #B98B4A;
+      transition: background 120ms, color 120ms, border-color 120ms; }
+    #rnRoot .circle.beat { background: #7B3F00; color: #FFE7A8; border-color: #7B3F00; }
+    #rnRoot .circle.cd { font-size: 60px !important; color: #7B3F00; }
+    #rnRoot .pbar { height: 8px; background: #F5E6C8; border-radius: 5px; overflow: hidden; margin: 0 20px; }
+    #rnRoot .pbar i { display: block; height: 100%; width: 0; background: #C9A15A; }
+    #rnRoot .meter { height: 6px; background: #F5E6C8; border-radius: 4px; overflow: hidden; margin: 10px 20px 2px; }
+    #rnRoot .meter i { display: block; height: 100%; width: 0; background: #2E8B57; }
+    #rnRoot .note { font-size: 13px !important; color: #6a5030; background: #FFF3D6; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+    #rnRoot .msg { font-size: 14px !important; margin-top: 8px; min-height: 20px; }
+    #rnRoot .err { color: #B03A2E; font-weight: 600; }
+    #rnRoot .ok { color: #2f7d32; font-weight: 600; }
+    #rnRoot .warn { color: #9A5B00; font-weight: 600; }
+    #rnRoot audio { width: 100%; margin-top: 8px; }
+    #rnRoot .who { font-size: 13px !important; color: #8a6a40; margin-bottom: 6px; }
+    #rnRoot .who a { color: #7B3F00; cursor: pointer; text-decoration: underline; }
+    #rnRoot .status { font-weight: 700; font-size: 15px !important; }
+    #rnRoot .stats { margin-top: 6px; font-size: 14px !important; color: #3B2410; }
+    #rnRoot .confirm { margin-top: 10px; padding: 10px; border: 1px dashed #B03A2E; border-radius: 8px; font-size: 14px !important; }
+    #rnRoot .pmcap { font-size: 13.5px !important; color: #6a5030; margin-top: 6px; }
+    #rnRoot .player { text-align: center; }
+    #rnRoot .lsub { color: #8B6A45; font-size: 13.5px !important; margin: -4px 0 10px; }
+    #rnRoot .pbtn { width: 92px; height: 92px; border-radius: 50%; border: 0; background: #7B3F00; color: #FFE7A8; font-size: 15px !important;
+      font-weight: 700; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      box-shadow: 0 4px 14px rgba(123,63,0,.25); font-family: inherit; }
+    #rnRoot .pbtn .ic { font-size: 30px !important; line-height: 1; }
+    #rnRoot .pbtn.on { background: #2f7d32; color: #fff; }
+    #rnRoot .now { margin-top: 12px; min-height: 64px; }
+    #rnRoot .now .nm { font-size: 19px !important; font-weight: 700; color: #7B3F00; }
+    #rnRoot .now .ct { font-size: 15px !important; color: #5a4a30; }
+    #rnRoot .now .ex { font-size: 12.5px !important; color: #8a6a40; }
+    #rnRoot .prog { height: 6px; background: #F5E6C8; border-radius: 4px; overflow: hidden; margin: 10px 10px 0; }
+    #rnRoot .prog i { display: block; height: 100%; width: 0; background: #C9A15A; }
+    #rnRoot .gstats { margin-top: 10px; font-size: 13px !important; color: #6a5030; }
+    #rnRoot .teach h3 { font-size: 15px !important; color: #7B3F00; margin: 12px 0 2px; }
+    #rnRoot .teach p { margin: 0; font-size: 14.5px !important; }
+    #rnRoot .credit { font-size: 12.5px !important; color: #8a6a40; margin-top: 12px; font-style: italic; }
+    #rnRoot details.faq { border-top: 1px dashed #E8D5A8; padding: 8px 0; }
+    #rnRoot details.faq summary { cursor: pointer; font-weight: 600; color: #3B2410; font-size: 14.5px !important; }
+    #rnRoot details.faq div { margin-top: 6px; font-size: 14px !important; color: #3B2410; }
+    #rnRoot input.pin { width: 9em; letter-spacing: .3em; text-align: center; }
+    #rnRoot .item { border-top: 1px dashed #E8D5A8; padding: 8px 0; }
+    #rnRoot .item audio { width: 100%; margin-top: 6px; }
+    #rnRoot .links { margin-top: 14px; text-align: center; font-size: 13.5px !important; }
+    #rnRoot .links a { color: #7B3F00; cursor: pointer; text-decoration: underline; }
+    #rnRoot [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="header"></div>
+
+  <div id="rnRoot">
+    <div class="top langs" id="langs">
+      <button data-l="ta">தமிழ்</button>
+      <button data-l="hi">हिन्दी</button>
+      <button data-l="te">తెలుగు</button>
+      <button data-l="kn">ಕನ್ನಡ</button>
+      <button data-l="ml">മലയാളം</button>
+      <button data-l="gu">ગુજરાતી</button>
+      <button data-l="bn">বাংলা</button>
+      <button data-l="en">English</button>
+    </div>
+    <h1 id="t_title"></h1>
+    <div class="tag" id="t_tag"></div>
+
+    <!-- What is Ram – Honourable PM -->
+    <div class="card">
+      <h2 id="t_pmH"></h2>
+      <audio id="pmAudio" controls preload="none" src="assets/audio/ram_pm.mp3"></audio>
+      <div class="pmcap" id="t_taraka"></div>
+    </div>
+
+    <!-- the Voice Bank player -->
+    <div class="card player" id="cardPlay">
+      <h2 id="t_listenH"></h2>
+      <div class="lsub" id="t_listenSub"></div>
+      <button class="pbtn" id="bPlay"><span class="ic" id="pIc">▶</span><span id="pTx"></span></button>
+      <div class="now" id="now">
+        <div class="nm" id="nowName"></div>
+        <div class="ct" id="nowCountry"></div>
+        <div class="ex" id="nowExtra"></div>
+      </div>
+      <div class="prog" id="nowProg" hidden><i id="nowBar"></i></div>
+      <div class="gstats" id="gstats"></div>
+    </div>
+
+    <!-- My contribution / offer your voice -->
+    <div class="card" id="cardMe">
+      <h2 id="t_offerH"></h2>
+      <div class="who" id="who" hidden></div>
+
+      <!-- direct recording: the devotee's details (no sign-in needed) -->
+      <div id="vDirect" hidden>
+        <div class="note" id="dKnown" hidden></div>
+        <label class="lbl" id="t_name2" for="dName"></label>
+        <input type="text" id="dName" maxlength="60" autocomplete="name">
+        <label class="lbl" id="t_mobile2" for="dMobile"></label>
+        <input type="tel" id="dMobile" autocomplete="tel">
+        <label class="lbl" id="t_country2" for="dCountry"></label>
+        <select id="dCountry"></select>
+        <label class="lbl" id="t_email" for="dEmail"></label>
+        <input type="email" id="dEmail" maxlength="120" autocomplete="email">
+        <div id="dPinBox">
+          <label class="lbl" id="t_pin" for="dPin"></label>
+          <input type="tel" id="dPin" class="pin" maxlength="4" inputmode="numeric" autocomplete="off">
+          <label class="lbl" id="t_pin2" for="dPin2"></label>
+          <input type="tel" id="dPin2" class="pin" maxlength="4" inputmode="numeric" autocomplete="off">
+        </div>
+        <label class="chk"><input type="checkbox" id="dAnon"><span id="t_anon2"></span></label>
+        <div class="msg" id="dMsg"></div>
+      </div>
+
+      <!-- PIN reminder, after a recording made without email -->
+      <div id="vRemind" class="note" hidden>
+        <b id="t_remH"></b>
+        <div id="remTx" style="margin:4px 0 8px;font-weight:700"></div>
+        <a class="btn2" id="aWa" target="_blank" rel="noopener"></a>
+        <button class="btn2" id="bCopy"></button>
+      </div>
+
+      <!-- my recordings (this phone remembers the devotee) -->
+      <div id="vMine" hidden>
+        <div class="note" id="mKnown"></div>
+        <div class="status" id="mTot"></div>
+        <div id="mList"></div>
+        <div class="note" id="mCap"></div>
+        <button class="big" id="bMore"></button>
+        <div class="msg" id="mMsg"></div>
+      </div>
+
+      <!-- open my recordings: email code, or mobile + PIN -->
+      <div id="vOpen" hidden>
+        <label class="lbl" id="t_openWho" for="oId"></label>
+        <input type="text" id="oId" maxlength="120" autocomplete="email">
+        <button class="btn2" id="bOSend"></button>
+        <div id="oCodeBox" hidden>
+          <label class="lbl" id="t_codeLbl" for="oCode"></label>
+          <input type="tel" id="oCode" class="pin" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+          <button class="big" id="bOVerify"></button>
+        </div>
+        <div class="lbl" id="t_orPin" style="margin-top:14px"></div>
+        <input type="tel" id="oPin" class="pin" maxlength="4" inputmode="numeric" autocomplete="off">
+        <button class="btn2" id="bOPin"></button>
+        <div class="msg" id="oMsg"></div>
+      </div>
+
+      <!-- not signed in -->
+      <div id="vSignin" hidden>
+        <div id="t_signinNote"></div>
+        <div id="gbtn" style="margin-top:12px;display:flex;justify-content:center;min-height:44px"></div>
+        <div class="msg" id="signMsg"></div>
+      </div>
+
+      <!-- registration -->
+      <div id="vReg" hidden>
+        <label class="lbl" id="t_name" for="fName"></label>
+        <input type="text" id="fName" maxlength="60" autocomplete="name">
+        <label class="lbl" id="t_mobile" for="fMobile"></label>
+        <input type="tel" id="fMobile" autocomplete="tel">
+        <label class="lbl" id="t_country" for="fCountry"></label>
+        <select id="fCountry"></select>
+        <label class="chk"><input type="checkbox" id="fAnon"><span id="t_anon"></span></label>
+        <button class="big" id="bReg"></button>
+        <div class="msg" id="regMsg"></div>
+      </div>
+
+      <!-- status of my contribution -->
+      <div id="vStatus" hidden>
+        <div class="status" id="stLine"></div>
+        <div class="ok" id="stThanks" hidden></div>
+        <div id="stReason" class="warn" hidden></div>
+        <audio id="myAudio" controls preload="none" hidden></audio>
+        <div class="stats" id="stPlays" hidden></div>
+        <button class="btn2 red" id="bWithdraw" hidden></button>
+        <div class="confirm" id="wConfirm" hidden>
+          <div id="t_wSure"></div>
+          <button class="btn2 red" id="bWYes"></button><button class="btn2" id="bWNo"></button>
+        </div>
+      </div>
+
+      <!-- recorder -->
+      <div id="vRec" hidden>
+        <span class="lbl" id="t_howMany"></span>
+        <div class="opts" id="tgts">
+          <button data-n="18" class="on">18</button><button data-n="36">36</button><button data-n="108">108</button>
+        </div>
+        <span class="lbl" id="t_pace"></span>
+        <div class="opts" id="paces">
+          <button data-p="1.5"><span class="pn"></span><small>1.5 s</small></button>
+          <button data-p="1.2" class="on"><span class="pn"></span><small>1.2 s</small></button>
+          <button data-p="0.9"><span class="pn"></span><small>0.9 s</small></button>
+        </div>
+        <div class="stage" id="stage">
+          <div class="count"><span id="cnt">0</span> <small>/ <span id="tgt">18</span></small></div>
+          <div class="rem" id="rem"></div>
+          <div class="circle" id="circle"></div>
+          <div class="pbar"><i id="pb"></i></div>
+          <div class="meter"><i id="lvl"></i></div>
+          <div class="msg" id="recMsg"></div>
+          <button class="big" id="bGo"></button>
+        </div>
+        <div class="note" id="t_recNote"></div>
+
+        <div id="vReview" hidden>
+          <span class="lbl" id="t_listenMine"></span>
+          <audio id="revAudio" controls></audio>
+          <div class="msg" id="revMsg"></div>
+          <label class="chk"><input type="checkbox" id="fConsent"><span id="t_consent"></span></label>
+          <div id="tsBox" style="margin-top:10px;display:flex;justify-content:center" hidden></div>
+          <button class="big" id="bSubmit" disabled></button>
+          <button class="btn2" id="bAgain"></button>
+          <div class="msg" id="subMsg"></div>
+        </div>
+      </div>
+      <div class="links" id="vLinks" hidden></div>
+    </div>
+    <div class="card teach" id="cardTeach">
+      <h2 id="t_teachH"></h2>
+      <div id="teachBody"></div>
+      <div class="credit" id="t_teachCredit"></div>
+    </div>
+
+    <div class="card" id="cardFaq">
+      <h2 id="t_faqH"></h2>
+      <div id="faqBody"></div>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/js/intlTelInput.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<script src="js/lame.min.js"></script>
+<script>
+(() => {
+  const W = "https://ramanamaworker.kanchitrust.workers.dev";
+  const CLIENT_ID = "49899300551-sqg7tbbfkficni6q806p851s9j1pphuu.apps.googleusercontent.com";
+  const CONSENT = "v1";
+  const $ = id => document.getElementById(id);
+
+  // ---------------- language ----------------
+  const T = {
+    ta: {
+      title: "ஸ்ரீ ராம நாம குரல் வங்கி", tag: "உங்கள் குரலில் ராம நாமம் – உலகெங்கும் ஒலிக்க",
+      listenH: "ராம நாமம் கேளுங்கள்", soon: "உலகெங்கும் உள்ள அடியார்களின் குரல்கள் விரைவில் இங்கே தொடர்ந்து ஒலிக்கும்.",
+      offerH: "உங்கள் குரலைச் சமர்ப்பியுங்கள்", myH: "என் பங்களிப்பு",
+      signinNote: "பங்களிக்க Google மூலம் உள்நுழையுங்கள். ஒருவருக்கு ஒரு முறை மட்டுமே.",
+      signedAs: "உள்நுழைந்தவர்: {e}", signOut: "வெளியேறு",
+      name: "பெயர் (உங்கள் குரல் ஒலிக்கும்போது காட்டப்படும்)", mobile: "கைபேசி எண்", country: "நாடு",
+      anon: "என் பெயரைக் காட்ட வேண்டாம் – 'ஒரு அடியார்' எனக் காட்டவும்", reg: "பதிவு செய்",
+      regNeed: "பெயர், கைபேசி எண், நாடு மூன்றும் தேவை.",
+      howMany: "எத்தனை ராம?", pace: "வேகம்", paces: ["மெதுவாக", "நடுத்தரம்", "வேகமாக"],
+      nama: "ராம", start: "தொடங்கு", stop: "நிறுத்து", rem: "இன்னும் {n}",
+      ready: "தொடங்கு அழுத்தியபின் 3 – 2 – 1 வரும்.",
+      recNote: "வட்டம் ஒளிர்ந்து அதில் ராம தோன்றும்போது சொல்லுங்கள்; வட்டம் காலியாக இருக்கும்போது நிறுத்துங்கள். கடைசி ராமவுக்குப் பின் தானே நின்றுவிடும். கைபேசியை வாயிலிருந்து ஒரு கை தூரத்தில் வையுங்கள்.",
+      sayNow: "ராம தோன்றும்போது சொல்லுங்கள்…", getReady: "தயாராகுங்கள்…",
+      done: "நிறைவு – {n} ராம.", early: "{d} / {n} இல் நிறுத்தப்பட்டது.",
+      noVoice: "{n} இடங்களில் குரல் கேட்கவில்லை – விரும்பினால் மீண்டும் பதிவு செய்யுங்கள்.",
+      micNo: "மைக் கிடைக்கவில்லை. Chrome-இல் மைக் அனுமதி கொடுங்கள்.", making: "தயாராகிறது…",
+      listenMine: "உங்கள் பதிவைக் கேளுங்கள்",
+      consent: "என் குரல் பதிவு, என் பெயர் (அல்லது 'ஒரு அடியார்') மற்றும் நாட்டுடன், உலகின் எந்த இடத்திலும் எந்த நேரத்திலும் ஒலிபரப்பப்படும் என்பதை ஏற்கிறேன்.",
+      submit: "சமர்ப்பி", again: "மீண்டும் பதிவு செய்", sending: "அனுப்புகிறது…",
+      thanks: "நன்றி! உங்கள் குரல் சரிபார்ப்புக்கு அனுப்பப்பட்டது ({no}).",
+      PENDING: "{no} · {n} ராம – சரிபார்ப்பில் உள்ளது. ஏற்றவுடன் மின்னஞ்சல் வரும்.",
+      APPROVED: "{no} · {n} ராம – வங்கியில் சேர்க்கப்பட்டது, உலகெங்கும் ஒலிக்கிறது.",
+      REJECTED: "{no} – சேர்க்க இயலவில்லை. தயவுசெய்து மீண்டும் பதிவு செய்யுங்கள்.",
+      WITHDRAWN: "நீங்கள் உங்கள் பதிவைத் திரும்பப் பெற்றீர்கள். விரும்பினால் மீண்டும் பதிவு செய்யலாம்.",
+      reason: "காரணம்: {r}", plays: "{p} முறை ஒலித்தது · {c} நாடுகள் · மொத்தம் {n} ராம நாமம் · இன்று {t} முறை",
+      withdraw: "என் பதிவைத் திரும்பப் பெறு", wSure: "உறுதியாக? உங்கள் பதிவு நீக்கப்படும்.", yes: "ஆம், நீக்கு", no: "வேண்டாம்",
+      errGen: "ஏதோ தவறு நடந்தது. சிறிது நேரம் கழித்து முயலுங்கள்.", signAgain: "மீண்டும் உள்நுழையுங்கள்."
+    },
+    hi: {
+      title: "श्री राम नाम स्वर बैंक", tag: "आपकी आवाज़ में राम नाम – पूरे विश्व में गूँजे",
+      listenH: "राम नाम सुनें", soon: "विश्व भर के भक्तों की आवाज़ें जल्द ही यहाँ लगातार बजेंगी।",
+      offerH: "अपनी आवाज़ अर्पित करें", myH: "मेरा योगदान",
+      signinNote: "योगदान के लिए Google से साइन इन करें। हर व्यक्ति केवल एक बार।",
+      signedAs: "साइन इन: {e}", signOut: "साइन आउट",
+      name: "नाम (आपकी आवाज़ बजते समय दिखेगा)", mobile: "मोबाइल नंबर", country: "देश",
+      anon: "मेरा नाम न दिखाएँ – 'एक भक्त' दिखाएँ", reg: "पंजीकरण करें",
+      regNeed: "नाम, मोबाइल नंबर और देश – तीनों आवश्यक हैं।",
+      howMany: "कितने राम?", pace: "गति", paces: ["धीमा", "मध्यम", "तेज़"],
+      nama: "राम", start: "शुरू करें", stop: "रोकें", rem: "शेष {n}",
+      ready: "शुरू करें दबाने पर 3 – 2 – 1 आएगा।",
+      recNote: "जब घेरा चमके और उसमें राम दिखे, तब बोलें; घेरा खाली हो तो रुकें। आख़िरी राम के बाद रिकॉर्डिंग अपने-आप रुक जाएगी। फ़ोन को मुँह से लगभग एक हाथ की दूरी पर रखें।",
+      sayNow: "राम दिखे तब बोलें…", getReady: "तैयार हो जाइए…",
+      done: "पूर्ण – {n} राम।", early: "{d} / {n} पर रोका गया।",
+      noVoice: "{n} जगह आवाज़ नहीं सुनाई दी – चाहें तो फिर से रिकॉर्ड करें।",
+      micNo: "माइक उपलब्ध नहीं। Chrome में माइक की अनुमति दें।", making: "तैयार हो रहा है…",
+      listenMine: "अपनी रिकॉर्डिंग सुनें",
+      consent: "मैं स्वीकार करता/करती हूँ कि मेरी आवाज़ की रिकॉर्डिंग, मेरे नाम (या 'एक भक्त') और देश के साथ, विश्व में कहीं भी, किसी भी समय बजाई जाएगी।",
+      submit: "अर्पित करें", again: "फिर से रिकॉर्ड करें", sending: "भेजा जा रहा है…",
+      thanks: "धन्यवाद! आपकी आवाज़ जाँच के लिए भेज दी गई ({no})।",
+      PENDING: "{no} · {n} राम – जाँच में है। स्वीकृत होते ही ईमेल आएगा।",
+      APPROVED: "{no} · {n} राम – बैंक में जुड़ गया, विश्व भर में बज रहा है।",
+      REJECTED: "{no} – जोड़ा नहीं जा सका। कृपया फिर से रिकॉर्ड करें।",
+      WITHDRAWN: "आपने अपनी रिकॉर्डिंग वापस ले ली। चाहें तो फिर से रिकॉर्ड कर सकते हैं।",
+      reason: "कारण: {r}", plays: "{p} बार बजा · {c} देश · कुल {n} राम नाम · आज {t} बार",
+      withdraw: "मेरी रिकॉर्डिंग वापस लें", wSure: "पक्का? आपकी रिकॉर्डिंग हटा दी जाएगी।", yes: "हाँ, हटाएँ", no: "नहीं",
+      errGen: "कुछ गड़बड़ हुई। थोड़ी देर बाद प्रयास करें।", signAgain: "कृपया फिर से साइन इन करें।"
+    },
+    en: {
+      title: "Sri Rama Nama Voice Bank", tag: "Rama Nama in your own voice – heard around the world",
+      listenH: "Listen to Rama Nama", soon: "Voices of devotees from around the world will soon play here continuously.",
+      offerH: "Offer your voice", myH: "My contribution",
+      signinNote: "Sign in with Google to contribute. Once per person.",
+      signedAs: "Signed in as {e}", signOut: "Sign out",
+      name: "Name (shown while your voice plays)", mobile: "Mobile number", country: "Country",
+      anon: "Don't show my name – show 'A devotee'", reg: "Register",
+      regNeed: "Name, mobile number and country are all needed.",
+      howMany: "How many Rama?", pace: "Pace", paces: ["Slow", "Medium", "Fast"],
+      nama: "Rama", start: "Start", stop: "Stop", rem: "{n} to go",
+      ready: "After you press Start, 3 – 2 – 1 will appear.",
+      recNote: "When the circle glows and Rama appears in it, say Rama; when the circle is empty, pause. Recording stops by itself after the last one. Keep the phone about a hand's length from your mouth.",
+      sayNow: "Say Rama when it appears…", getReady: "Get ready…",
+      done: "Done – {n} Rama.", early: "Stopped at {d} of {n}.",
+      noVoice: "No voice heard on {n} beat(s) – you may record again.",
+      micNo: "Microphone not available. Allow the microphone in Chrome.", making: "Preparing…",
+      listenMine: "Listen to your recording",
+      consent: "I agree that my recording will be played anywhere in the world, at any time, with my name (or 'A devotee') and country.",
+      submit: "Submit", again: "Record again", sending: "Sending…",
+      thanks: "Thank you! Your voice has been sent for checking ({no}).",
+      PENDING: "{no} · {n} Rama – being checked. You will get an email once it is accepted.",
+      APPROVED: "{no} · {n} Rama – accepted, now playing around the world.",
+      REJECTED: "{no} – could not be added. Please record again.",
+      WITHDRAWN: "You withdrew your recording. You may record again if you wish.",
+      reason: "Reason: {r}", plays: "Played {p} times · {c} countries · {n} Rama Nama in all · {t} times today",
+      withdraw: "Withdraw my recording", wSure: "Are you sure? Your recording will be deleted.", yes: "Yes, delete", no: "No",
+      errGen: "Something went wrong. Please try again in a while.", signAgain: "Please sign in again."
+    }
+  };
+  const SCRIPT_LANG = { ta: "ta", deva: "hi", iast: "en", te: "te", kn: "kn", ml: "ml", gu: "gu", bn: "bn" };
+  const LANG_SCRIPT = { ta: "ta", hi: "deva", en: "iast", te: "te", kn: "kn", ml: "ml", gu: "gu", bn: "bn" };
+  let L = (() => {
+    try { const s = localStorage.getItem("rnLang"); if (LANG_SCRIPT[s]) return s; } catch (e) {}
+    let sc = "ta"; try { sc = (localStorage.getItem("script") || "ta").toLowerCase(); } catch (e) {}
+    return SCRIPT_LANG[sc] || "en";
+  })();
+  const t = (k, v = {}) => String(T[L][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+
+  function applyLang() {
+    document.documentElement.lang = L;
+    document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.l === L));
+    for (const k of ["title", "tag", "pmH", "taraka", "listenH", "listenSub", "teachH", "teachCredit", "faqH", "signinNote", "name", "mobile", "country", "anon",
+                     "howMany", "pace", "recNote", "listenMine", "consent", "wSure"]) {
+      const el = $("t_" + k); if (el) el.textContent = t(k);
+    }
+    $("bReg").textContent = t("reg"); $("bSubmit").textContent = t("submit"); $("bAgain").textContent = t("again");
+    $("bWithdraw").textContent = t("withdraw"); $("bWYes").textContent = t("yes"); $("bWNo").textContent = t("no");
+    for (const [id, k] of [["t_name2", "name"], ["t_mobile2", "mobile"], ["t_country2", "country"], ["t_anon2", "anon"], ["t_email", "email"],
+                           ["t_pin", "pin"], ["t_pin2", "pin2"], ["t_remH", "remH"], ["t_openWho", "openWho"], ["t_codeLbl", "codeLbl"],
+                           ["t_orPin", "orPin"], ["aWa", "wa"], ["bCopy", "copy"], ["bMore", "more"], ["bOSend", "sendCode"],
+                           ["bOVerify", "open"], ["bOPin", "openPin"]]) $(id).textContent = t(k);
+    document.querySelectorAll("#paces .pn").forEach((s, i) => s.textContent = (T[L].paces || T.en.paces)[i]);
+    if (!running) { $("bGo").textContent = t("start"); $("circle").textContent = t("nama"); }
+    showCount(done);
+    renderTeachFaq(); setBtn(); renderStats();
+    renderState();
+  }
+  document.querySelectorAll("#langs button").forEach(b => b.onclick = () => {
+    L = b.dataset.l; try { localStorage.setItem("rnLang", L); } catch (e) {}
+    applyLang(); renderGoogleButton();
+  });
+
+  // ---------------- Google sign-in ----------------
+  let token = null, me = null;
+  try {
+    const s = JSON.parse(sessionStorage.getItem("rnTok") || "null");
+    if (s && s.exp > Date.now() + 60000) token = s.tok;
+  } catch (e) {}
+
+  function onCredential(resp) {
+    try {
+      const p = JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      token = resp.credential;
+      sessionStorage.setItem("rnTok", JSON.stringify({ tok: token, exp: p.exp * 1000 }));
+      localStorage.setItem("rnSigned", "1");
+    } catch (e) { token = resp.credential; }
+    loadMe();
+  }
+  let gsiReady = false;
+  function initGoogle() {
+    if (gsiReady || !window.google || !google.accounts || !google.accounts.id) return false;
+    google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, auto_select: true, cancel_on_tap_outside: true });
+    gsiReady = true;
+    return true;
+  }
+  function renderGoogleButton() {
+    if (!gsiReady) return;
+    const box = $("gbtn"); box.innerHTML = "";
+    google.accounts.id.renderButton(box, { theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: L });
+  }
+  function waitGoogle(cb, tries = 0) {
+    if (initGoogle()) return cb();
+    if (tries > 50) return;
+    setTimeout(() => waitGoogle(cb, tries + 1), 200);
+  }
+
+  async function api(path, opts = {}) {
+    const h = Object.assign({}, opts.headers || {});
+    if (token) h.Authorization = "Bearer " + token;
+    const r = await fetch(W + path, Object.assign({}, opts, { headers: h }));
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401) { signOut(true); throw new Error(t("signAgain")); }
+    if (!r.ok || j.ok === false) throw new Error(j.error || t("errGen"));
+    return j;
+  }
+  function signOut(expired) {
+    token = null; me = null;
+    try { sessionStorage.removeItem("rnTok"); if (!expired) localStorage.removeItem("rnSigned"); } catch (e) {}
+    if (!expired && window.google && google.accounts) google.accounts.id.disableAutoSelect();
+    renderState();
+  }
+
+  async function loadMe() {
+    if (!token) { renderState(); return; }
+    try { me = await api("/rn/me"); } catch (e) { me = null; $("signMsg").innerHTML = '<span class="err">' + e.message + "</span>"; }
+    renderState();
+  }
+
+  // ---------------- views ----------------
+  let recDone = false;   // recording finished and waiting for submit
+  function renderState() {
+    const ALL = ["vSignin", "vReg", "vStatus", "vRec", "vDirect", "vMine", "vOpen", "vRemind", "vLinks"];
+    const show = id => ALL.forEach(v => $(v).hidden = !id.includes(v));
+    if (!token || !me) {
+      // direct recording (main): no sign-in needed
+      $("who").hidden = true;
+      $("t_offerH").textContent = view === "open" || (sess && mine && !recordMore) ? t("myRec") : t("offerH");
+      if (view === "google") { show(["vSignin", "vLinks"]); renderGoogleButton(); }
+      else if (view === "open") show(["vOpen", "vLinks"]);
+      else if (sess && mine && !recordMore) { show(["vMine", "vLinks"]); fillMine(); }
+      else { show(["vDirect", "vRec", "vLinks"]); prefillDirect(); }
+      fillRemind(); fillLinks();
+      return;
+    }
+    $("t_offerH").textContent = me && me.contribution && !me.can_record ? t("myH") : t("offerH");
+    const email = (me.devotee && me.devotee.email) || (me.google && me.google.email) || "";
+    $("who").hidden = false;
+    $("who").innerHTML = t("signedAs", { e: email.replace(/</g, "") }) + ' · <a id="aOut">' + t("signOut") + "</a>";
+    $("aOut").onclick = () => signOut(false);
+    if (!me.registered) { show(["vReg"]); prefillReg(); return; }
+    const c = me.contribution;
+    const views = [];
+    if (c) { views.push("vStatus"); fillStatus(c); }
+    if (me.can_record) views.push("vRec");
+    show(views);
+  }
+
+  function fillStatus(c) {
+    $("stLine").textContent = t(c.status, { no: c.no, n: c.count });
+    $("stReason").hidden = !(c.status === "REJECTED" && c.reason);
+    if (c.reason) $("stReason").textContent = t("reason", { r: rsTx(c.reason) });
+    const hasAudio = c.status === "PENDING" || c.status === "APPROVED";
+    $("myAudio").hidden = !hasAudio; $("bWithdraw").hidden = !hasAudio; $("wConfirm").hidden = true;
+    if (hasAudio && !$("myAudio").dataset.loaded) loadMyAudio();
+    const p = me.plays;
+    $("stPlays").hidden = !(c.status === "APPROVED" && p);
+    if (p) $("stPlays").textContent = t("plays", { p: p.total, c: p.countries, n: p.nama, t: p.today });
+  }
+  async function loadMyAudio() {
+    try {
+      const r = await fetch(W + "/rn/my-audio", { headers: { Authorization: "Bearer " + token } });
+      if (!r.ok) return;
+      if ((r.headers.get("content-type") || "").includes("json")) { const j = await r.json(); $("myAudio").src = j.url; }
+      else $("myAudio").src = URL.createObjectURL(await r.blob());
+      $("myAudio").dataset.loaded = "1";
+    } catch (e) {}
+  }
+  $("bWithdraw").onclick = () => { $("wConfirm").hidden = false; };
+  $("bWNo").onclick = () => { $("wConfirm").hidden = true; };
+  $("bWYes").onclick = async () => {
+    try { await api("/rn/withdraw", { method: "POST" }); delete $("myAudio").dataset.loaded; $("myAudio").removeAttribute("src"); await loadMe(); }
+    catch (e) { $("stLine").innerHTML += ' <span class="err">' + e.message + "</span>"; }
+  };
+
+  // ---------------- registration ----------------
+  let iti = null;
+  function setupReg() {
+    if (iti || !window.intlTelInput) return;
+    iti = window.intlTelInput($("fMobile"), {
+      initialCountry: "in", preferredCountries: ["in", "us", "gb", "sg", "ae", "au", "ca", "my"], separateDialCode: true,
+      utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/js/utils.js"
+    });
+    const list = window.intlTelInputGlobals.getCountryData()
+      .map(c => ({ iso: c.iso2.toUpperCase(), name: c.name.replace(/\s*\(.*\)\s*$/, "") }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    $("fCountry").innerHTML = list.map(c => `<option value="${c.iso}">${c.name}</option>`).join("");
+    $("fCountry").value = "IN";
+    $("fMobile").addEventListener("countrychange", () => {
+      const d = iti.getSelectedCountryData(); if (d && d.iso2 && !$("fCountry").dataset.touched) $("fCountry").value = d.iso2.toUpperCase();
+    });
+    $("fCountry").addEventListener("change", () => $("fCountry").dataset.touched = "1");
+  }
+  function prefillReg() {
+    setupReg();
+    if (!$("fName").value && me && me.google && me.google.name) $("fName").value = me.google.name;
+  }
+  $("bReg").onclick = async () => {
+    const name = $("fName").value.trim();
+    let mobile = $("fMobile").value.trim();
+    if (iti) { const n = iti.getNumber(); if (n) mobile = n; }
+    const sel = $("fCountry"); const cc = sel.value; const cn = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
+    if (!name || mobile.replace(/\D/g, "").length < 6 || !cc) { $("regMsg").innerHTML = '<span class="err">' + t("regNeed") + "</span>"; return; }
+    $("bReg").disabled = true;
+    try {
+      const script = LANG_SCRIPT[L] || "ta";
+      await api("/rn/register", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ display_name: name, mobile, country_code: cc, country_name: cn, anonymous: $("fAnon").checked, ui_script: script }) });
+      $("regMsg").textContent = ""; await loadMe();
+    } catch (e) { $("regMsg").innerHTML = '<span class="err">' + e.message + "</span>"; }
+    $("bReg").disabled = false;
+  };
+
+  // ---------------- guided recording (as tested on ramanama_test.html) ----------------
+  const OUT_RATE = 22050, KBPS = 32, COUNTDOWN = 3, HOP_MS = 10;
+  let target = 18, period = 1.2;
+  let ctx = null, stream = null, src = null, proc = null, mute = null, wake = null;
+  let chunks = [], sr = 48000, samples = 0, recT0 = 0, firstBeat = 0, raf = 0;
+  let running = false, busy = false, done = 0, lastBeat = -1;
+  let hop = 480, rest = new Float32Array(0), frames = [];
+  let mp3 = null, mp3Secs = 0, silentBeats = [];
+
+  function pick(groupId, attr, cb) {
+    document.querySelectorAll("#" + groupId + " button").forEach(b => b.onclick = () => {
+      if (running || busy) return;
+      document.querySelectorAll("#" + groupId + " button").forEach(x => x.classList.remove("on"));
+      b.classList.add("on"); cb(b.dataset[attr]);
+    });
+  }
+  pick("tgts", "n", v => { target = +v; showCount(0); });
+  pick("paces", "p", v => { period = +v; });
+  function showCount(n) { $("cnt").textContent = n; $("tgt").textContent = target; $("rem").textContent = t("rem", { n: target - n }); }
+
+  function feed(x) {
+    let buf = x;
+    if (rest.length) { buf = new Float32Array(rest.length + x.length); buf.set(rest); buf.set(x, rest.length); }
+    let i = 0;
+    for (; i + hop <= buf.length; i += hop) {
+      let s = 0; for (let k = i; k < i + hop; k++) s += buf[k] * buf[k];
+      const db = 10 * Math.log10(s / hop + 1e-12);
+      frames.push(db);
+      $("lvl").style.width = Math.max(0, Math.min(100, (db + 70) * 1.6)) + "%";
+    }
+    rest = buf.slice(i);
+  }
+  function loop() {
+    if (!running) return;
+    const tm = ctx.currentTime, c = $("circle");
+    if (tm < firstBeat) {
+      const left = Math.ceil((firstBeat - tm) / period);
+      const frac = 1 - ((firstBeat - tm) / period - (left - 1));
+      c.classList.add("cd"); c.classList.remove("beat"); c.textContent = frac < 0.5 ? left : "";
+      $("pb").style.width = (100 * frac) + "%";
+    } else {
+      const b = Math.floor((tm - firstBeat) / period);
+      if (b >= target) {
+        c.classList.remove("beat"); c.textContent = ""; $("pb").style.width = "100%";
+        if (tm >= firstBeat + target * period + 0.4) { finish(true); return; }
+      } else {
+        const frac = ((tm - firstBeat) % period) / period, on = frac < 0.5;
+        c.classList.remove("cd"); c.textContent = on ? t("nama") : ""; c.classList.toggle("beat", on);
+        c.style.transform = "scale(" + (on ? 1.08 - 0.08 * frac / 0.5 : 1) + ")";
+        $("pb").style.width = (100 * frac) + "%";
+        if (b !== lastBeat) { lastBeat = b; done = b + 1; showCount(done); $("recMsg").textContent = t("sayNow"); }
+      }
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  $("bGo").onclick = () => running ? finish(false) : start();
+
+  async function start() {
+    resetRec();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    } catch (e) { $("recMsg").innerHTML = '<span class="err">' + t("micNo") + "</span>"; return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC(); await ctx.resume();
+    sr = ctx.sampleRate; hop = Math.round(sr * HOP_MS / 1000);
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(2048, 1, 1);
+    mute = ctx.createGain(); mute.gain.value = 0;
+    proc.onaudioprocess = e => {
+      if (!running) return;
+      if (samples === 0) recT0 = e.playbackTime || ctx.currentTime;
+      const x = new Float32Array(e.inputBuffer.getChannelData(0));
+      chunks.push(x); samples += x.length; feed(x);
+    };
+    src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+    try { wake = await navigator.wakeLock.request("screen"); } catch (e) { wake = null; }
+    running = true; busy = true;
+    firstBeat = ctx.currentTime + COUNTDOWN * period;
+    $("bGo").textContent = t("stop"); $("bGo").classList.add("stop");
+    $("recMsg").textContent = t("getReady");
+    $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    raf = requestAnimationFrame(loop);
+  }
+  function finish(complete) {
+    if (!running) return;
+    running = false; cancelAnimationFrame(raf);
+    try { proc.disconnect(); src.disconnect(); mute.disconnect(); } catch (e) {}
+    stream.getTracks().forEach(tr => tr.stop());
+    const cref = ctx; setTimeout(() => cref.close(), 200);
+    if (wake) { wake.release().catch(() => {}); wake = null; }
+    const c = $("circle"); c.classList.remove("beat", "cd"); c.style.transform = ""; c.textContent = t("nama");
+    $("bGo").textContent = t("start"); $("bGo").classList.remove("stop"); $("bGo").disabled = true;
+    $("lvl").style.width = "0"; $("pb").style.width = "0";
+    $("recMsg").innerHTML = complete ? t("done", { n: target }) : '<span class="warn">' + t("early", { d: done, n: target }) + "</span>";
+    encode(complete);
+  }
+  function resetRec() {
+    chunks = []; samples = 0; rest = new Float32Array(0); frames = []; done = 0; lastBeat = -1;
+    mp3 = null; recDone = false; $("vReview").hidden = true; $("subMsg").textContent = ""; $("fConsent").checked = false;
+    $("bSubmit").disabled = true; showCount(0);
+  }
+  function beatCheck(n) {
+    const s = frames.slice().sort((a, b) => a - b);
+    const floor = s.length ? s[Math.floor(s.length * 0.1)] : -70, thr = Math.max(floor + 12, -60), silent = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.round((firstBeat - recT0 + i * period) * 100), b = Math.round((firstBeat - recT0 + (i + 1) * period) * 100);
+      let v = 0, tot = 0; for (let k = a; k < b && k < frames.length; k++) { tot++; if (frames[k] > thr) v++; }
+      if (!tot || v / tot < 0.2) silent.push(i + 1);
+    }
+    return silent;
+  }
+  async function encode(complete) {
+    $("vReview").hidden = false; $("revMsg").textContent = t("making");
+    const all = new Float32Array(samples); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
+    const startS = Math.max(0, Math.round((firstBeat - recT0 - 0.3) * sr));
+    const endS = Math.min(samples, Math.round((firstBeat - recT0 + done * period + 0.4) * sr));
+    const n = Math.max(0, endS - startS), ratio = sr / OUT_RATE, m = Math.floor(n / ratio);
+    const pcm = new Float32Array(m); let pk = 0;
+    for (let i = 0; i < m; i++) {
+      const a = startS + Math.floor(i * ratio), b = Math.max(a + 1, startS + Math.floor((i + 1) * ratio));
+      let s = 0; for (let k = a; k < b; k++) s += all[k];
+      const v = s / (b - a); pcm[i] = v; if (Math.abs(v) > pk) pk = Math.abs(v);
+    }
+    const g = pk > 0 ? Math.min(4, 0.89 / pk) : 1, i16 = new Int16Array(m);
+    for (let i = 0; i < m; i++) i16[i] = Math.max(-32767, Math.min(32767, pcm[i] * g * 32767));
+    const enc = new lamejs.Mp3Encoder(1, OUT_RATE, KBPS), parts = [];
+    for (let i = 0; i < m; i += 1152) {
+      const b = enc.encodeBuffer(i16.subarray(i, i + 1152)); if (b.length) parts.push(b);
+      if ((i / 1152) % 300 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+    const f = enc.flush(); if (f.length) parts.push(f);
+    mp3 = new Blob(parts, { type: "audio/mpeg" }); mp3Secs = m / OUT_RATE;
+    $("revAudio").src = URL.createObjectURL(mp3);
+    silentBeats = beatCheck(done);
+    $("revMsg").innerHTML = silentBeats.length ? '<span class="warn">' + t("noVoice", { n: silentBeats.length }) + "</span>" : "";
+    recDone = complete && done === target;
+    $("bSubmit").disabled = !(recDone && $("fConsent").checked);
+    $("bGo").disabled = false; busy = false;
+    $("vReview").scrollIntoView({ behavior: "smooth", block: "start" });
+    ensureTurnstile();
+  }
+  $("fConsent").onchange = () => { $("bSubmit").disabled = !(recDone && mp3 && $("fConsent").checked); };
+  $("bAgain").onclick = () => { resetRec(); $("recMsg").textContent = t("ready"); $("stage").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("bSubmit").onclick = async () => {
+    if (!mp3 || !$("fConsent").checked) return;
+    if (!googleMode()) { $("bSubmit").disabled = true; return directSubmit(); }
+    $("bSubmit").disabled = true; $("subMsg").textContent = t("sending");
+    try {
+      const q = new URLSearchParams({ count: target, pace: period, dur: mp3Secs.toFixed(1), silent: silentBeats.join(" "), consent: CONSENT });
+      const j = await api("/rn/upload?" + q.toString(), { method: "POST", headers: { "Content-Type": "audio/mpeg" }, body: mp3 });
+      resetRec(); await loadMe();
+      $("stThanks").textContent = t("thanks", { no: j.no }); $("stThanks").hidden = false;
+      $("cardMe").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      $("subMsg").innerHTML = '<span class="err">' + e.message + "</span>"; $("bSubmit").disabled = false;
+    }
+  };
+
+  // ---------------- direct recording (no sign-in) ----------------
+  const TS_SITEKEY = "0x4AAAAAAGovmaNDpjacsgyI";
+  let sess = null, mine = null, view = "rec", recordMore = false, remind = null;
+  try { sess = localStorage.getItem("rnSession") || null; } catch (e) {}
+  const err = m => '<span class="err">' + String(m).replace(/</g, "&lt;") + "</span>";
+  const googleMode = () => !!(token && me);
+
+  async function dapi(path, opts = {}) {
+    const h = Object.assign({}, opts.headers || {});
+    if (sess) h["X-RN-Session"] = sess;
+    const r = await fetch(W + path, Object.assign({}, opts, { headers: h }));
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401 && sess) { forgetPhone(true); throw new Error(j.error || t("errGen")); }
+    if (!r.ok || j.ok === false) throw new Error(j.error || t("errGen"));
+    return j;
+  }
+  function keepSession(s) { sess = s; try { localStorage.setItem("rnSession", s); } catch (e) {} }
+  function forgetPhone(silent) {
+    if (!silent && sess) fetch(W + "/rn/logout", { method: "POST", headers: { "X-RN-Session": sess } }).catch(() => {});
+    sess = null; mine = null; remind = null; recordMore = false; view = "rec";
+    try { localStorage.removeItem("rnSession"); } catch (e) {}
+    // a fresh, empty form for the next person on this phone
+    ["dName", "dEmail", "dPin", "dPin2"].forEach(id => $(id).value = "");
+    if (iti2) iti2.setNumber(""); else $("dMobile").value = "";
+    $("dAnon").checked = false; delete $("dName").dataset.filled;
+    renderState();
+  }
+  async function loadMine() {
+    if (!sess) { mine = null; return; }
+    try { mine = await dapi("/rn/mine"); } catch (e) { mine = null; }
+  }
+
+  // phone number box + country list (the same widget the Google form uses)
+  let iti2 = null;
+  function setupDirect() {
+    if (iti2 || !window.intlTelInput) return;
+    iti2 = window.intlTelInput($("dMobile"), {
+      initialCountry: "in", preferredCountries: ["in", "us", "gb", "sg", "ae", "au", "ca", "my"], separateDialCode: true,
+      utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/js/utils.js"
+    });
+    const list = window.intlTelInputGlobals.getCountryData()
+      .map(c => ({ iso: c.iso2.toUpperCase(), name: c.name.replace(/\s*\(.*\)\s*$/, "") }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    $("dCountry").innerHTML = list.map(c => `<option value="${c.iso}">${c.name}</option>`).join("");
+    $("dCountry").value = "IN";
+    $("dMobile").addEventListener("countrychange", () => {
+      const d = iti2.getSelectedCountryData(); if (d && d.iso2 && !$("dCountry").dataset.touched) $("dCountry").value = d.iso2.toUpperCase();
+    });
+    $("dCountry").addEventListener("change", () => $("dCountry").dataset.touched = "1");
+    $("dEmail").addEventListener("input", pinBoxShow);
+  }
+  // the PIN is asked only when there is no email (and this person has no PIN or email yet)
+  function pinBoxShow() {
+    const known = mine && mine.profile && (mine.profile.has_pin || mine.profile.has_email);
+    $("dPinBox").hidden = !!$("dEmail").value.trim() || !!known;
+  }
+  function prefillDirect() {
+    setupDirect();
+    const p = mine && mine.profile;
+    if (p && !$("dName").dataset.filled) {
+      $("dName").value = p.display_name || "";
+      if (p.mobile) { if (iti2) iti2.setNumber(p.mobile); else $("dMobile").value = p.mobile; }
+      if (p.country_code) { $("dCountry").value = p.country_code; $("dCountry").dataset.touched = "1"; }
+      $("dAnon").checked = !!p.anonymous;
+      $("dName").dataset.filled = "1";
+    }
+    $("dKnown").hidden = !p;
+    if (p) $("dKnown").textContent = t("remembered") + (p.email ? " · " + p.email : "");
+    pinBoxShow();
+  }
+  function directForm() {
+    const name = $("dName").value.trim();
+    let mobile = $("dMobile").value.trim();
+    if (iti2) { const n = iti2.getNumber(); if (n) mobile = n; }
+    const sel = $("dCountry"); const cc = sel.value; const cn = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
+    const email = $("dEmail").value.trim();
+    const pin = $("dPinBox").hidden ? "" : $("dPin").value.trim(), pin2 = $("dPin2").value.trim();
+    if (!name || mobile.replace(/\D/g, "").length < 6 || !cc) return { err: t("regNeed") };
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { err: t("emailBad") };
+    if (!$("dPinBox").hidden) {
+      if (!pin && !email) return { err: t("needEP") };
+      if (pin && (!/^\d{4}$/.test(pin) || pin !== pin2)) return { err: t("pinBad") };
+    }
+    return { name, mobile, cc, cn, email, pin, anon: $("dAnon").checked };
+  }
+
+  // Turnstile (Cloudflare's quiet "are you human" check), shown above Submit
+  let tsId = null;
+  function ensureTurnstile() {
+    if (googleMode()) { $("tsBox").hidden = true; return; }
+    $("tsBox").hidden = false;
+    if (tsId !== null || !window.turnstile) return;
+    tsId = window.turnstile.render("#tsBox", { sitekey: TS_SITEKEY, theme: "light", language: L === "hi" ? "hi" : L === "ta" ? "ta" : "auto" });
+  }
+  async function directSubmit() {
+    const f = directForm();
+    if (f.err) { $("subMsg").innerHTML = err(f.err); $("dMsg").innerHTML = err(f.err); $("vDirect").scrollIntoView({ behavior: "smooth", block: "start" }); $("bSubmit").disabled = false; return; }
+    const ts = window.turnstile && tsId !== null ? window.turnstile.getResponse(tsId) : "";
+    if (!ts) { $("subMsg").innerHTML = err(t("tsWait")); $("bSubmit").disabled = false; return; }
+    $("dMsg").textContent = ""; $("subMsg").textContent = t("sending");
+    const fd = new FormData();
+    const add = { name: f.name, mobile: f.mobile, country_code: f.cc, country_name: f.cn, email: f.email, pin: f.pin,
+                  anon: f.anon ? "1" : "0", script: LANG_SCRIPT[L] || "ta", count: target, pace: period,
+                  dur: mp3Secs.toFixed(1), silent: silentBeats.join(" "), consent: CONSENT, ts };
+    for (const [k, v] of Object.entries(add)) fd.append(k, String(v));
+    fd.append("audio", mp3, "rama.mp3");
+    try {
+      const j = await dapi("/rn/direct-upload", { method: "POST", body: fd });
+      if (j.session) keepSession(j.session);
+      remind = j.pin_set ? { no: j.no, m: f.mobile, p: f.pin } : null;
+      $("dPin").value = ""; $("dPin2").value = "";
+      resetRec(); recordMore = false; view = "rec";
+      await loadMine(); renderState();
+      $("mMsg").innerHTML = '<span class="ok">' + t("thanks", { no: j.no }) + "</span>";
+      $("cardMe").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      $("subMsg").innerHTML = err(e.message); $("bSubmit").disabled = false;
+    }
+    if (window.turnstile && tsId !== null) window.turnstile.reset(tsId);
+  }
+
+  // my recordings list
+  function fillMine() {
+    const m = mine, p = m.profile || {};
+    $("mKnown").textContent = t("remembered") + (p.display_name ? " · " + p.display_name : "") + (p.email ? " · " + p.email : "");
+    $("mTot").textContent = t("mineTot", { r: m.totals.recordings, n: m.totals.nama, a: m.totals.accepted });
+    $("mList").innerHTML = m.items.map(i => {
+      const live = i.status === "PENDING" || i.status === "APPROVED";
+      const st = i.status === "PENDING" && !p.has_email ? t("PENDING_NE", { no: i.no, n: i.count }) : t(i.status, { no: i.no, n: i.count });
+      return `<div class="item" data-id="${i.id}">
+        <div class="status">${st}</div>
+        ${i.status === "REJECTED" && i.reason ? `<div class="warn">${t("reason", { r: rsTx(i.reason) }).replace(/</g, "&lt;")}</div>` : ""}
+        ${i.plays ? `<div class="stats">${t("plays", { p: i.plays.total, c: i.plays.countries, n: i.plays.nama, t: i.plays.today })}</div>` : ""}
+        ${live ? `<button class="btn2 iListen">${t("listen")}</button> <button class="btn2 red iDel">${t("withdraw")}</button>
+                  <audio controls preload="none" hidden></audio>
+                  <div class="confirm" hidden>${t("wSure")}<br><button class="btn2 red iYes">${t("yes")}</button><button class="btn2 iNo">${t("no")}</button></div>` : ""}
+      </div>`;
+    }).join("");
+    const full = m.today >= m.limit;
+    $("mCap").textContent = full ? t("capFull", { n: m.limit }) : t("capNote", { n: m.limit });
+    $("bMore").hidden = full;
+    $("mList").querySelectorAll(".item").forEach(el => {
+      const id = el.dataset.id, q = s => el.querySelector(s);
+      if (!q(".iListen")) return;
+      q(".iListen").onclick = async () => {
+        const a = q("audio");
+        try {
+          const r = await fetch(W + "/rn/mine-audio?id=" + id, { headers: { "X-RN-Session": sess } });
+          if (!r.ok) return;
+          if ((r.headers.get("content-type") || "").includes("json")) a.src = (await r.json()).url;
+          else a.src = URL.createObjectURL(await r.blob());
+          a.hidden = false; q(".iListen").hidden = true; a.play().catch(() => {});
+        } catch (e) {}
+      };
+      q(".iDel").onclick = () => { q(".confirm").hidden = false; };
+      q(".iNo").onclick = () => { q(".confirm").hidden = true; };
+      q(".iYes").onclick = async () => {
+        try { await dapi("/rn/mine-withdraw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: +id }) });
+              await loadMine(); renderState(); }
+        catch (e) { $("mMsg").innerHTML = err(e.message); }
+      };
+    });
+  }
+  function fillRemind() {
+    $("vRemind").hidden = !remind;
+    if (!remind) return;
+    const url = "https://arulicheyal.org/ramanama.html";
+    $("remTx").textContent = t("remTx", { no: remind.no, m: remind.m, p: remind.p });
+    $("aWa").href = "https://wa.me/?text=" + encodeURIComponent(t("waMsg", { url, m: remind.m, p: remind.p }));
+    $("bCopy").onclick = async () => {
+      try { await navigator.clipboard.writeText(t("waMsg", { url, m: remind.m, p: remind.p })); $("bCopy").textContent = t("copied"); } catch (e) {}
+    };
+  }
+  $("bMore").onclick = () => { recordMore = true; remind = null; $("mMsg").textContent = ""; renderState(); $("vDirect").scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  // open my recordings
+  $("bOSend").onclick = async () => {
+    const id = $("oId").value.trim();
+    if (!id) { $("oMsg").innerHTML = err(t("openWho")); return; }
+    $("bOSend").disabled = true; $("oMsg").textContent = t("sending");
+    try { const j = await dapi("/rn/otp-send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+          $("oMsg").innerHTML = '<span class="ok">' + t("codeSent", { e: j.to }) + "</span>"; $("oCodeBox").hidden = false; $("oCode").focus(); }
+    catch (e) { $("oMsg").innerHTML = err(e.message); }
+    $("bOSend").disabled = false;
+  };
+  async function opened(j) { keepSession(j.session); view = "rec"; recordMore = false; await loadMine(); renderState(); $("cardMe").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  $("bOVerify").onclick = async () => {
+    try { await opened(await dapi("/rn/otp-verify", { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify({ id: $("oId").value.trim(), code: $("oCode").value.trim() }) })); }
+    catch (e) { $("oMsg").innerHTML = err(e.message); }
+  };
+  $("bOPin").onclick = async () => {
+    try { await opened(await dapi("/rn/pin-login", { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify({ mobile: $("oId").value.trim(), pin: $("oPin").value.trim() }) })); }
+    catch (e) { $("oMsg").innerHTML = err(e.message); }
+  };
+
+  // the small links under the card
+  function fillLinks() {
+    const L2 = [];
+    if (view === "open" || view === "google") L2.push(`<a data-go="rec">${t("back")}</a>`);
+    else {
+      if (!sess) L2.push(`<a data-go="open">${t("myRec")}</a>`);
+      else if (recordMore) L2.push(`<a data-go="mine">${t("myRec")}</a>`);
+      if (sess) L2.push(`<a data-go="forget">${t("forget")}</a>`);
+      L2.push(`<a data-go="google">${t("google")}</a>`);
+    }
+    $("vLinks").innerHTML = L2.join(" · ");
+    $("vLinks").querySelectorAll("a").forEach(a => a.onclick = () => {
+      const g = a.dataset.go;
+      if (g === "forget") return forgetPhone(false);
+      if (g === "mine") { recordMore = false; view = "rec"; }
+      else view = g;
+      $("oMsg").textContent = ""; renderState();
+      if (g === "google") waitGoogle(renderGoogleButton);
+    });
+  }
+
+  // ---------------- listening part: words ----------------
+  Object.assign(T.ta, {
+    pmH: "ராம் என்றால் என்ன – நமது மாண்புமிகு இந்தியப் பிரதமர் கூறியபடி",
+    taraka: "ராம நாமமே தாரக மந்திரம் – பிறவிக் கடலைக் கடத்துவிக்கும் நாமம். சொன்னாலும், கேட்டாலும், நினைத்தாலும் போதும்.",
+    listenSub: "உலகெங்கும் உள்ள அடியார்களின் குரல்கள் – ஒன்றன்பின் ஒன்றாக, இடைவிடாமல்.",
+    play: "கேளுங்கள்", pause: "நிறுத்து", devotee: "ஒரு அடியார்",
+    idle: "▶ அழுத்துங்கள் – அடியார்களின் குரல்கள் தொடர்ந்து ஒலிக்கும்.",
+    empty: "இன்னும் குரல்கள் சேர்க்கப்படவில்லை – கீழே முதலாவதாக உங்கள் குரலைச் சமர்ப்பியுங்கள்.",
+    loading: "ஏற்றுகிறது…", netErr: "இணைப்பில் சிக்கல் – மீண்டும் ▶ அழுத்துங்கள்.",
+    nowNo: "{no} · {n} ராம",
+    gs: "வங்கியில் {v} குரல்கள் · {c} நாடுகள் · {n} ராம நாமம்",
+    gsToday: "இன்று {p} முறை ஒலித்தது · {lc} நாடுகளில் கேட்கப்பட்டது",
+    teachH: "ராம நாமம் – ஸ்ரீ மஹா பெரியவா அருளியவை",
+    teachCredit: "ஸ்ரீ மஹா பெரியவாளின் அருளுரைகளை அடிப்படையாகக் கொண்டது.",
+    faqH: "அடிக்கடி கேட்கப்படும் கேள்விகள்"
+  });
+  Object.assign(T.hi, {
+    pmH: "राम क्या है – भारत के हमारे माननीय प्रधानमंत्री जी के शब्दों में",
+    taraka: "राम नाम ही तारक मंत्र है – जन्म-मृत्यु के सागर से पार कराने वाला नाम। इसे जपना, सुनना, स्मरण करना ही पर्याप्त है।",
+    listenSub: "विश्व भर के भक्तों की आवाज़ें – एक के बाद एक, निरंतर।",
+    play: "सुनें", pause: "रोकें", devotee: "एक भक्त",
+    idle: "▶ दबाइए – भक्तों की आवाज़ें लगातार बजती रहेंगी।",
+    empty: "अभी कोई आवाज़ नहीं जुड़ी – नीचे सबसे पहले अपनी आवाज़ अर्पित करें।",
+    loading: "लोड हो रहा है…", netErr: "कनेक्शन में समस्या – फिर से ▶ दबाएँ।",
+    nowNo: "{no} · {n} राम",
+    gs: "बैंक में {v} आवाज़ें · {c} देश · {n} राम नाम",
+    gsToday: "आज {p} बार बजा · {lc} देशों में सुना गया",
+    teachH: "राम नाम – श्री महा पेरियवा के उपदेश",
+    teachCredit: "श्री महा पेरियवा के प्रवचनों पर आधारित।",
+    faqH: "अक्सर पूछे जाने वाले प्रश्न"
+  });
+  Object.assign(T.en, {
+    pmH: "What is Ram – as told by our Honourable Prime Minister of India",
+    taraka: "Rama Nama is the Taraka Mantra – the Name that carries us across the ocean of birth and death. Chanting it, hearing it, even remembering it, is enough.",
+    listenSub: "Voices of devotees from around the world – one after another, without end.",
+    play: "Listen", pause: "Pause", devotee: "A devotee",
+    idle: "Press ▶ – devotees' voices will play on, one after another.",
+    empty: "No voices yet – be the first to offer yours below.",
+    loading: "Loading…", netErr: "Connection problem – press ▶ again.",
+    nowNo: "{no} · {n} Rama",
+    gs: "{v} voices in the bank · {c} countries · {n} Rama Nama",
+    gsToday: "Played {p} times today · heard in {lc} countries",
+    teachH: "Rama Nama – teachings of Sri Maha Periyava",
+    teachCredit: "Based on the discourses of Sri Maha Periyava.",
+    faqH: "Questions and answers"
+  });
+
+  const TEACH = {
+    ta: [
+      ["இரண்டு தாரக நாமங்கள்", "பிறவிக் கடலைக் கடத்துவிக்கும் தாரக மந்திரங்கள் இரண்டு – ப்ரணவம் (ஓம்) மற்றும் ராம நாமம் என்று பெரியவா அருளினார். ஓம் கடுமையான நியமங்களுடன் ஜபிக்கப்படுவது; ராம நாமமோ யார் வேண்டுமானாலும், எப்போது வேண்டுமானாலும், எங்கு வேண்டுமானாலும் சொல்லலாம்."],
+      ["ஓம் முன்னொட்டு தேவையில்லை", "பெரும்பாலான மந்திரங்கள் 'ஓம்' என்று தொடங்கும். ராம நாமத்துக்கு முன் ஓம் தேவையில்லை; ஆயினும் அது தானே முழுமையான மந்திரம். 'ராம' என்று சொன்னாலே போதும்."],
+      ["கலியுகத்தின் புகலிடம்", "விரிவான அனுஷ்டானங்கள் கடினமான இந்தக் கலியுகத்தில், பகவந் நாமத்தைச் சொல்வதே எளிய, உறுதியான வழி. ராம நாமம் துயர் நீக்கும், மனத்தைத் தூய்மையாக்கும், இம்மையில் நலனும் மறுமையில் மோக்ஷமும் அருளும்."],
+      ["துக்கிரிப் பாட்டி", "சிறு வயதிலேயே கணவனை இழந்த ஒரு பெண்ணை ஊரார் ஒதுக்கி, 'துக்கிரி' (அதிர்ஷ்டமில்லாதவள்) என்று அழைத்தனர் என்று பெரியவா கூறினார். மனக்கசப்பின்றி, அவள் நாள் முழுவதும் ராம நாமத்தையே ஜபித்து வந்தாள். ஒருநாள் தாங்க முடியாத வயிற்று வலியுடன் ஒரு சிறுவன் அவள் வீட்டுக்கு வந்தான்; ஒரு சிட்டிகை விபூதியில் ராம நாமம் ஜபித்து அவன் நெற்றியில் இட்டாள் – வலி உடனே நீங்கியது. அவளை ஒதுக்கிய அதே ஊர், அன்று முதல் அவளை 'ராம நாமப் பாட்டி' என்று போற்றியது. இதுவே நாமத்தின் மகிமை."],
+      ["ராம நாமம் – மனத்துக்கு மருந்து", "ராம நாமம் சொல்வதும் கேட்பதும் மனத்தை அமைதிப்படுத்தும், பயத்தையும் துயரத்தையும் தணிக்கும், சுற்றியுள்ளோருக்கும் சாந்தி தரும்."],
+      ["பல குரல்கள், ஒரே நாமம்", "உலகெங்கும் உள்ள அடியார்களின் குரல்களில் ராம நாமம் இடைவிடாமல் ஒலிக்கும்போது, அந்த இடமே அமைதியும் நல்ல அதிர்வுகளும் நிறைந்ததாகிறது. வீட்டிலும், பூஜை அறையிலும், பணியிடத்திலும் ஒலிக்கட்டும்."]
+    ],
+    hi: [
+      ["दो तारक नाम", "पेरियवा ने बताया कि जन्म-मृत्यु के सागर से पार कराने वाले तारक मंत्र दो हैं – प्रणव (ॐ) और राम नाम। ॐ का जप कठोर नियमों के साथ होता है; पर राम नाम कोई भी, कभी भी, कहीं भी ले सकता है।"],
+      ["ॐ लगाने की आवश्यकता नहीं", "अधिकांश मंत्र 'ॐ' से आरंभ होते हैं। राम नाम के आगे ॐ की आवश्यकता नहीं; फिर भी यह अपने आप में पूर्ण मंत्र है। केवल 'राम' कहना ही पर्याप्त है।"],
+      ["कलियुग का आश्रय", "इस कलियुग में, जब विस्तृत अनुष्ठान कठिन हैं, भगवन्नाम का जप ही सबसे सरल और निश्चित मार्ग है। राम नाम दुःख हरता है, मन को शुद्ध करता है, इस लोक में कल्याण और परलोक में मोक्ष देता है।"],
+      ["तुक्किरि पाट्टी", "पेरियवा ने एक ऐसी स्त्री की कथा सुनाई जो बचपन में ही विधवा हो गई थीं; गाँव वालों ने उन्हें अलग कर दिया और 'तुक्किरि' (अभागी) कहने लगे। बिना किसी कटुता के वे दिन भर राम नाम जपती रहीं। एक दिन असहनीय पेट-दर्द से पीड़ित एक बालक उनके द्वार आया; उन्होंने एक चुटकी विभूति पर राम नाम जपकर उसके माथे पर लगाई – दर्द तुरंत चला गया। जिस गाँव ने उन्हें ठुकराया था, वही अब उन्हें 'राम नाम पाट्टी' कहकर पूजने लगा। यही नाम की महिमा है।"],
+      ["राम नाम – मन की औषधि", "राम नाम जपना और सुनना मन को शांत करता है, भय और शोक को कम करता है, और आसपास के लोगों को भी शांति देता है।"],
+      ["अनेक स्वर, एक नाम", "जब विश्व भर के भक्तों के स्वरों में राम नाम निरंतर बजता है, तो वह स्थान शांति और शुभ स्पंदनों से भर जाता है। इसे घर में, पूजा-घर में, कार्यस्थल पर बजने दें।"]
+    ],
+    en: [
+      ["Two Taraka Namas", "Periyava taught that there are two Taraka mantras that carry us across the ocean of birth and death – Pranava (Om) and Rama Nama. Om is chanted under strict discipline; Rama Nama is open to everyone – anyone, at any time, in any place."],
+      ["No Om needed before it", "Most mantras begin with 'Om'. Rama Nama needs no Om before it, and yet it is a complete mantra in itself. Simply saying 'Rama' is enough."],
+      ["The refuge of Kali Yuga", "In this Kali Yuga, when elaborate rituals are hard to keep, chanting the Lord's Name is the simplest and surest path. Rama Nama removes sorrow, purifies the mind, and grants well-being here and moksha hereafter."],
+      ["Thukkiri Paati", "Periyava told of a girl widowed in childhood, whom her village shunned and called 'Thukkiri' – the unlucky one. Without bitterness, she spent her days chanting Rama Nama. One day a boy in unbearable stomach pain came to her door; she chanted Rama Nama over a pinch of vibhuti and applied it to his forehead, and the pain left him at once. The village that had shunned her now revered her as 'Rama Nama Paati'. Such is the glory of the Name."],
+      ["Rama Nama heals the mind", "Chanting and hearing Rama Nama calms the mind, eases fear and grief, and brings peace to those around us."],
+      ["Many voices, one Name", "When Rama Nama plays on without a break, in the voices of devotees from around the world, the place fills with peace and good vibrations. Let it play at home, in the pooja room, at work."]
+    ]
+  };
+  const FAQ = {
+    ta: [
+      ["இந்தப் பக்கம் என்ன?", "உலகெங்கும் உள்ள அடியார்களின் குரல்களில் ராம நாமத்தைச் சேமிக்கும் வங்கி இது. ஏற்கப்பட்ட ஒவ்வொரு குரலும் ஒரே தொடர் ஒலியில் சேர்ந்து, முடிவின்றி ஒலித்துக்கொண்டிருக்கும்."],
+      ["எப்படிக் கேட்பது?", "▶ அழுத்துங்கள். குரல்கள் ஒன்றன்பின் ஒன்றாக, மாறி மாறி, தொடர்ந்து ஒலிக்கும். வீட்டிலும், பூஜை அறையிலும், பணியிடத்திலும் ஒலிக்கவிடலாம்."],
+      ["என் குரலை எப்படிச் சமர்ப்பிப்பது?", "கீழே Google மூலம் உள்நுழைந்து ஒருமுறை பதிவு செய்யுங்கள். 18, 36 அல்லது 108 தேர்ந்தெடுத்து, வட்டம் ஒளிரும்போது 'ராம' சொல்லுங்கள். கேட்டுப் பார்த்துச் சமர்ப்பியுங்கள்."],
+      ["ஒன்றுக்கு மேல் சமர்ப்பிக்கலாமா?", "ஒவ்வொரு அடியாரும் ஒரு முறை மட்டுமே. சமர்ப்பிக்கும் முன் எத்தனை முறை வேண்டுமானாலும் மீண்டும் பதிவு செய்யலாம். உங்கள் பதிவு ஏற்கப்படாவிட்டால், மீண்டும் பதிவு செய்யும் வசதி தானே திறக்கும்."],
+      ["பதிவுகளை யார் சரிபார்க்கிறார்கள்?", "தன்னார்வலர்கள், பதிவில் ராம நாமம் மட்டுமே உள்ளது, வேறு எதுவும் இல்லை என்பதை மட்டும் கேட்டு உறுதிசெய்கிறார்கள். எண்ணிக்கை சரிபார்க்கப்படுவதில்லை – உங்கள் பக்தியே முக்கியம்."],
+      ["என் குரல் எங்கே ஒலிக்கும்?", "உலகின் எந்த இடத்திலும், எந்த நேரத்திலும் – இந்தப் பக்கத்தில், பின்னாளில் கோயில்களிலும். ஒலிக்கும்போது உங்கள் பெயர் (அல்லது நீங்கள் விரும்பினால் 'ஒரு அடியார்') மற்றும் நாடு காட்டப்படும். உங்கள் மின்னஞ்சலும் கைபேசி எண்ணும் ஒருபோதும் காட்டப்படாது."],
+      ["என் குரல் எத்தனை முறை ஒலித்தது என்று எப்படி அறிவது?", "உள்நுழைந்தால், 'என் பங்களிப்பு' பகுதியில் எத்தனை முறை, எத்தனை நாடுகளில் ஒலித்தது என்று காணலாம்."],
+      ["என் பதிவை நீக்க முடியுமா?", "முடியும் – 'என் பங்களிப்பு' பகுதியில் 'என் பதிவைத் திரும்பப் பெறு' அழுத்தினால் நீக்கப்படும்."],
+      ["கட்டணம் உண்டா?", "இல்லை. முற்றிலும் இலவசம், விளம்பரங்கள் இல்லை."]
+    ],
+    hi: [
+      ["यह पृष्ठ क्या है?", "यह विश्व भर के भक्तों की आवाज़ों में राम नाम का बैंक है। स्वीकृत हर आवाज़ एक ही निरंतर धारा में जुड़ती है, जो बिना रुके बजती रहती है।"],
+      ["कैसे सुनें?", "▶ दबाइए। आवाज़ें एक के बाद एक, बदल-बदल कर, लगातार बजेंगी। घर में, पूजा-घर में या कार्यस्थल पर बजने दें।"],
+      ["अपनी आवाज़ कैसे अर्पित करें?", "नीचे Google से साइन इन करें और एक बार पंजीकरण करें। 18, 36 या 108 चुनें और घेरा चमकने पर 'राम' बोलें। सुनकर अर्पित करें।"],
+      ["क्या एक से अधिक बार अर्पित कर सकते हैं?", "हर भक्त केवल एक बार। अर्पित करने से पहले जितनी बार चाहें फिर से रिकॉर्ड कर सकते हैं। यदि आपकी रिकॉर्डिंग स्वीकार न हो, तो फिर से रिकॉर्ड करने की सुविधा अपने-आप खुल जाएगी।"],
+      ["रिकॉर्डिंग कौन जाँचता है?", "स्वयंसेवक केवल यह सुनकर पक्का करते हैं कि रिकॉर्डिंग में राम नाम ही है, और कुछ नहीं। गिनती नहीं जाँची जाती – आपकी आस्था ही मुख्य है।"],
+      ["मेरी आवाज़ कहाँ बजेगी?", "विश्व में कहीं भी, किसी भी समय – इस पृष्ठ पर, और आगे चलकर मंदिरों में भी। बजते समय आपका नाम (या आप चाहें तो 'एक भक्त') और देश दिखेगा। आपका ईमेल और मोबाइल नंबर कभी नहीं दिखाया जाता।"],
+      ["मेरी आवाज़ कितनी बार बजी, कैसे जानें?", "साइन इन करने पर 'मेरा योगदान' में दिखेगा कि कितनी बार और कितने देशों में बजी।"],
+      ["क्या मैं अपनी रिकॉर्डिंग हटा सकता/सकती हूँ?", "हाँ – 'मेरा योगदान' में 'मेरी रिकॉर्डिंग वापस लें' दबाने पर हट जाएगी।"],
+      ["क्या कोई शुल्क है?", "नहीं। पूरी तरह निःशुल्क, कोई विज्ञापन नहीं।"]
+    ],
+    en: [
+      ["What is this page?", "A bank of Rama Nama in the voices of devotees from all over the world. Every accepted voice joins one continuous stream that plays without end."],
+      ["How do I listen?", "Press ▶. Voices play one after another, in changing order, continuously. Let it play at home, in the pooja room or at work."],
+      ["How do I offer my voice?", "Sign in with Google below and register once. Choose 18, 36 or 108 and say 'Rama' each time the circle glows. Listen to it, then submit."],
+      ["Can I offer more than once?", "Each devotee offers once. Before submitting you may record again as often as you like. If your recording is not accepted, recording opens again for you automatically."],
+      ["Who checks the recordings?", "Volunteers listen only to make sure the recording is Rama Nama and nothing else. The count is not checked – your devotion is what matters."],
+      ["Where will my voice be played?", "Anywhere in the world, at any time – on this page, and in future in temples too. Your name (or 'A devotee', if you choose) and your country are shown while it plays. Your email and mobile number are never shown."],
+      ["How do I see how often my voice was played?", "Once you sign in, 'My contribution' shows how many times it has played and in how many countries."],
+      ["Can I remove my recording?", "Yes – press 'Withdraw my recording' under 'My contribution' and it is deleted."],
+      ["Is there any fee?", "No. It is completely free, with no ads."]
+    ]
+  };
+  // ---------------- Telugu, Kannada, Malayalam, Gujarati, Bengali ----------------
+  T.te = {"title": "శ్రీ రామ నామ స్వర బ్యాంక్", "tag": "మీ స్వరంలో రామ నామం – ప్రపంచమంతా మారుమోగాలి", "listenH": "రామ నామం వినండి", "offerH": "మీ స్వరాన్ని సమర్పించండి", "myH": "నా సమర్పణ", "signinNote": "సమర్పించడానికి Google ద్వారా సైన్ ఇన్ చేయండి. ఒక్కొక్కరికి ఒక్కసారి మాత్రమే.", "signedAs": "సైన్ ఇన్: {e}", "signOut": "సైన్ అవుట్", "name": "పేరు (మీ స్వరం వినిపించేటప్పుడు చూపబడుతుంది)", "mobile": "మొబైల్ నంబర్", "country": "దేశం", "anon": "నా పేరు చూపవద్దు – 'ఒక భక్తుడు' అని చూపండి", "reg": "నమోదు చేయండి", "regNeed": "పేరు, మొబైల్ నంబర్, దేశం – మూడూ అవసరం.", "howMany": "ఎన్ని రామ?", "pace": "వేగం", "paces": ["నెమ్మదిగా", "మధ్యస్థం", "వేగంగా"], "nama": "రామ", "start": "ప్రారంభించండి", "stop": "ఆపండి", "rem": "ఇంకా {n}", "ready": "ప్రారంభించండి నొక్కిన తర్వాత 3 – 2 – 1 వస్తుంది.", "recNote": "వృత్తం వెలిగి అందులో రామ కనిపించినప్పుడు రామ అనండి; వృత్తం ఖాళీగా ఉన్నప్పుడు ఆగండి. చివరి రామ తర్వాత రికార్డింగ్ దానంతట అదే ఆగిపోతుంది. ఫోన్‌ను నోటి నుండి ఒక చేతి దూరంలో ఉంచండి.", "sayNow": "రామ కనిపించినప్పుడు అనండి…", "getReady": "సిద్ధంగా ఉండండి…", "done": "పూర్తయింది – {n} రామ.", "early": "{d} / {n} వద్ద ఆపబడింది.", "noVoice": "{n} చోట్ల స్వరం వినిపించలేదు – కావాలంటే మళ్ళీ రికార్డ్ చేయండి.", "micNo": "మైక్ అందుబాటులో లేదు. Chrome లో మైక్ అనుమతి ఇవ్వండి.", "making": "సిద్ధమవుతోంది…", "listenMine": "మీ రికార్డింగ్ వినండి", "consent": "నా స్వర రికార్డింగ్, నా పేరు (లేదా 'ఒక భక్తుడు') మరియు దేశంతో, ప్రపంచంలో ఎక్కడైనా, ఎప్పుడైనా వినిపించబడుతుందని నేను అంగీకరిస్తున్నాను.", "submit": "సమర్పించండి", "again": "మళ్ళీ రికార్డ్ చేయండి", "sending": "పంపుతోంది…", "thanks": "ధన్యవాదాలు! మీ స్వరం పరిశీలనకు పంపబడింది ({no}).", "PENDING": "{no} · {n} రామ – పరిశీలనలో ఉంది. ఆమోదించగానే ఈమెయిల్ వస్తుంది.", "APPROVED": "{no} · {n} రామ – బ్యాంకులో చేరింది, ప్రపంచమంతా వినిపిస్తోంది.", "REJECTED": "{no} – చేర్చలేకపోయాము. దయచేసి మళ్ళీ రికార్డ్ చేయండి.", "WITHDRAWN": "మీరు మీ రికార్డింగ్‌ను వెనక్కి తీసుకున్నారు. కావాలంటే మళ్ళీ రికార్డ్ చేయవచ్చు.", "reason": "కారణం: {r}", "plays": "{p} సార్లు వినిపించింది · {c} దేశాలు · మొత్తం {n} రామ నామాలు · ఈరోజు {t} సార్లు", "withdraw": "నా రికార్డింగ్‌ను వెనక్కి తీసుకోండి", "wSure": "ఖచ్చితమా? మీ రికార్డింగ్ తొలగించబడుతుంది.", "yes": "అవును, తొలగించండి", "no": "వద్దు", "errGen": "ఏదో పొరపాటు జరిగింది. కొంతసేపటి తర్వాత ప్రయత్నించండి.", "signAgain": "దయచేసి మళ్ళీ సైన్ ఇన్ చేయండి.", "pmH": "రామ్ అంటే ఏమిటి – భారతదేశ మన గౌరవనీయ ప్రధానమంత్రి గారి మాటల్లో", "taraka": "రామ నామమే తారక మంత్రం – జనన మరణ సాగరాన్ని దాటించే నామం. జపించినా, విన్నా, స్మరించినా చాలు.", "listenSub": "ప్రపంచవ్యాప్తంగా ఉన్న భక్తుల స్వరాలు – ఒకదాని తర్వాత ఒకటి, నిరంతరంగా.", "play": "వినండి", "pause": "ఆపండి", "devotee": "ఒక భక్తుడు", "idle": "▶ నొక్కండి – భక్తుల స్వరాలు నిరంతరం వినిపిస్తాయి.", "empty": "ఇంకా స్వరాలు చేరలేదు – క్రింద మొదటగా మీ స్వరాన్ని సమర్పించండి.", "loading": "లోడ్ అవుతోంది…", "netErr": "కనెక్షన్ సమస్య – మళ్ళీ ▶ నొక్కండి.", "nowNo": "{no} · {n} రామ", "gs": "బ్యాంకులో {v} స్వరాలు · {c} దేశాలు · {n} రామ నామాలు", "gsToday": "ఈరోజు {p} సార్లు వినిపించింది · {lc} దేశాల్లో వినబడింది", "teachH": "రామ నామం – శ్రీ మహా పెరియవా ఉపదేశాలు", "teachCredit": "శ్రీ మహా పెరియవా ప్రవచనాల ఆధారంగా.", "faqH": "తరచుగా అడిగే ప్రశ్నలు"};
+  TEACH.te = [["రెండు తారక నామాలు", "జనన మరణ సాగరాన్ని దాటించే తారక మంత్రాలు రెండు – ప్రణవం (ఓం) మరియు రామ నామం అని పెరియవా ఉపదేశించారు. ఓంకారాన్ని కఠిన నియమాలతో జపిస్తారు; రామ నామాన్ని మాత్రం ఎవరైనా, ఎప్పుడైనా, ఎక్కడైనా జపించవచ్చు."], ["ముందు ఓం అవసరం లేదు", "చాలా మంత్రాలు 'ఓం'తో ప్రారంభమవుతాయి. రామ నామానికి ముందు ఓం అవసరం లేదు; అయినా అది తనంతట తానే సంపూర్ణ మంత్రం. 'రామ' అంటే చాలు."], ["కలియుగ శరణం", "విస్తృత అనుష్ఠానాలు కష్టమైన ఈ కలియుగంలో, భగవన్నామ జపమే సులభమైన, నిశ్చితమైన మార్గం. రామ నామం దుఃఖాన్ని పోగొడుతుంది, మనస్సును శుద్ధి చేస్తుంది, ఇహంలో శ్రేయస్సును, పరంలో మోక్షాన్ని ప్రసాదిస్తుంది."], ["తుక్కిరి పాట్టి", "చిన్నతనంలోనే భర్తను కోల్పోయిన ఒక స్త్రీని ఊరివారు దూరం పెట్టి 'తుక్కిరి' (దురదృష్టవంతురాలు) అని పిలిచేవారని పెరియవా చెప్పారు. ఎలాంటి చేదు భావం లేకుండా ఆమె రోజంతా రామ నామమే జపిస్తూ ఉండేది. ఒకరోజు భరించలేని కడుపు నొప్పితో ఒక బాలుడు ఆమె ఇంటికి వచ్చాడు; ఆమె చిటికెడు విభూతిపై రామ నామం జపించి అతని నుదుటన పెట్టింది – నొప్పి వెంటనే తగ్గిపోయింది. ఆమెను దూరం పెట్టిన అదే ఊరు, ఆ రోజు నుండి ఆమెను 'రామ నామ పాట్టి' అని పూజించింది. ఇదే నామ మహిమ."], ["రామ నామం – మనస్సుకు ఔషధం", "రామ నామం జపించడం, వినడం మనస్సును శాంతపరుస్తుంది, భయాన్ని, దుఃఖాన్ని తగ్గిస్తుంది, చుట్టూ ఉన్నవారికీ శాంతినిస్తుంది."], ["అనేక స్వరాలు, ఒకే నామం", "ప్రపంచవ్యాప్తంగా ఉన్న భక్తుల స్వరాల్లో రామ నామం నిరంతరం వినిపిస్తున్నప్పుడు, ఆ ప్రదేశం శాంతితో, శుభ ప్రకంపనలతో నిండిపోతుంది. ఇంట్లో, పూజ గదిలో, పని ప్రదేశంలో వినిపించనివ్వండి."]];
+  FAQ.te = [["ఈ పేజీ ఏమిటి?", "ప్రపంచవ్యాప్తంగా ఉన్న భక్తుల స్వరాల్లో రామ నామాన్ని భద్రపరిచే బ్యాంకు ఇది. ఆమోదించబడిన ప్రతి స్వరం ఒకే నిరంతర ప్రవాహంలో చేరి, అంతులేకుండా వినిపిస్తూ ఉంటుంది."], ["ఎలా వినాలి?", "▶ నొక్కండి. స్వరాలు ఒకదాని తర్వాత ఒకటి, మారుతూ, నిరంతరం వినిపిస్తాయి. ఇంట్లో, పూజ గదిలో లేదా పని ప్రదేశంలో వినిపించనివ్వండి."], ["నా స్వరాన్ని ఎలా సమర్పించాలి?", "క్రింద Google ద్వారా సైన్ ఇన్ చేసి ఒక్కసారి నమోదు చేయండి. 18, 36 లేదా 108 ఎంచుకుని, వృత్తం వెలిగినప్పుడల్లా 'రామ' అనండి. విని, సమర్పించండి."], ["ఒకటి కంటే ఎక్కువ సార్లు సమర్పించవచ్చా?", "ప్రతి భక్తుడు ఒక్కసారి మాత్రమే. సమర్పించే ముందు ఎన్నిసార్లైనా మళ్ళీ రికార్డ్ చేయవచ్చు. మీ రికార్డింగ్ ఆమోదించబడకపోతే, మళ్ళీ రికార్డ్ చేసే సౌకర్యం దానంతట అదే తెరుచుకుంటుంది."], ["రికార్డింగ్‌లను ఎవరు పరిశీలిస్తారు?", "స్వచ్ఛంద సేవకులు, రికార్డింగ్‌లో రామ నామం మాత్రమే ఉంది, మరేమీ లేదు అని మాత్రమే విని నిర్ధారిస్తారు. సంఖ్యను లెక్కించరు – మీ భక్తియే ముఖ్యం."], ["నా స్వరం ఎక్కడ వినిపిస్తుంది?", "ప్రపంచంలో ఎక్కడైనా, ఎప్పుడైనా – ఈ పేజీలో, భవిష్యత్తులో ఆలయాల్లో కూడా. వినిపించేటప్పుడు మీ పేరు (లేదా మీరు కోరుకుంటే 'ఒక భక్తుడు') మరియు దేశం చూపబడతాయి. మీ ఈమెయిల్, మొబైల్ నంబర్ ఎప్పుడూ చూపబడవు."], ["నా స్వరం ఎన్నిసార్లు వినిపించిందో ఎలా తెలుసుకోవాలి?", "సైన్ ఇన్ చేస్తే, 'నా సమర్పణ' విభాగంలో ఎన్నిసార్లు, ఎన్ని దేశాల్లో వినిపించిందో చూడవచ్చు."], ["నా రికార్డింగ్‌ను తొలగించవచ్చా?", "అవును – 'నా సమర్పణ' లో 'నా రికార్డింగ్‌ను వెనక్కి తీసుకోండి' నొక్కితే తొలగించబడుతుంది."], ["ఏదైనా రుసుము ఉందా?", "లేదు. పూర్తిగా ఉచితం, ప్రకటనలు లేవు."]];
+  T.kn = {"title": "ಶ್ರೀ ರಾಮ ನಾಮ ಧ್ವನಿ ಬ್ಯಾಂಕ್", "tag": "ನಿಮ್ಮ ಧ್ವನಿಯಲ್ಲಿ ರಾಮ ನಾಮ – ಜಗತ್ತಿನಾದ್ಯಂತ ಮೊಳಗಲಿ", "listenH": "ರಾಮ ನಾಮ ಕೇಳಿ", "offerH": "ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಸಮರ್ಪಿಸಿ", "myH": "ನನ್ನ ಸಮರ್ಪಣೆ", "signinNote": "ಸಮರ್ಪಿಸಲು Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಒಮ್ಮೆ ಮಾತ್ರ.", "signedAs": "ಸೈನ್ ಇನ್: {e}", "signOut": "ಸೈನ್ ಔಟ್", "name": "ಹೆಸರು (ನಿಮ್ಮ ಧ್ವನಿ ಕೇಳಿಸುವಾಗ ತೋರಿಸಲಾಗುತ್ತದೆ)", "mobile": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ", "country": "ದೇಶ", "anon": "ನನ್ನ ಹೆಸರನ್ನು ತೋರಿಸಬೇಡಿ – 'ಒಬ್ಬ ಭಕ್ತ' ಎಂದು ತೋರಿಸಿ", "reg": "ನೋಂದಾಯಿಸಿ", "regNeed": "ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ದೇಶ – ಮೂರೂ ಅಗತ್ಯ.", "howMany": "ಎಷ್ಟು ರಾಮ?", "pace": "ವೇಗ", "paces": ["ನಿಧಾನ", "ಮಧ್ಯಮ", "ವೇಗ"], "nama": "ರಾಮ", "start": "ಪ್ರಾರಂಭಿಸಿ", "stop": "ನಿಲ್ಲಿಸಿ", "rem": "ಇನ್ನೂ {n}", "ready": "ಪ್ರಾರಂಭಿಸಿ ಒತ್ತಿದ ನಂತರ 3 – 2 – 1 ಬರುತ್ತದೆ.", "recNote": "ವೃತ್ತ ಬೆಳಗಿ ಅದರಲ್ಲಿ ರಾಮ ಕಾಣಿಸಿದಾಗ ರಾಮ ಎನ್ನಿ; ವೃತ್ತ ಖಾಲಿಯಾಗಿದ್ದಾಗ ನಿಲ್ಲಿಸಿ. ಕೊನೆಯ ರಾಮದ ನಂತರ ರೆಕಾರ್ಡಿಂಗ್ ತಾನಾಗಿಯೇ ನಿಲ್ಲುತ್ತದೆ. ಫೋನನ್ನು ಬಾಯಿಯಿಂದ ಒಂದು ಕೈ ಅಂತರದಲ್ಲಿ ಇಡಿ.", "sayNow": "ರಾಮ ಕಾಣಿಸಿದಾಗ ಹೇಳಿ…", "getReady": "ಸಿದ್ಧರಾಗಿ…", "done": "ಪೂರ್ಣ – {n} ರಾಮ.", "early": "{d} / {n} ರಲ್ಲಿ ನಿಲ್ಲಿಸಲಾಗಿದೆ.", "noVoice": "{n} ಕಡೆ ಧ್ವನಿ ಕೇಳಿಸಲಿಲ್ಲ – ಬೇಕಿದ್ದರೆ ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ.", "micNo": "ಮೈಕ್ ಲಭ್ಯವಿಲ್ಲ. Chrome ನಲ್ಲಿ ಮೈಕ್ ಅನುಮತಿ ನೀಡಿ.", "making": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ…", "listenMine": "ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್ ಕೇಳಿ", "consent": "ನನ್ನ ಧ್ವನಿ ರೆಕಾರ್ಡಿಂಗ್, ನನ್ನ ಹೆಸರು (ಅಥವಾ 'ಒಬ್ಬ ಭಕ್ತ') ಮತ್ತು ದೇಶದೊಂದಿಗೆ, ಜಗತ್ತಿನ ಎಲ್ಲಿಯಾದರೂ, ಯಾವಾಗಲಾದರೂ ಕೇಳಿಸಲಾಗುವುದು ಎಂಬುದನ್ನು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.", "submit": "ಸಮರ್ಪಿಸಿ", "again": "ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ", "sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…", "thanks": "ಧನ್ಯವಾದಗಳು! ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ ({no}).", "PENDING": "{no} · {n} ರಾಮ – ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ. ಅಂಗೀಕರಿಸಿದ ತಕ್ಷಣ ಇಮೇಲ್ ಬರುತ್ತದೆ.", "APPROVED": "{no} · {n} ರಾಮ – ಬ್ಯಾಂಕ್‌ಗೆ ಸೇರಿದೆ, ಜಗತ್ತಿನಾದ್ಯಂತ ಕೇಳಿಸುತ್ತಿದೆ.", "REJECTED": "{no} – ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ.", "WITHDRAWN": "ನೀವು ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್ ಅನ್ನು ಹಿಂಪಡೆದಿದ್ದೀರಿ. ಬೇಕಿದ್ದರೆ ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಬಹುದು.", "reason": "ಕಾರಣ: {r}", "plays": "{p} ಬಾರಿ ಕೇಳಿಸಿದೆ · {c} ದೇಶಗಳು · ಒಟ್ಟು {n} ರಾಮ ನಾಮ · ಇಂದು {t} ಬಾರಿ", "withdraw": "ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್ ಹಿಂಪಡೆಯಿರಿ", "wSure": "ಖಚಿತವೇ? ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್ ಅಳಿಸಲಾಗುತ್ತದೆ.", "yes": "ಹೌದು, ಅಳಿಸಿ", "no": "ಬೇಡ", "errGen": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.", "signAgain": "ದಯವಿಟ್ಟು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.", "pmH": "ರಾಮ್ ಎಂದರೇನು – ಭಾರತದ ನಮ್ಮ ಗೌರವಾನ್ವಿತ ಪ್ರಧಾನ ಮಂತ್ರಿಗಳ ಮಾತುಗಳಲ್ಲಿ", "taraka": "ರಾಮ ನಾಮವೇ ತಾರಕ ಮಂತ್ರ – ಜನನ ಮರಣ ಸಾಗರವನ್ನು ದಾಟಿಸುವ ನಾಮ. ಜಪಿಸಿದರೂ, ಕೇಳಿದರೂ, ಸ್ಮರಿಸಿದರೂ ಸಾಕು.", "listenSub": "ಜಗತ್ತಿನಾದ್ಯಂತದ ಭಕ್ತರ ಧ್ವನಿಗಳು – ಒಂದರ ನಂತರ ಒಂದು, ನಿರಂತರವಾಗಿ.", "play": "ಕೇಳಿ", "pause": "ನಿಲ್ಲಿಸಿ", "devotee": "ಒಬ್ಬ ಭಕ್ತ", "idle": "▶ ಒತ್ತಿ – ಭಕ್ತರ ಧ್ವನಿಗಳು ನಿರಂತರವಾಗಿ ಕೇಳಿಸುತ್ತವೆ.", "empty": "ಇನ್ನೂ ಧ್ವನಿಗಳು ಸೇರಿಲ್ಲ – ಕೆಳಗೆ ಮೊದಲಿಗರಾಗಿ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಸಮರ್ಪಿಸಿ.", "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…", "netErr": "ಸಂಪರ್ಕ ಸಮಸ್ಯೆ – ಮತ್ತೆ ▶ ಒತ್ತಿ.", "nowNo": "{no} · {n} ರಾಮ", "gs": "ಬ್ಯಾಂಕ್‌ನಲ್ಲಿ {v} ಧ್ವನಿಗಳು · {c} ದೇಶಗಳು · {n} ರಾಮ ನಾಮ", "gsToday": "ಇಂದು {p} ಬಾರಿ ಕೇಳಿಸಿದೆ · {lc} ದೇಶಗಳಲ್ಲಿ ಕೇಳಲಾಗಿದೆ", "teachH": "ರಾಮ ನಾಮ – ಶ್ರೀ ಮಹಾ ಪೆರಿಯವರ ಉಪದೇಶಗಳು", "teachCredit": "ಶ್ರೀ ಮಹಾ ಪೆರಿಯವರ ಪ್ರವಚನಗಳನ್ನು ಆಧರಿಸಿದೆ.", "faqH": "ಪದೇ ಪದೇ ಕೇಳುವ ಪ್ರಶ್ನೆಗಳು"};
+  TEACH.kn = [["ಎರಡು ತಾರಕ ನಾಮಗಳು", "ಜನನ ಮರಣ ಸಾಗರವನ್ನು ದಾಟಿಸುವ ತಾರಕ ಮಂತ್ರಗಳು ಎರಡು – ಪ್ರಣವ (ಓಂ) ಮತ್ತು ರಾಮ ನಾಮ ಎಂದು ಪೆರಿಯವರು ಉಪದೇಶಿಸಿದರು. ಓಂಕಾರವನ್ನು ಕಟ್ಟುನಿಟ್ಟಾದ ನಿಯಮಗಳೊಂದಿಗೆ ಜಪಿಸಲಾಗುತ್ತದೆ; ರಾಮ ನಾಮವನ್ನು ಮಾತ್ರ ಯಾರು ಬೇಕಾದರೂ, ಯಾವಾಗ ಬೇಕಾದರೂ, ಎಲ್ಲಿ ಬೇಕಾದರೂ ಜಪಿಸಬಹುದು."], ["ಮೊದಲು ಓಂ ಬೇಕಿಲ್ಲ", "ಹೆಚ್ಚಿನ ಮಂತ್ರಗಳು 'ಓಂ' ನಿಂದ ಪ್ರಾರಂಭವಾಗುತ್ತವೆ. ರಾಮ ನಾಮಕ್ಕೆ ಮೊದಲು ಓಂ ಬೇಕಿಲ್ಲ; ಆದರೂ ಅದು ತಾನೇ ಸಂಪೂರ್ಣ ಮಂತ್ರ. 'ರಾಮ' ಎಂದರೆ ಸಾಕು."], ["ಕಲಿಯುಗದ ಆಶ್ರಯ", "ವಿಸ್ತಾರವಾದ ಅನುಷ್ಠಾನಗಳು ಕಷ್ಟಕರವಾದ ಈ ಕಲಿಯುಗದಲ್ಲಿ, ಭಗವನ್ನಾಮ ಜಪವೇ ಸರಳವಾದ, ನಿಶ್ಚಿತವಾದ ಮಾರ್ಗ. ರಾಮ ನಾಮ ದುಃಖವನ್ನು ದೂರ ಮಾಡುತ್ತದೆ, ಮನಸ್ಸನ್ನು ಶುದ್ಧಗೊಳಿಸುತ್ತದೆ, ಇಹದಲ್ಲಿ ಶ್ರೇಯಸ್ಸನ್ನೂ ಪರದಲ್ಲಿ ಮೋಕ್ಷವನ್ನೂ ಕರುಣಿಸುತ್ತದೆ."], ["ತುಕ್ಕಿರಿ ಪಾಟ್ಟಿ", "ಬಾಲ್ಯದಲ್ಲೇ ಪತಿಯನ್ನು ಕಳೆದುಕೊಂಡ ಒಬ್ಬ ಸ್ತ್ರೀಯನ್ನು ಊರಿನವರು ದೂರವಿಟ್ಟು 'ತುಕ್ಕಿರಿ' (ದುರದೃಷ್ಟವಂತೆ) ಎಂದು ಕರೆಯುತ್ತಿದ್ದರು ಎಂದು ಪೆರಿಯವರು ಹೇಳಿದರು. ಯಾವ ಕಹಿಯೂ ಇಲ್ಲದೆ ಆಕೆ ದಿನವಿಡೀ ರಾಮ ನಾಮವನ್ನೇ ಜಪಿಸುತ್ತಿದ್ದಳು. ಒಂದು ದಿನ ಸಹಿಸಲಾಗದ ಹೊಟ್ಟೆನೋವಿನಿಂದ ಒಬ್ಬ ಬಾಲಕ ಆಕೆಯ ಮನೆಗೆ ಬಂದ; ಆಕೆ ಚಿಟಿಕೆ ವಿಭೂತಿಯ ಮೇಲೆ ರಾಮ ನಾಮ ಜಪಿಸಿ ಅವನ ಹಣೆಗೆ ಹಚ್ಚಿದಳು – ನೋವು ತಕ್ಷಣ ಮಾಯವಾಯಿತು. ಆಕೆಯನ್ನು ದೂರವಿಟ್ಟಿದ್ದ ಅದೇ ಊರು, ಅಂದಿನಿಂದ ಆಕೆಯನ್ನು 'ರಾಮ ನಾಮ ಪಾಟ್ಟಿ' ಎಂದು ಪೂಜಿಸಿತು. ಇದೇ ನಾಮದ ಮಹಿಮೆ."], ["ರಾಮ ನಾಮ – ಮನಸ್ಸಿಗೆ ಔಷಧ", "ರಾಮ ನಾಮವನ್ನು ಜಪಿಸುವುದು ಮತ್ತು ಕೇಳುವುದು ಮನಸ್ಸನ್ನು ಶಾಂತಗೊಳಿಸುತ್ತದೆ, ಭಯ ಮತ್ತು ದುಃಖವನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ, ಸುತ್ತಲಿನವರಿಗೂ ಶಾಂತಿ ನೀಡುತ್ತದೆ."], ["ಅನೇಕ ಧ್ವನಿಗಳು, ಒಂದೇ ನಾಮ", "ಜಗತ್ತಿನಾದ್ಯಂತದ ಭಕ್ತರ ಧ್ವನಿಗಳಲ್ಲಿ ರಾಮ ನಾಮ ನಿರಂತರವಾಗಿ ಕೇಳಿಸುವಾಗ, ಆ ಸ್ಥಳ ಶಾಂತಿ ಮತ್ತು ಶುಭ ಕಂಪನಗಳಿಂದ ತುಂಬುತ್ತದೆ. ಮನೆಯಲ್ಲಿ, ದೇವರ ಕೋಣೆಯಲ್ಲಿ, ಕೆಲಸದ ಸ್ಥಳದಲ್ಲಿ ಕೇಳಿಸಲಿ."]];
+  FAQ.kn = [["ಈ ಪುಟ ಏನು?", "ಜಗತ್ತಿನಾದ್ಯಂತದ ಭಕ್ತರ ಧ್ವನಿಗಳಲ್ಲಿ ರಾಮ ನಾಮವನ್ನು ಸಂಗ್ರಹಿಸುವ ಬ್ಯಾಂಕ್ ಇದು. ಅಂಗೀಕರಿಸಲಾದ ಪ್ರತಿಯೊಂದು ಧ್ವನಿಯೂ ಒಂದೇ ನಿರಂತರ ಪ್ರವಾಹದಲ್ಲಿ ಸೇರಿ, ಕೊನೆಯಿಲ್ಲದೆ ಕೇಳಿಸುತ್ತಲೇ ಇರುತ್ತದೆ."], ["ಹೇಗೆ ಕೇಳುವುದು?", "▶ ಒತ್ತಿ. ಧ್ವನಿಗಳು ಒಂದರ ನಂತರ ಒಂದು, ಬದಲಾಗುತ್ತಾ, ನಿರಂತರವಾಗಿ ಕೇಳಿಸುತ್ತವೆ. ಮನೆಯಲ್ಲಿ, ದೇವರ ಕೋಣೆಯಲ್ಲಿ ಅಥವಾ ಕೆಲಸದ ಸ್ಥಳದಲ್ಲಿ ಕೇಳಿಸಲಿ."], ["ನನ್ನ ಧ್ವನಿಯನ್ನು ಹೇಗೆ ಸಮರ್ಪಿಸುವುದು?", "ಕೆಳಗೆ Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ ಒಮ್ಮೆ ನೋಂದಾಯಿಸಿ. 18, 36 ಅಥವಾ 108 ಆಯ್ಕೆ ಮಾಡಿ, ವೃತ್ತ ಬೆಳಗಿದಾಗಲೆಲ್ಲ 'ರಾಮ' ಎನ್ನಿ. ಕೇಳಿ, ಸಮರ್ಪಿಸಿ."], ["ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಬಾರಿ ಸಮರ್ಪಿಸಬಹುದೇ?", "ಪ್ರತಿ ಭಕ್ತರೂ ಒಮ್ಮೆ ಮಾತ್ರ. ಸಮರ್ಪಿಸುವ ಮೊದಲು ಎಷ್ಟು ಬಾರಿ ಬೇಕಾದರೂ ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಬಹುದು. ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್ ಅಂಗೀಕೃತವಾಗದಿದ್ದರೆ, ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡುವ ಸೌಲಭ್ಯ ತಾನಾಗಿಯೇ ತೆರೆಯುತ್ತದೆ."], ["ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಯಾರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ?", "ಸ್ವಯಂಸೇವಕರು, ರೆಕಾರ್ಡಿಂಗ್‌ನಲ್ಲಿ ರಾಮ ನಾಮ ಮಾತ್ರ ಇದೆ, ಬೇರೇನೂ ಇಲ್ಲ ಎಂಬುದನ್ನು ಮಾತ್ರ ಕೇಳಿ ಖಚಿತಪಡಿಸುತ್ತಾರೆ. ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ – ನಿಮ್ಮ ಭಕ್ತಿಯೇ ಮುಖ್ಯ."], ["ನನ್ನ ಧ್ವನಿ ಎಲ್ಲಿ ಕೇಳಿಸುತ್ತದೆ?", "ಜಗತ್ತಿನ ಎಲ್ಲಿಯಾದರೂ, ಯಾವಾಗಲಾದರೂ – ಈ ಪುಟದಲ್ಲಿ, ಮುಂದೆ ದೇವಾಲಯಗಳಲ್ಲೂ. ಕೇಳಿಸುವಾಗ ನಿಮ್ಮ ಹೆಸರು (ಅಥವಾ ನೀವು ಬಯಸಿದರೆ 'ಒಬ್ಬ ಭಕ್ತ') ಮತ್ತು ದೇಶ ತೋರಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಇಮೇಲ್ ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಎಂದಿಗೂ ತೋರಿಸುವುದಿಲ್ಲ."], ["ನನ್ನ ಧ್ವನಿ ಎಷ್ಟು ಬಾರಿ ಕೇಳಿಸಿದೆ ಎಂದು ಹೇಗೆ ತಿಳಿಯುವುದು?", "ಸೈನ್ ಇನ್ ಮಾಡಿದರೆ, 'ನನ್ನ ಸಮರ್ಪಣೆ' ವಿಭಾಗದಲ್ಲಿ ಎಷ್ಟು ಬಾರಿ, ಎಷ್ಟು ದೇಶಗಳಲ್ಲಿ ಕೇಳಿಸಿದೆ ಎಂದು ನೋಡಬಹುದು."], ["ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್ ಅಳಿಸಬಹುದೇ?", "ಹೌದು – 'ನನ್ನ ಸಮರ್ಪಣೆ' ಯಲ್ಲಿ 'ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್ ಹಿಂಪಡೆಯಿರಿ' ಒತ್ತಿದರೆ ಅಳಿಸಲಾಗುತ್ತದೆ."], ["ಯಾವುದಾದರೂ ಶುಲ್ಕ ಇದೆಯೇ?", "ಇಲ್ಲ. ಸಂಪೂರ್ಣ ಉಚಿತ, ಜಾಹೀರಾತುಗಳಿಲ್ಲ."]];
+  T.ml = {"title": "ശ്രീ രാമ നാമ ശബ്ദ ബാങ്ക്", "tag": "നിങ്ങളുടെ ശബ്ദത്തിൽ രാമ നാമം – ലോകമെങ്ങും മുഴങ്ങട്ടെ", "listenH": "രാമ നാമം കേൾക്കൂ", "offerH": "നിങ്ങളുടെ ശബ്ദം സമർപ്പിക്കൂ", "myH": "എന്റെ സമർപ്പണം", "signinNote": "സമർപ്പിക്കാൻ Google വഴി സൈൻ ഇൻ ചെയ്യുക. ഓരോരുത്തർക്കും ഒരിക്കൽ മാത്രം.", "signedAs": "സൈൻ ഇൻ: {e}", "signOut": "സൈൻ ഔട്ട്", "name": "പേര് (നിങ്ങളുടെ ശബ്ദം കേൾക്കുമ്പോൾ കാണിക്കും)", "mobile": "മൊബൈൽ നമ്പർ", "country": "രാജ്യം", "anon": "എന്റെ പേര് കാണിക്കരുത് – 'ഒരു ഭക്തൻ' എന്ന് കാണിക്കുക", "reg": "രജിസ്റ്റർ ചെയ്യുക", "regNeed": "പേര്, മൊബൈൽ നമ്പർ, രാജ്യം – മൂന്നും ആവശ്യമാണ്.", "howMany": "എത്ര രാമ?", "pace": "വേഗം", "paces": ["പതുക്കെ", "ഇടത്തരം", "വേഗത്തിൽ"], "nama": "രാമ", "start": "തുടങ്ങുക", "stop": "നിർത്തുക", "rem": "ഇനി {n}", "ready": "തുടങ്ങുക അമർത്തിയ ശേഷം 3 – 2 – 1 വരും.", "recNote": "വൃത്തം തിളങ്ങി അതിൽ രാമ കാണുമ്പോൾ രാമ എന്ന് പറയുക; വൃത്തം ശൂന്യമാകുമ്പോൾ നിർത്തുക. അവസാനത്തെ രാമയ്ക്കു ശേഷം റെക്കോർഡിംഗ് തനിയെ നിൽക്കും. ഫോൺ വായിൽ നിന്ന് ഒരു കൈ അകലത്തിൽ വയ്ക്കുക.", "sayNow": "രാമ കാണുമ്പോൾ പറയുക…", "getReady": "തയ്യാറാകൂ…", "done": "പൂർത്തിയായി – {n} രാമ.", "early": "{d} / {n} ൽ നിർത്തി.", "noVoice": "{n} ഇടങ്ങളിൽ ശബ്ദം കേട്ടില്ല – വേണമെങ്കിൽ വീണ്ടും റെക്കോർഡ് ചെയ്യുക.", "micNo": "മൈക്ക് ലഭ്യമല്ല. Chrome-ൽ മൈക്ക് അനുമതി നൽകുക.", "making": "തയ്യാറാകുന്നു…", "listenMine": "നിങ്ങളുടെ റെക്കോർഡിംഗ് കേൾക്കുക", "consent": "എന്റെ ശബ്ദ റെക്കോർഡിംഗ്, എന്റെ പേരും (അല്ലെങ്കിൽ 'ഒരു ഭക്തൻ') രാജ്യവും സഹിതം, ലോകത്ത് എവിടെയും എപ്പോഴും കേൾപ്പിക്കപ്പെടും എന്ന് ഞാൻ സമ്മതിക്കുന്നു.", "submit": "സമർപ്പിക്കുക", "again": "വീണ്ടും റെക്കോർഡ് ചെയ്യുക", "sending": "അയയ്ക്കുന്നു…", "thanks": "നന്ദി! നിങ്ങളുടെ ശബ്ദം പരിശോധനയ്ക്ക് അയച്ചു ({no}).", "PENDING": "{no} · {n} രാമ – പരിശോധനയിലാണ്. അംഗീകരിച്ചാലുടൻ ഇമെയിൽ വരും.", "APPROVED": "{no} · {n} രാമ – ബാങ്കിൽ ചേർത്തു, ലോകമെങ്ങും മുഴങ്ങുന്നു.", "REJECTED": "{no} – ചേർക്കാൻ കഴിഞ്ഞില്ല. ദയവായി വീണ്ടും റെക്കോർഡ് ചെയ്യുക.", "WITHDRAWN": "നിങ്ങൾ നിങ്ങളുടെ റെക്കോർഡിംഗ് പിൻവലിച്ചു. വേണമെങ്കിൽ വീണ്ടും റെക്കോർഡ് ചെയ്യാം.", "reason": "കാരണം: {r}", "plays": "{p} തവണ കേട്ടു · {c} രാജ്യങ്ങൾ · ആകെ {n} രാമ നാമം · ഇന്ന് {t} തവണ", "withdraw": "എന്റെ റെക്കോർഡിംഗ് പിൻവലിക്കുക", "wSure": "ഉറപ്പാണോ? നിങ്ങളുടെ റെക്കോർഡിംഗ് നീക്കം ചെയ്യപ്പെടും.", "yes": "അതെ, നീക്കുക", "no": "വേണ്ട", "errGen": "എന്തോ പിശക് സംഭവിച്ചു. അൽപ്പസമയം കഴിഞ്ഞ് ശ്രമിക്കുക.", "signAgain": "ദയവായി വീണ്ടും സൈൻ ഇൻ ചെയ്യുക.", "pmH": "രാം എന്നാൽ എന്ത് – ഭാരതത്തിന്റെ നമ്മുടെ ബഹുമാനപ്പെട്ട പ്രധാനമന്ത്രിയുടെ വാക്കുകളിൽ", "taraka": "രാമ നാമം തന്നെ താരക മന്ത്രം – ജനന മരണ സാഗരം കടത്തുന്ന നാമം. ജപിച്ചാലും, കേട്ടാലും, സ്മരിച്ചാലും മതി.", "listenSub": "ലോകമെങ്ങുമുള്ള ഭക്തരുടെ ശബ്ദങ്ങൾ – ഒന്നിനു പിറകെ ഒന്നായി, ഇടതടവില്ലാതെ.", "play": "കേൾക്കൂ", "pause": "നിർത്തുക", "devotee": "ഒരു ഭക്തൻ", "idle": "▶ അമർത്തുക – ഭക്തരുടെ ശബ്ദങ്ങൾ തുടർച്ചയായി മുഴങ്ങും.", "empty": "ഇതുവരെ ശബ്ദങ്ങൾ ചേർന്നിട്ടില്ല – താഴെ ആദ്യമായി നിങ്ങളുടെ ശബ്ദം സമർപ്പിക്കൂ.", "loading": "ലോഡ് ചെയ്യുന്നു…", "netErr": "കണക്ഷൻ പ്രശ്നം – വീണ്ടും ▶ അമർത്തുക.", "nowNo": "{no} · {n} രാമ", "gs": "ബാങ്കിൽ {v} ശബ്ദങ്ങൾ · {c} രാജ്യങ്ങൾ · {n} രാമ നാമം", "gsToday": "ഇന്ന് {p} തവണ മുഴങ്ങി · {lc} രാജ്യങ്ങളിൽ കേട്ടു", "teachH": "രാമ നാമം – ശ്രീ മഹാ പെരിയവയുടെ ഉപദേശങ്ങൾ", "teachCredit": "ശ്രീ മഹാ പെരിയവയുടെ പ്രഭാഷണങ്ങളെ ആധാരമാക്കി.", "faqH": "പതിവായി ചോദിക്കുന്ന ചോദ്യങ്ങൾ"};
+  TEACH.ml = [["രണ്ട് താരക നാമങ്ങൾ", "ജനന മരണ സാഗരം കടത്തുന്ന താരക മന്ത്രങ്ങൾ രണ്ടാണ് – പ്രണവം (ഓം), രാമ നാമം എന്ന് പെരിയവ ഉപദേശിച്ചു. ഓംകാരം കർശന നിയമങ്ങളോടെ ജപിക്കുന്നതാണ്; എന്നാൽ രാമ നാമം ആർക്കും, എപ്പോഴും, എവിടെയും ജപിക്കാം."], ["മുന്നിൽ ഓം വേണ്ട", "മിക്ക മന്ത്രങ്ങളും 'ഓം' കൊണ്ട് തുടങ്ങുന്നു. രാമ നാമത്തിനു മുന്നിൽ ഓം വേണ്ട; എങ്കിലും അത് സ്വയം സമ്പൂർണ മന്ത്രമാണ്. 'രാമ' എന്ന് പറഞ്ഞാൽ മതി."], ["കലിയുഗത്തിലെ ആശ്രയം", "വിപുലമായ അനുഷ്ഠാനങ്ങൾ പ്രയാസമായ ഈ കലിയുഗത്തിൽ, ഭഗവന്നാമ ജപമാണ് ഏറ്റവും ലളിതവും ഉറപ്പുള്ളതുമായ വഴി. രാമ നാമം ദുഃഖം അകറ്റുന്നു, മനസ്സിനെ ശുദ്ധമാക്കുന്നു, ഇഹത്തിൽ ശ്രേയസ്സും പരത്തിൽ മോക്ഷവും നൽകുന്നു."], ["തുക്കിരി പാട്ടി", "ചെറുപ്രായത്തിൽ തന്നെ ഭർത്താവിനെ നഷ്ടപ്പെട്ട ഒരു സ്ത്രീയെ നാട്ടുകാർ അകറ്റിനിർത്തി 'തുക്കിരി' (ഭാഗ്യമില്ലാത്തവൾ) എന്ന് വിളിച്ചിരുന്നു എന്ന് പെരിയവ പറഞ്ഞു. ഒരു കയ്പും ഇല്ലാതെ അവർ ദിവസം മുഴുവൻ രാമ നാമം തന്നെ ജപിച്ചുകൊണ്ടിരുന്നു. ഒരു ദിവസം സഹിക്കാനാവാത്ത വയറുവേദനയുമായി ഒരു ബാലൻ അവരുടെ വീട്ടിൽ വന്നു; ഒരു നുള്ള് ഭസ്മത്തിൽ രാമ നാമം ജപിച്ച് അവർ അവന്റെ നെറ്റിയിൽ തൊടുവിച്ചു – വേദന ഉടനെ മാറി. അവരെ അകറ്റിനിർത്തിയ അതേ നാട്, അന്നു മുതൽ അവരെ 'രാമ നാമ പാട്ടി' എന്ന് ആദരിച്ചു. ഇതാണ് നാമത്തിന്റെ മഹിമ."], ["രാമ നാമം – മനസ്സിനുള്ള ഔഷധം", "രാമ നാമം ജപിക്കുന്നതും കേൾക്കുന്നതും മനസ്സിനെ ശാന്തമാക്കുന്നു, ഭയവും ദുഃഖവും കുറയ്ക്കുന്നു, ചുറ്റുമുള്ളവർക്കും ശാന്തി നൽകുന്നു."], ["അനേകം ശബ്ദങ്ങൾ, ഒരേ നാമം", "ലോകമെങ്ങുമുള്ള ഭക്തരുടെ ശബ്ദങ്ങളിൽ രാമ നാമം ഇടതടവില്ലാതെ മുഴങ്ങുമ്പോൾ, ആ ഇടം ശാന്തിയും ശുഭ സ്പന്ദനങ്ങളും കൊണ്ട് നിറയുന്നു. വീട്ടിലും, പൂജാമുറിയിലും, ജോലിസ്ഥലത്തും മുഴങ്ങട്ടെ."]];
+  FAQ.ml = [["ഈ പേജ് എന്താണ്?", "ലോകമെങ്ങുമുള്ള ഭക്തരുടെ ശബ്ദങ്ങളിൽ രാമ നാമം സൂക്ഷിക്കുന്ന ബാങ്കാണ് ഇത്. അംഗീകരിച്ച ഓരോ ശബ്ദവും ഒരേ തുടർധാരയിൽ ചേർന്ന്, അവസാനമില്ലാതെ മുഴങ്ങിക്കൊണ്ടിരിക്കും."], ["എങ്ങനെ കേൾക്കാം?", "▶ അമർത്തുക. ശബ്ദങ്ങൾ ഒന്നിനു പിറകെ ഒന്നായി, മാറിമാറി, തുടർച്ചയായി മുഴങ്ങും. വീട്ടിലോ പൂജാമുറിയിലോ ജോലിസ്ഥലത്തോ മുഴങ്ങട്ടെ."], ["എന്റെ ശബ്ദം എങ്ങനെ സമർപ്പിക്കാം?", "താഴെ Google വഴി സൈൻ ഇൻ ചെയ്ത് ഒരിക്കൽ രജിസ്റ്റർ ചെയ്യുക. 18, 36 അല്ലെങ്കിൽ 108 തിരഞ്ഞെടുത്ത്, വൃത്തം തിളങ്ങുമ്പോഴെല്ലാം 'രാമ' എന്ന് പറയുക. കേട്ടുനോക്കി സമർപ്പിക്കുക."], ["ഒന്നിലധികം തവണ സമർപ്പിക്കാമോ?", "ഓരോ ഭക്തനും ഒരിക്കൽ മാത്രം. സമർപ്പിക്കുന്നതിനു മുമ്പ് എത്ര തവണ വേണമെങ്കിലും വീണ്ടും റെക്കോർഡ് ചെയ്യാം. നിങ്ങളുടെ റെക്കോർഡിംഗ് അംഗീകരിക്കപ്പെട്ടില്ലെങ്കിൽ, വീണ്ടും റെക്കോർഡ് ചെയ്യാനുള്ള സൗകര്യം തനിയെ തുറക്കും."], ["റെക്കോർഡിംഗുകൾ ആരാണ് പരിശോധിക്കുന്നത്?", "സന്നദ്ധ സേവകർ, റെക്കോർഡിംഗിൽ രാമ നാമം മാത്രമേ ഉള്ളൂ, മറ്റൊന്നുമില്ല എന്ന് മാത്രം കേട്ട് ഉറപ്പാക്കുന്നു. എണ്ണം പരിശോധിക്കുന്നില്ല – നിങ്ങളുടെ ഭക്തിയാണ് പ്രധാനം."], ["എന്റെ ശബ്ദം എവിടെ മുഴങ്ങും?", "ലോകത്ത് എവിടെയും, എപ്പോഴും – ഈ പേജിൽ, ഭാവിയിൽ ക്ഷേത്രങ്ങളിലും. മുഴങ്ങുമ്പോൾ നിങ്ങളുടെ പേരും (അല്ലെങ്കിൽ നിങ്ങൾ ആഗ്രഹിച്ചാൽ 'ഒരു ഭക്തൻ') രാജ്യവും കാണിക്കും. നിങ്ങളുടെ ഇമെയിലും മൊബൈൽ നമ്പറും ഒരിക്കലും കാണിക്കില്ല."], ["എന്റെ ശബ്ദം എത്ര തവണ മുഴങ്ങി എന്ന് എങ്ങനെ അറിയാം?", "സൈൻ ഇൻ ചെയ്താൽ, 'എന്റെ സമർപ്പണം' ഭാഗത്ത് എത്ര തവണ, എത്ര രാജ്യങ്ങളിൽ മുഴങ്ങി എന്ന് കാണാം."], ["എന്റെ റെക്കോർഡിംഗ് നീക്കം ചെയ്യാമോ?", "ഉവ്വ് – 'എന്റെ സമർപ്പണം' ഭാഗത്ത് 'എന്റെ റെക്കോർഡിംഗ് പിൻവലിക്കുക' അമർത്തിയാൽ നീക്കം ചെയ്യപ്പെടും."], ["എന്തെങ്കിലും ഫീസ് ഉണ്ടോ?", "ഇല്ല. പൂർണ്ണമായും സൗജന്യം, പരസ്യങ്ങളില്ല."]];
+  T.gu = {"title": "શ્રી રામ નામ સ્વર બેંક", "tag": "તમારા સ્વરમાં રામ નામ – સમગ્ર વિશ્વમાં ગુંજે", "listenH": "રામ નામ સાંભળો", "offerH": "તમારો સ્વર અર્પણ કરો", "myH": "મારું યોગદાન", "signinNote": "યોગદાન માટે Google થી સાઇન ઇન કરો. દરેક વ્યક્તિ માત્ર એક વાર.", "signedAs": "સાઇન ઇન: {e}", "signOut": "સાઇન આઉટ", "name": "નામ (તમારો સ્વર વાગે ત્યારે દેખાશે)", "mobile": "મોબાઇલ નંબર", "country": "દેશ", "anon": "મારું નામ ન બતાવો – 'એક ભક્ત' બતાવો", "reg": "નોંધણી કરો", "regNeed": "નામ, મોબાઇલ નંબર અને દેશ – ત્રણેય જરૂરી છે.", "howMany": "કેટલા રામ?", "pace": "ગતિ", "paces": ["ધીમી", "મધ્યમ", "ઝડપી"], "nama": "રામ", "start": "શરૂ કરો", "stop": "રોકો", "rem": "બાકી {n}", "ready": "શરૂ કરો દબાવ્યા પછી 3 – 2 – 1 આવશે.", "recNote": "જ્યારે વર્તુળ ચમકે અને તેમાં રામ દેખાય, ત્યારે રામ બોલો; વર્તુળ ખાલી હોય ત્યારે થોભો. છેલ્લા રામ પછી રેકોર્ડિંગ આપમેળે બંધ થશે. ફોનને મોંથી લગભગ એક હાથના અંતરે રાખો.", "sayNow": "રામ દેખાય ત્યારે બોલો…", "getReady": "તૈયાર થાઓ…", "done": "પૂર્ણ – {n} રામ.", "early": "{d} / {n} પર રોક્યું.", "noVoice": "{n} જગ્યાએ અવાજ સંભળાયો નહીં – ઇચ્છો તો ફરીથી રેકોર્ડ કરો.", "micNo": "માઇક ઉપલબ્ધ નથી. Chrome માં માઇકની પરવાનગી આપો.", "making": "તૈયાર થઈ રહ્યું છે…", "listenMine": "તમારું રેકોર્ડિંગ સાંભળો", "consent": "હું સ્વીકારું છું કે મારા સ્વરનું રેકોર્ડિંગ, મારા નામ (અથવા 'એક ભક્ત') અને દેશ સાથે, વિશ્વમાં ક્યાંય પણ, ક્યારેય પણ વગાડવામાં આવશે.", "submit": "અર્પણ કરો", "again": "ફરીથી રેકોર્ડ કરો", "sending": "મોકલી રહ્યા છીએ…", "thanks": "આભાર! તમારો સ્વર ચકાસણી માટે મોકલાયો છે ({no}).", "PENDING": "{no} · {n} રામ – ચકાસણીમાં છે. સ્વીકૃત થતાં જ ઇમેઇલ આવશે.", "APPROVED": "{no} · {n} રામ – બેંકમાં ઉમેરાયું, સમગ્ર વિશ્વમાં વાગી રહ્યું છે.", "REJECTED": "{no} – ઉમેરી શકાયું નહીં. કૃપા કરીને ફરીથી રેકોર્ડ કરો.", "WITHDRAWN": "તમે તમારું રેકોર્ડિંગ પાછું ખેંચ્યું છે. ઇચ્છો તો ફરીથી રેકોર્ડ કરી શકો છો.", "reason": "કારણ: {r}", "plays": "{p} વાર વાગ્યું · {c} દેશ · કુલ {n} રામ નામ · આજે {t} વાર", "withdraw": "મારું રેકોર્ડિંગ પાછું ખેંચો", "wSure": "ખાતરી છે? તમારું રેકોર્ડિંગ કાઢી નાખવામાં આવશે.", "yes": "હા, કાઢી નાખો", "no": "ના", "errGen": "કંઈક ખોટું થયું. થોડી વાર પછી પ્રયાસ કરો.", "signAgain": "કૃપા કરીને ફરીથી સાઇન ઇન કરો.", "pmH": "રામ શું છે – ભારતના આપણા માનનીય પ્રધાનમંત્રીશ્રીના શબ્દોમાં", "taraka": "રામ નામ જ તારક મંત્ર છે – જન્મ-મૃત્યુના સાગરથી પાર ઉતારનાર નામ. તેનો જપ, શ્રવણ કે સ્મરણ જ પૂરતું છે.", "listenSub": "વિશ્વભરના ભક્તોના સ્વર – એક પછી એક, નિરંતર.", "play": "સાંભળો", "pause": "રોકો", "devotee": "એક ભક્ત", "idle": "▶ દબાવો – ભક્તોના સ્વર સતત વાગતા રહેશે.", "empty": "હજુ કોઈ સ્વર ઉમેરાયો નથી – નીચે સૌથી પહેલા તમારો સ્વર અર્પણ કરો.", "loading": "લોડ થઈ રહ્યું છે…", "netErr": "કનેક્શનમાં સમસ્યા – ફરીથી ▶ દબાવો.", "nowNo": "{no} · {n} રામ", "gs": "બેંકમાં {v} સ્વર · {c} દેશ · {n} રામ નામ", "gsToday": "આજે {p} વાર વાગ્યું · {lc} દેશોમાં સંભળાયું", "teachH": "રામ નામ – શ્રી મહા પેરિયવાના ઉપદેશ", "teachCredit": "શ્રી મહા પેરિયવાના પ્રવચનો પર આધારિત.", "faqH": "વારંવાર પૂછાતા પ્રશ્નો"};
+  TEACH.gu = [["બે તારક નામ", "પેરિયવાએ ઉપદેશ આપ્યો કે જન્મ-મૃત્યુના સાગરથી પાર ઉતારનાર તારક મંત્ર બે છે – પ્રણવ (ૐ) અને રામ નામ. ૐ નો જપ કડક નિયમો સાથે થાય છે; પણ રામ નામ કોઈ પણ, ક્યારેય પણ, ક્યાંય પણ લઈ શકે છે."], ["આગળ ૐ લગાવવાની જરૂર નથી", "મોટા ભાગના મંત્રો 'ૐ' થી શરૂ થાય છે. રામ નામની આગળ ૐ ની જરૂર નથી; છતાં તે પોતે જ સંપૂર્ણ મંત્ર છે. માત્ર 'રામ' કહેવું પૂરતું છે."], ["કળિયુગનો આશ્રય", "આ કળિયુગમાં, જ્યારે વિસ્તૃત અનુષ્ઠાન કઠિન છે, ભગવન્નામનો જપ જ સૌથી સરળ અને નિશ્ચિત માર્ગ છે. રામ નામ દુઃખ હરે છે, મનને શુદ્ધ કરે છે, આ લોકમાં કલ્યાણ અને પરલોકમાં મોક્ષ આપે છે."], ["તુક્કિરિ પાટ્ટી", "પેરિયવાએ એક એવી સ્ત્રીની કથા કહી જે બાળપણમાં જ વિધવા થઈ ગઈ હતી; ગામલોકોએ તેમને દૂર રાખ્યાં અને 'તુક્કિરિ' (અભાગી) કહેવા લાગ્યા. કોઈ કડવાશ વિના તેઓ આખો દિવસ રામ નામ જપતાં રહ્યાં. એક દિવસ અસહ્ય પેટના દુખાવાથી પીડાતો એક બાળક તેમના દ્વારે આવ્યો; તેમણે ચપટી વિભૂતિ પર રામ નામ જપીને તેના કપાળે લગાવી – દુખાવો તરત જ મટી ગયો. જે ગામે તેમને તરછોડ્યાં હતાં, તે જ ગામ હવે તેમને 'રામ નામ પાટ્ટી' કહીને પૂજવા લાગ્યું. આ જ નામનો મહિમા છે."], ["રામ નામ – મનની ઔષધિ", "રામ નામનો જપ અને શ્રવણ મનને શાંત કરે છે, ભય અને શોક ઓછો કરે છે, અને આસપાસના લોકોને પણ શાંતિ આપે છે."], ["અનેક સ્વર, એક નામ", "જ્યારે વિશ્વભરના ભક્તોના સ્વરમાં રામ નામ નિરંતર વાગે છે, ત્યારે તે સ્થાન શાંતિ અને શુભ સ્પંદનોથી ભરાઈ જાય છે. તેને ઘરમાં, પૂજાઘરમાં, કાર્યસ્થળે વાગવા દો."]];
+  FAQ.gu = [["આ પૃષ્ઠ શું છે?", "આ વિશ્વભરના ભક્તોના સ્વરમાં રામ નામની બેંક છે. સ્વીકૃત દરેક સ્વર એક જ નિરંતર ધારામાં જોડાય છે, જે અટક્યા વિના વાગતી રહે છે."], ["કેવી રીતે સાંભળવું?", "▶ દબાવો. સ્વર એક પછી એક, બદલાતા, સતત વાગશે. ઘરમાં, પૂજાઘરમાં કે કાર્યસ્થળે વાગવા દો."], ["મારો સ્વર કેવી રીતે અર્પણ કરું?", "નીચે Google થી સાઇન ઇન કરો અને એક વાર નોંધણી કરો. 18, 36 કે 108 પસંદ કરો અને વર્તુળ ચમકે ત્યારે દર વખતે 'રામ' બોલો. સાંભળીને અર્પણ કરો."], ["શું એક કરતાં વધુ વાર અર્પણ કરી શકાય?", "દરેક ભક્ત માત્ર એક વાર. અર્પણ કરતાં પહેલાં જેટલી વાર ઇચ્છો તેટલી વાર ફરીથી રેકોર્ડ કરી શકો છો. જો તમારું રેકોર્ડિંગ સ્વીકારાય નહીં, તો ફરીથી રેકોર્ડ કરવાની સુવિધા આપમેળે ખૂલી જશે."], ["રેકોર્ડિંગ કોણ ચકાસે છે?", "સ્વયંસેવકો માત્ર એટલું સાંભળીને ખાતરી કરે છે કે રેકોર્ડિંગમાં રામ નામ જ છે, બીજું કંઈ નહીં. ગણતરી ચકાસાતી નથી – તમારી આસ્થા જ મુખ્ય છે."], ["મારો સ્વર ક્યાં વાગશે?", "વિશ્વમાં ક્યાંય પણ, ક્યારેય પણ – આ પૃષ્ઠ પર, અને ભવિષ્યમાં મંદિરોમાં પણ. વાગતી વખતે તમારું નામ (અથવા ઇચ્છો તો 'એક ભક્ત') અને દેશ દેખાશે. તમારો ઇમેઇલ અને મોબાઇલ નંબર ક્યારેય બતાવાતા નથી."], ["મારો સ્વર કેટલી વાર વાગ્યો, કેવી રીતે જાણું?", "સાઇન ઇન કરતાં 'મારું યોગદાન' માં દેખાશે કે કેટલી વાર અને કેટલા દેશોમાં વાગ્યો."], ["શું હું મારું રેકોર્ડિંગ કાઢી શકું?", "હા – 'મારું યોગદાન' માં 'મારું રેકોર્ડિંગ પાછું ખેંચો' દબાવતાં તે કાઢી નાખવામાં આવશે."], ["કોઈ ફી છે?", "ના. સંપૂર્ણપણે નિઃશુલ્ક, કોઈ જાહેરાત નહીં."]];
+  T.bn = {"title": "শ্রী রাম নাম স্বর ব্যাংক", "tag": "আপনার কণ্ঠে রাম নাম – সারা বিশ্বে ধ্বনিত হোক", "listenH": "রাম নাম শুনুন", "offerH": "আপনার কণ্ঠ নিবেদন করুন", "myH": "আমার নিবেদন", "signinNote": "নিবেদন করতে Google দিয়ে সাইন ইন করুন। প্রত্যেকে মাত্র একবার।", "signedAs": "সাইন ইন: {e}", "signOut": "সাইন আউট", "name": "নাম (আপনার কণ্ঠ বাজার সময় দেখানো হবে)", "mobile": "মোবাইল নম্বর", "country": "দেশ", "anon": "আমার নাম দেখাবেন না – 'একজন ভক্ত' দেখান", "reg": "নিবন্ধন করুন", "regNeed": "নাম, মোবাইল নম্বর ও দেশ – তিনটিই প্রয়োজন।", "howMany": "কতবার রাম?", "pace": "গতি", "paces": ["ধীরে", "মাঝারি", "দ্রুত"], "nama": "রাম", "start": "শুরু করুন", "stop": "থামান", "rem": "বাকি {n}", "ready": "শুরু করুন চাপার পর 3 – 2 – 1 আসবে।", "recNote": "বৃত্তটি উজ্জ্বল হয়ে তাতে রাম দেখা দিলে রাম বলুন; বৃত্ত খালি থাকলে থামুন। শেষ রামের পর রেকর্ডিং নিজে থেকেই থেমে যাবে। ফোনটি মুখ থেকে প্রায় এক হাত দূরে রাখুন।", "sayNow": "রাম দেখা দিলে বলুন…", "getReady": "প্রস্তুত হন…", "done": "সম্পূর্ণ – {n} রাম।", "early": "{d} / {n} এ থামানো হয়েছে।", "noVoice": "{n} জায়গায় কণ্ঠ শোনা যায়নি – চাইলে আবার রেকর্ড করুন।", "micNo": "মাইক পাওয়া যাচ্ছে না। Chrome-এ মাইকের অনুমতি দিন।", "making": "প্রস্তুত হচ্ছে…", "listenMine": "আপনার রেকর্ডিং শুনুন", "consent": "আমি সম্মত যে আমার কণ্ঠের রেকর্ডিং, আমার নাম (বা 'একজন ভক্ত') ও দেশসহ, বিশ্বের যেকোনো স্থানে, যেকোনো সময় বাজানো হবে।", "submit": "নিবেদন করুন", "again": "আবার রেকর্ড করুন", "sending": "পাঠানো হচ্ছে…", "thanks": "ধন্যবাদ! আপনার কণ্ঠ যাচাইয়ের জন্য পাঠানো হয়েছে ({no})।", "PENDING": "{no} · {n} রাম – যাচাই চলছে। গৃহীত হলেই ইমেল আসবে।", "APPROVED": "{no} · {n} রাম – ব্যাংকে যুক্ত হয়েছে, সারা বিশ্বে বাজছে।", "REJECTED": "{no} – যুক্ত করা যায়নি। অনুগ্রহ করে আবার রেকর্ড করুন।", "WITHDRAWN": "আপনি আপনার রেকর্ডিং প্রত্যাহার করেছেন। চাইলে আবার রেকর্ড করতে পারেন।", "reason": "কারণ: {r}", "plays": "{p} বার বেজেছে · {c}টি দেশ · মোট {n} রাম নাম · আজ {t} বার", "withdraw": "আমার রেকর্ডিং প্রত্যাহার করুন", "wSure": "নিশ্চিত? আপনার রেকর্ডিং মুছে ফেলা হবে।", "yes": "হ্যাঁ, মুছুন", "no": "না", "errGen": "কিছু ভুল হয়েছে। কিছুক্ষণ পরে চেষ্টা করুন।", "signAgain": "অনুগ্রহ করে আবার সাইন ইন করুন।", "pmH": "রাম কী – ভারতের আমাদের মাননীয় প্রধানমন্ত্রীর কথায়", "taraka": "রাম নামই তারক মন্ত্র – জন্ম-মৃত্যুর সাগর পার করানো নাম। জপ, শ্রবণ বা স্মরণই যথেষ্ট।", "listenSub": "সারা বিশ্বের ভক্তদের কণ্ঠ – একের পর এক, অবিরাম।", "play": "শুনুন", "pause": "থামান", "devotee": "একজন ভক্ত", "idle": "▶ চাপুন – ভক্তদের কণ্ঠ অবিরাম বাজতে থাকবে।", "empty": "এখনও কোনো কণ্ঠ যুক্ত হয়নি – নীচে সবার আগে আপনার কণ্ঠ নিবেদন করুন।", "loading": "লোড হচ্ছে…", "netErr": "সংযোগে সমস্যা – আবার ▶ চাপুন।", "nowNo": "{no} · {n} রাম", "gs": "ব্যাংকে {v}টি কণ্ঠ · {c}টি দেশ · {n} রাম নাম", "gsToday": "আজ {p} বার বেজেছে · {lc}টি দেশে শোনা হয়েছে", "teachH": "রাম নাম – শ্রী মহা পেরিয়বার উপদেশ", "teachCredit": "শ্রী মহা পেরিয়বার প্রবচনের ভিত্তিতে।", "faqH": "প্রায়শই জিজ্ঞাসিত প্রশ্ন"};
+  TEACH.bn = [["দুই তারক নাম", "পেরিয়বা উপদেশ দিয়েছেন যে জন্ম-মৃত্যুর সাগর পার করানো তারক মন্ত্র দুটি – প্রণব (ওঁ) ও রাম নাম। ওঁ-এর জপ কঠোর নিয়মে হয়; কিন্তু রাম নাম যে কেউ, যখন খুশি, যেখানে খুশি নিতে পারেন।"], ["আগে ওঁ লাগানোর প্রয়োজন নেই", "অধিকাংশ মন্ত্র 'ওঁ' দিয়ে শুরু হয়। রাম নামের আগে ওঁ-এর প্রয়োজন নেই; তবুও এটি নিজেই এক পূর্ণ মন্ত্র। শুধু 'রাম' বলাই যথেষ্ট।"], ["কলিযুগের আশ্রয়", "এই কলিযুগে, যখন বিস্তৃত অনুষ্ঠান কঠিন, ভগবৎ-নামের জপই সবচেয়ে সহজ ও নিশ্চিত পথ। রাম নাম দুঃখ দূর করে, মনকে শুদ্ধ করে, ইহলোকে কল্যাণ ও পরলোকে মোক্ষ দান করে।"], ["তুক্কিরি পাট্টি", "পেরিয়বা এক নারীর কথা বলেছেন, যিনি শৈশবেই বিধবা হয়েছিলেন; গ্রামবাসীরা তাঁকে দূরে সরিয়ে রেখে 'তুক্কিরি' (অভাগী) বলে ডাকত। কোনো তিক্ততা ছাড়াই তিনি সারাদিন রাম নাম জপ করতেন। একদিন অসহ্য পেটব্যথায় কাতর এক বালক তাঁর দুয়ারে এল; তিনি এক চিমটি বিভূতিতে রাম নাম জপ করে তার কপালে লাগিয়ে দিলেন – ব্যথা তৎক্ষণাৎ সেরে গেল। যে গ্রাম তাঁকে দূরে ঠেলেছিল, সেই গ্রামই তখন থেকে তাঁকে 'রাম নাম পাট্টি' বলে শ্রদ্ধা করতে লাগল। এটাই নামের মহিমা।"], ["রাম নাম – মনের ওষুধ", "রাম নাম জপ ও শ্রবণ মনকে শান্ত করে, ভয় ও শোক কমায়, আর চারপাশের মানুষকেও শান্তি দেয়।"], ["অনেক কণ্ঠ, এক নাম", "যখন সারা বিশ্বের ভক্তদের কণ্ঠে রাম নাম অবিরাম বাজে, তখন সেই স্থান শান্তি ও শুভ স্পন্দনে ভরে ওঠে। ঘরে, ঠাকুরঘরে, কর্মস্থলে বাজতে দিন।"]];
+  FAQ.bn = [["এই পাতাটি কী?", "এটি সারা বিশ্বের ভক্তদের কণ্ঠে রাম নামের ব্যাংক। প্রতিটি গৃহীত কণ্ঠ একটি অবিরাম ধারায় যুক্ত হয়, যা না থেমে বাজতে থাকে।"], ["কীভাবে শুনব?", "▶ চাপুন। কণ্ঠগুলি একের পর এক, পালা করে, অবিরাম বাজবে। ঘরে, ঠাকুরঘরে বা কর্মস্থলে বাজতে দিন।"], ["কীভাবে আমার কণ্ঠ নিবেদন করব?", "নীচে Google দিয়ে সাইন ইন করে একবার নিবন্ধন করুন। 18, 36 বা 108 বেছে নিন এবং বৃত্তটি উজ্জ্বল হলেই 'রাম' বলুন। শুনে নিয়ে নিবেদন করুন।"], ["একাধিকবার নিবেদন করা যায় কি?", "প্রত্যেক ভক্ত মাত্র একবার। নিবেদনের আগে যতবার খুশি আবার রেকর্ড করতে পারেন। আপনার রেকর্ডিং গৃহীত না হলে, আবার রেকর্ড করার সুবিধা নিজে থেকেই খুলে যাবে।"], ["রেকর্ডিং কে যাচাই করেন?", "স্বেচ্ছাসেবকরা শুধু শুনে নিশ্চিত করেন যে রেকর্ডিংয়ে রাম নামই আছে, অন্য কিছু নয়। সংখ্যা যাচাই করা হয় না – আপনার ভক্তিই আসল।"], ["আমার কণ্ঠ কোথায় বাজবে?", "বিশ্বের যেকোনো স্থানে, যেকোনো সময় – এই পাতায়, এবং ভবিষ্যতে মন্দিরেও। বাজার সময় আপনার নাম (বা চাইলে 'একজন ভক্ত') ও দেশ দেখানো হবে। আপনার ইমেল ও মোবাইল নম্বর কখনও দেখানো হয় না।"], ["আমার কণ্ঠ কতবার বেজেছে, কীভাবে জানব?", "সাইন ইন করলে 'আমার নিবেদন' অংশে দেখা যাবে কতবার এবং কতগুলি দেশে বেজেছে।"], ["আমি কি আমার রেকর্ডিং মুছতে পারি?", "হ্যাঁ – 'আমার নিবেদন' অংশে 'আমার রেকর্ডিং প্রত্যাহার করুন' চাপলে মুছে যাবে।"], ["কোনো শুল্ক আছে কি?", "না। সম্পূর্ণ বিনামূল্যে, কোনো বিজ্ঞাপন নেই।"]];
+  // ---------------- direct recording: words (Dec 2026) ----------------
+  const RN2 = {
+    ta: {
+      signinNote: "முன்பு Google மூலம் உங்கள் குரலைச் சமர்ப்பித்திருந்தால், அதைக் காண இங்கே உள்நுழையுங்கள்.",
+      email: "மின்னஞ்சல் (விருப்பம் – பரிந்துரைக்கப்படுகிறது): குரல் ஏற்கப்பட்டதும் மின்னஞ்சல் வரும்; எந்தக் கைபேசியிலிருந்தும் உங்கள் பதிவுகளைத் திறக்கலாம்",
+      pin: "4 இலக்க PIN ஒன்றைத் தேர்ந்தெடுங்கள் (மின்னஞ்சல் தராவிட்டால் தேவை) – பின்னர் கைபேசி எண்ணுடன் உங்கள் பதிவுகளைத் திறக்க",
+      pin2: "PIN-ஐ மீண்டும் தட்டச்சு செய்யுங்கள்",
+      needEP: "மின்னஞ்சல் தாருங்கள், அல்லது 4 இலக்க PIN ஒன்றைத் தேர்ந்தெடுங்கள்.",
+      pinBad: "PIN 4 இலக்கங்களாக, இரண்டு முறையும் ஒன்றாக இருக்க வேண்டும்.",
+      emailBad: "மின்னஞ்சல் முகவரியைச் சரிபாருங்கள்.",
+      tsWait: "சமர்ப்பி பொத்தானுக்கு மேலே உள்ள சரிபார்ப்பு முடியும் வரை ஒரு கணம் காத்திருந்து, மீண்டும் சமர்ப்பி அழுத்துங்கள்.",
+      myRec: "என் பதிவுகள்", google: "அல்லது Google மூலம் உள்நுழைக", back: "← பின்செல்",
+      openWho: "கைபேசி எண் அல்லது மின்னஞ்சல்", sendCode: "என் மின்னஞ்சலுக்குக் குறியீடு அனுப்பு",
+      codeSent: "6 இலக்கக் குறியீடு {e}-க்கு அனுப்பப்பட்டது. 10 நிமிடங்கள் மட்டுமே செல்லும்.",
+      codeLbl: "மின்னஞ்சலில் வந்த குறியீடு", open: "திற",
+      orPin: "மின்னஞ்சல் தரவில்லையா? மேலே கைபேசி எண்ணையும், கீழே உங்கள் PIN-ஐயும் இடுங்கள்:", openPin: "PIN மூலம் திற",
+      mineTot: "பதிவுகள்: {r} · சமர்ப்பித்த ராம நாமம்: {n} · ஏற்கப்பட்டவை: {a}",
+      more: "மீண்டும் பதிவு செய்", forget: "இந்தக் கைபேசியில் என்னை மறந்துவிடு", remembered: "இந்தக் கைபேசி உங்களை நினைவில் வைத்துள்ளது.",
+      PENDING_NE: "{no} · {n} ராம – சரிபார்ப்பில் உள்ளது. ஏற்கப்பட்டதா என்று இங்கே மீண்டும் வந்து பாருங்கள்.",
+      listen: "▶ கேளுங்கள்", capNote: "ஒரு நாளில் {n} பதிவுகள் வரை சமர்ப்பிக்கலாம்.",
+      capFull: "இன்று {n} பதிவுகள் சமர்ப்பித்துவிட்டீர்கள் – நாளை மீண்டும் வாருங்கள்.",
+      remH: "இதைப் பத்திரமாக வைத்திருங்கள் – வேறு கைபேசியிலிருந்து உங்கள் பதிவுகளைத் திறக்க",
+      remTx: "பதிவு {no} · கைபேசி {m} · PIN {p}", wa: "என் WhatsApp-க்கு அனுப்பு", copy: "நகலெடு", copied: "நகலெடுக்கப்பட்டது",
+      waMsg: "ஸ்ரீ ராம நாம குரல் வங்கி – என் பதிவுகள்\n{url}\nகைபேசி: {m}\nPIN: {p}"
+    },
+    hi: {
+      signinNote: "यदि आपने पहले Google से अपनी आवाज़ अर्पित की थी, तो उसे देखने के लिए यहाँ साइन इन करें।",
+      email: "ईमेल (वैकल्पिक – सुझाया जाता है): आवाज़ स्वीकृत होने पर ईमेल आएगा; किसी भी फ़ोन से अपनी रिकॉर्डिंग खोल सकेंगे",
+      pin: "4 अंकों का PIN चुनें (ईमेल न देने पर आवश्यक) – बाद में मोबाइल नंबर के साथ अपनी रिकॉर्डिंग खोलने के लिए",
+      pin2: "PIN फिर से लिखें",
+      needEP: "कृपया ईमेल दें, या 4 अंकों का PIN चुनें।",
+      pinBad: "PIN 4 अंकों का हो और दोनों बार एक जैसा हो।",
+      emailBad: "कृपया ईमेल पता जाँच लें।",
+      tsWait: "अर्पित करें बटन के ऊपर की जाँच पूरी होने तक एक क्षण रुकें, फिर अर्पित करें दबाएँ।",
+      myRec: "मेरी रिकॉर्डिंग", google: "या Google से साइन इन करें", back: "← वापस",
+      openWho: "मोबाइल नंबर या ईमेल", sendCode: "मेरे ईमेल पर कोड भेजें",
+      codeSent: "6 अंकों का कोड {e} पर भेजा गया। यह केवल 10 मिनट मान्य है।",
+      codeLbl: "ईमेल में आया कोड", open: "खोलें",
+      orPin: "ईमेल नहीं दिया था? ऊपर मोबाइल नंबर और नीचे अपना PIN लिखें:", openPin: "PIN से खोलें",
+      mineTot: "रिकॉर्डिंग: {r} · अर्पित राम नाम: {n} · स्वीकृत: {a}",
+      more: "फिर से रिकॉर्ड करें", forget: "इस फ़ोन पर मुझे भूल जाएँ", remembered: "यह फ़ोन आपको याद रखता है।",
+      PENDING_NE: "{no} · {n} राम – जाँच में है। स्वीकृत हुआ या नहीं, यहाँ फिर आकर देखें।",
+      listen: "▶ सुनें", capNote: "एक दिन में {n} रिकॉर्डिंग तक अर्पित कर सकते हैं।",
+      capFull: "आज आप {n} रिकॉर्डिंग अर्पित कर चुके हैं – कृपया कल फिर आएँ।",
+      remH: "इसे सँभालकर रखें – दूसरे फ़ोन से अपनी रिकॉर्डिंग खोलने के लिए",
+      remTx: "रिकॉर्डिंग {no} · मोबाइल {m} · PIN {p}", wa: "मेरे WhatsApp पर भेजें", copy: "कॉपी करें", copied: "कॉपी हो गया",
+      waMsg: "श्री राम नाम स्वर बैंक – मेरी रिकॉर्डिंग\n{url}\nमोबाइल: {m}\nPIN: {p}"
+    },
+    en: {
+      signinNote: "If you offered your voice earlier with Google, sign in here to see it.",
+      email: "Email (optional – recommended): you get a mail when your voice is accepted, and can open your recordings from any phone",
+      pin: "Choose a 4-digit PIN (needed if you give no email) – to open your recordings later with your mobile number",
+      pin2: "Type the PIN again",
+      needEP: "Please give your email, or choose a 4-digit PIN.",
+      pinBad: "The PIN must be 4 digits, the same both times.",
+      emailBad: "Please check the email address.",
+      tsWait: "Please wait a moment for the check above the Submit button, then press Submit again.",
+      myRec: "My recordings", google: "Or sign in with Google", back: "← Back",
+      openWho: "Mobile number or email", sendCode: "Send a code to my email",
+      codeSent: "A 6-digit code was sent to {e}. It is valid for 10 minutes.",
+      codeLbl: "Code from the email", open: "Open",
+      orPin: "Gave no email? Enter your mobile number above and your PIN below:", openPin: "Open with PIN",
+      mineTot: "Recordings: {r} · Rama Nama offered: {n} · Accepted: {a}",
+      more: "Record again", forget: "Forget me on this phone", remembered: "This phone remembers you.",
+      PENDING_NE: "{no} · {n} Rama – being checked. Come back here to see when it is accepted.",
+      listen: "▶ Listen", capNote: "You can offer up to {n} recordings a day.",
+      capFull: "You have offered {n} recordings today – please come back tomorrow.",
+      remH: "Keep this safe – to open your recordings from another phone",
+      remTx: "Recording {no} · Mobile {m} · PIN {p}", wa: "Send to my WhatsApp", copy: "Copy", copied: "Copied",
+      waMsg: "Sri Rama Nama Voice Bank – my recordings\n{url}\nMobile: {m}\nPIN: {p}"
+    },
+    te: {
+      signinNote: "ఇంతకు ముందు Google ద్వారా మీ స్వరాన్ని సమర్పించి ఉంటే, దాన్ని చూడటానికి ఇక్కడ సైన్ ఇన్ చేయండి.",
+      email: "ఈమెయిల్ (ఐచ్ఛికం – సిఫార్సు చేయబడింది): స్వరం ఆమోదించగానే ఈమెయిల్ వస్తుంది; ఏ ఫోన్ నుండైనా మీ రికార్డింగ్‌లను తెరవవచ్చు",
+      pin: "4 అంకెల PIN ఎంచుకోండి (ఈమెయిల్ ఇవ్వకపోతే అవసరం) – తర్వాత మొబైల్ నంబర్‌తో మీ రికార్డింగ్‌లను తెరవడానికి",
+      pin2: "PIN మళ్ళీ టైప్ చేయండి",
+      needEP: "దయచేసి ఈమెయిల్ ఇవ్వండి, లేదా 4 అంకెల PIN ఎంచుకోండి.",
+      pinBad: "PIN 4 అంకెలుగా, రెండుసార్లూ ఒకేలా ఉండాలి.",
+      emailBad: "దయచేసి ఈమెయిల్ చిరునామా సరిచూడండి.",
+      tsWait: "సమర్పించండి బటన్ పైన ఉన్న తనిఖీ పూర్తయ్యే వరకు ఒక్క క్షణం ఆగి, మళ్ళీ సమర్పించండి నొక్కండి.",
+      myRec: "నా రికార్డింగ్‌లు", google: "లేదా Google ద్వారా సైన్ ఇన్ చేయండి", back: "← వెనుకకు",
+      openWho: "మొబైల్ నంబర్ లేదా ఈమెయిల్", sendCode: "నా ఈమెయిల్‌కు కోడ్ పంపండి",
+      codeSent: "6 అంకెల కోడ్ {e} కు పంపబడింది. ఇది 10 నిమిషాలు మాత్రమే చెల్లుతుంది.",
+      codeLbl: "ఈమెయిల్‌లో వచ్చిన కోడ్", open: "తెరవండి",
+      orPin: "ఈమెయిల్ ఇవ్వలేదా? పైన మొబైల్ నంబర్, క్రింద మీ PIN ఇవ్వండి:", openPin: "PIN తో తెరవండి",
+      mineTot: "{r} రికార్డింగ్‌లు · {n} రామ నామాలు సమర్పించారు · {a} ఆమోదించబడ్డాయి",
+      more: "మళ్ళీ రికార్డ్ చేయండి", forget: "ఈ ఫోన్‌లో నన్ను మర్చిపోండి", remembered: "ఈ ఫోన్ మిమ్మల్ని గుర్తుంచుకుంటుంది.",
+      PENDING_NE: "{no} · {n} రామ – పరిశీలనలో ఉంది. ఆమోదించారో లేదో ఇక్కడికి మళ్ళీ వచ్చి చూడండి.",
+      listen: "▶ వినండి", capNote: "రోజుకు {n} రికార్డింగ్‌ల వరకు సమర్పించవచ్చు.",
+      capFull: "ఈరోజు మీరు {n} రికార్డింగ్‌లు సమర్పించారు – దయచేసి రేపు మళ్ళీ రండి.",
+      remH: "దీన్ని భద్రంగా ఉంచుకోండి – వేరే ఫోన్ నుండి మీ రికార్డింగ్‌లను తెరవడానికి",
+      remTx: "రికార్డింగ్ {no} · మొబైల్ {m} · PIN {p}", wa: "నా WhatsApp కు పంపండి", copy: "కాపీ చేయండి", copied: "కాపీ అయింది",
+      waMsg: "శ్రీ రామ నామ స్వర బ్యాంక్ – నా రికార్డింగ్‌లు\n{url}\nమొబైల్: {m}\nPIN: {p}"
+    },
+    kn: {
+      signinNote: "ಹಿಂದೆ Google ಮೂಲಕ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಸಮರ್ಪಿಸಿದ್ದರೆ, ಅದನ್ನು ನೋಡಲು ಇಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+      email: "ಇಮೇಲ್ (ಐಚ್ಛಿಕ – ಶಿಫಾರಸು): ಧ್ವನಿ ಅಂಗೀಕರಿಸಿದಾಗ ಇಮೇಲ್ ಬರುತ್ತದೆ; ಯಾವುದೇ ಫೋನಿನಿಂದ ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಬಹುದು",
+      pin: "4 ಅಂಕಿಯ PIN ಆಯ್ಕೆ ಮಾಡಿ (ಇಮೇಲ್ ನೀಡದಿದ್ದರೆ ಅಗತ್ಯ) – ನಂತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಲು",
+      pin2: "PIN ಅನ್ನು ಮತ್ತೆ ಟೈಪ್ ಮಾಡಿ",
+      needEP: "ದಯವಿಟ್ಟು ಇಮೇಲ್ ನೀಡಿ, ಅಥವಾ 4 ಅಂಕಿಯ PIN ಆಯ್ಕೆ ಮಾಡಿ.",
+      pinBad: "PIN 4 ಅಂಕಿಗಳಾಗಿರಬೇಕು, ಎರಡೂ ಬಾರಿ ಒಂದೇ ಆಗಿರಬೇಕು.",
+      emailBad: "ದಯವಿಟ್ಟು ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ಪರಿಶೀಲಿಸಿ.",
+      tsWait: "ಸಮರ್ಪಿಸಿ ಗುಂಡಿಯ ಮೇಲಿನ ಪರಿಶೀಲನೆ ಮುಗಿಯುವವರೆಗೆ ಒಂದು ಕ್ಷಣ ಕಾಯಿರಿ, ನಂತರ ಮತ್ತೆ ಸಮರ್ಪಿಸಿ ಒತ್ತಿ.",
+      myRec: "ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು", google: "ಅಥವಾ Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ", back: "← ಹಿಂದೆ",
+      openWho: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್", sendCode: "ನನ್ನ ಇಮೇಲ್‌ಗೆ ಕೋಡ್ ಕಳುಹಿಸಿ",
+      codeSent: "6 ಅಂಕಿಯ ಕೋಡ್ ಅನ್ನು {e} ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಇದು 10 ನಿಮಿಷ ಮಾತ್ರ ಮಾನ್ಯ.",
+      codeLbl: "ಇಮೇಲ್‌ನಲ್ಲಿ ಬಂದ ಕೋಡ್", open: "ತೆರೆಯಿರಿ",
+      orPin: "ಇಮೇಲ್ ನೀಡಿಲ್ಲವೇ? ಮೇಲೆ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಕೆಳಗೆ ನಿಮ್ಮ PIN ನೀಡಿ:", openPin: "PIN ಮೂಲಕ ತೆರೆಯಿರಿ",
+      mineTot: "{r} ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು · {n} ರಾಮ ನಾಮ ಸಮರ್ಪಿಸಲಾಗಿದೆ · {a} ಅಂಗೀಕರಿಸಲಾಗಿದೆ",
+      more: "ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ", forget: "ಈ ಫೋನಿನಲ್ಲಿ ನನ್ನನ್ನು ಮರೆತುಬಿಡಿ", remembered: "ಈ ಫೋನ್ ನಿಮ್ಮನ್ನು ನೆನಪಿಟ್ಟುಕೊಂಡಿದೆ.",
+      PENDING_NE: "{no} · {n} ರಾಮ – ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ. ಅಂಗೀಕರಿಸಲಾಗಿದೆಯೇ ಎಂದು ಇಲ್ಲಿಗೆ ಮತ್ತೆ ಬಂದು ನೋಡಿ.",
+      listen: "▶ ಕೇಳಿ", capNote: "ದಿನಕ್ಕೆ {n} ರೆಕಾರ್ಡಿಂಗ್‌ಗಳವರೆಗೆ ಸಮರ್ಪಿಸಬಹುದು.",
+      capFull: "ಇಂದು ನೀವು {n} ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಸಮರ್ಪಿಸಿದ್ದೀರಿ – ದಯವಿಟ್ಟು ನಾಳೆ ಮತ್ತೆ ಬನ್ನಿ.",
+      remH: "ಇದನ್ನು ಜೋಪಾನವಾಗಿಡಿ – ಬೇರೆ ಫೋನಿನಿಂದ ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಲು",
+      remTx: "ರೆಕಾರ್ಡಿಂಗ್ {no} · ಮೊಬೈಲ್ {m} · PIN {p}", wa: "ನನ್ನ WhatsApp ಗೆ ಕಳುಹಿಸಿ", copy: "ನಕಲಿಸಿ", copied: "ನಕಲಿಸಲಾಗಿದೆ",
+      waMsg: "ಶ್ರೀ ರಾಮ ನಾಮ ಧ್ವನಿ ಬ್ಯಾಂಕ್ – ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು\n{url}\nಮೊಬೈಲ್: {m}\nPIN: {p}"
+    },
+    ml: {
+      signinNote: "മുമ്പ് Google വഴി നിങ്ങളുടെ ശബ്ദം സമർപ്പിച്ചിട്ടുണ്ടെങ്കിൽ, അത് കാണാൻ ഇവിടെ സൈൻ ഇൻ ചെയ്യുക.",
+      email: "ഇമെയിൽ (ഐച്ഛികം – ശുപാർശ ചെയ്യുന്നു): ശബ്ദം അംഗീകരിച്ചാൽ ഇമെയിൽ വരും; ഏത് ഫോണിൽ നിന്നും നിങ്ങളുടെ റെക്കോർഡിംഗുകൾ തുറക്കാം",
+      pin: "4 അക്ക PIN തിരഞ്ഞെടുക്കുക (ഇമെയിൽ നൽകുന്നില്ലെങ്കിൽ ആവശ്യം) – പിന്നീട് മൊബൈൽ നമ്പറിനൊപ്പം റെക്കോർഡിംഗുകൾ തുറക്കാൻ",
+      pin2: "PIN വീണ്ടും ടൈപ്പ് ചെയ്യുക",
+      needEP: "ദയവായി ഇമെയിൽ നൽകുക, അല്ലെങ്കിൽ 4 അക്ക PIN തിരഞ്ഞെടുക്കുക.",
+      pinBad: "PIN 4 അക്കങ്ങളായിരിക്കണം, രണ്ടു തവണയും ഒന്നായിരിക്കണം.",
+      emailBad: "ദയവായി ഇമെയിൽ വിലാസം പരിശോധിക്കുക.",
+      tsWait: "സമർപ്പിക്കുക ബട്ടണിന് മുകളിലെ പരിശോധന പൂർത്തിയാകും വരെ ഒരു നിമിഷം കാത്തിരുന്ന്, വീണ്ടും സമർപ്പിക്കുക അമർത്തുക.",
+      myRec: "എന്റെ റെക്കോർഡിംഗുകൾ", google: "അല്ലെങ്കിൽ Google വഴി സൈൻ ഇൻ ചെയ്യുക", back: "← തിരികെ",
+      openWho: "മൊബൈൽ നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ", sendCode: "എന്റെ ഇമെയിലിലേക്ക് കോഡ് അയയ്ക്കുക",
+      codeSent: "6 അക്ക കോഡ് {e} ലേക്ക് അയച്ചു. ഇത് 10 മിനിറ്റ് മാത്രം സാധുവാണ്.",
+      codeLbl: "ഇമെയിലിൽ വന്ന കോഡ്", open: "തുറക്കുക",
+      orPin: "ഇമെയിൽ നൽകിയില്ലേ? മുകളിൽ മൊബൈൽ നമ്പറും താഴെ നിങ്ങളുടെ PIN-ഉം നൽകുക:", openPin: "PIN വഴി തുറക്കുക",
+      mineTot: "{r} റെക്കോർഡിംഗുകൾ · {n} രാമ നാമം സമർപ്പിച്ചു · {a} അംഗീകരിച്ചു",
+      more: "വീണ്ടും റെക്കോർഡ് ചെയ്യുക", forget: "ഈ ഫോണിൽ എന്നെ മറക്കുക", remembered: "ഈ ഫോൺ നിങ്ങളെ ഓർമ്മിക്കുന്നു.",
+      PENDING_NE: "{no} · {n} രാമ – പരിശോധനയിലാണ്. അംഗീകരിച്ചോ എന്ന് ഇവിടെ വീണ്ടും വന്ന് നോക്കുക.",
+      listen: "▶ കേൾക്കുക", capNote: "ഒരു ദിവസം {n} റെക്കോർഡിംഗുകൾ വരെ സമർപ്പിക്കാം.",
+      capFull: "ഇന്ന് നിങ്ങൾ {n} റെക്കോർഡിംഗുകൾ സമർപ്പിച്ചു – ദയവായി നാളെ വീണ്ടും വരിക.",
+      remH: "ഇത് സുരക്ഷിതമായി സൂക്ഷിക്കുക – മറ്റൊരു ഫോണിൽ നിന്ന് റെക്കോർഡിംഗുകൾ തുറക്കാൻ",
+      remTx: "റെക്കോർഡിംഗ് {no} · മൊബൈൽ {m} · PIN {p}", wa: "എന്റെ WhatsApp-ലേക്ക് അയയ്ക്കുക", copy: "പകർത്തുക", copied: "പകർത്തി",
+      waMsg: "ശ്രീ രാമ നാമ ശബ്ദ ബാങ്ക് – എന്റെ റെക്കോർഡിംഗുകൾ\n{url}\nമൊബൈൽ: {m}\nPIN: {p}"
+    },
+    gu: {
+      signinNote: "જો તમે અગાઉ Google થી તમારો સ્વર અર્પણ કર્યો હોય, તો તે જોવા અહીં સાઇન ઇન કરો.",
+      email: "ઇમેઇલ (વૈકલ્પિક – ભલામણ કરેલ): સ્વર સ્વીકૃત થતાં ઇમેઇલ આવશે; કોઈ પણ ફોનથી તમારા રેકોર્ડિંગ ખોલી શકશો",
+      pin: "4 અંકનો PIN પસંદ કરો (ઇમેઇલ ન આપો તો જરૂરી) – પછી મોબાઇલ નંબર સાથે તમારા રેકોર્ડિંગ ખોલવા માટે",
+      pin2: "PIN ફરીથી લખો",
+      needEP: "કૃપા કરીને ઇમેઇલ આપો, અથવા 4 અંકનો PIN પસંદ કરો.",
+      pinBad: "PIN 4 અંકનો હોવો જોઈએ અને બંને વાર સરખો.",
+      emailBad: "કૃપા કરીને ઇમેઇલ સરનામું તપાસો.",
+      tsWait: "અર્પણ કરો બટનની ઉપરની ચકાસણી પૂરી થાય ત્યાં સુધી એક ક્ષણ રાહ જુઓ, પછી ફરી અર્પણ કરો દબાવો.",
+      myRec: "મારાં રેકોર્ડિંગ", google: "અથવા Google થી સાઇન ઇન કરો", back: "← પાછા",
+      openWho: "મોબાઇલ નંબર અથવા ઇમેઇલ", sendCode: "મારા ઇમેઇલ પર કોડ મોકલો",
+      codeSent: "6 અંકનો કોડ {e} પર મોકલાયો છે. તે માત્ર 10 મિનિટ માન્ય છે.",
+      codeLbl: "ઇમેઇલમાં આવેલો કોડ", open: "ખોલો",
+      orPin: "ઇમેઇલ નથી આપ્યો? ઉપર મોબાઇલ નંબર અને નીચે તમારો PIN લખો:", openPin: "PIN થી ખોલો",
+      mineTot: "{r} રેકોર્ડિંગ · {n} રામ નામ અર્પણ · {a} સ્વીકૃત",
+      more: "ફરીથી રેકોર્ડ કરો", forget: "આ ફોન પર મને ભૂલી જાઓ", remembered: "આ ફોન તમને યાદ રાખે છે.",
+      PENDING_NE: "{no} · {n} રામ – ચકાસણીમાં છે. સ્વીકૃત થયું કે નહીં, અહીં ફરી આવીને જુઓ.",
+      listen: "▶ સાંભળો", capNote: "એક દિવસમાં {n} રેકોર્ડિંગ સુધી અર્પણ કરી શકો છો.",
+      capFull: "આજે તમે {n} રેકોર્ડિંગ અર્પણ કરી ચૂક્યા છો – કૃપા કરીને કાલે ફરી આવો.",
+      remH: "આ સાચવીને રાખો – બીજા ફોનથી તમારા રેકોર્ડિંગ ખોલવા માટે",
+      remTx: "રેકોર્ડિંગ {no} · મોબાઇલ {m} · PIN {p}", wa: "મારા WhatsApp પર મોકલો", copy: "નકલ કરો", copied: "નકલ થઈ",
+      waMsg: "શ્રી રામ નામ સ્વર બેંક – મારાં રેકોર્ડિંગ\n{url}\nમોબાઇલ: {m}\nPIN: {p}"
+    },
+    bn: {
+      signinNote: "আগে Google দিয়ে আপনার কণ্ঠ নিবেদন করে থাকলে, তা দেখতে এখানে সাইন ইন করুন।",
+      email: "ইমেল (ঐচ্ছিক – সুপারিশকৃত): কণ্ঠ গৃহীত হলে ইমেল আসবে; যেকোনো ফোন থেকে আপনার রেকর্ডিং খুলতে পারবেন",
+      pin: "4 অঙ্কের একটি PIN বেছে নিন (ইমেল না দিলে প্রয়োজন) – পরে মোবাইল নম্বর দিয়ে আপনার রেকর্ডিং খোলার জন্য",
+      pin2: "PIN আবার লিখুন",
+      needEP: "অনুগ্রহ করে ইমেল দিন, অথবা 4 অঙ্কের PIN বেছে নিন।",
+      pinBad: "PIN 4 অঙ্কের হতে হবে এবং দুবারই একই।",
+      emailBad: "অনুগ্রহ করে ইমেল ঠিকানাটি দেখে নিন।",
+      tsWait: "নিবেদন করুন বোতামের উপরের যাচাই শেষ হওয়া পর্যন্ত এক মুহূর্ত অপেক্ষা করুন, তারপর আবার নিবেদন করুন চাপুন।",
+      myRec: "আমার রেকর্ডিং", google: "অথবা Google দিয়ে সাইন ইন করুন", back: "← ফিরে যান",
+      openWho: "মোবাইল নম্বর বা ইমেল", sendCode: "আমার ইমেলে কোড পাঠান",
+      codeSent: "6 অঙ্কের কোড {e}-তে পাঠানো হয়েছে। এটি মাত্র 10 মিনিট বৈধ।",
+      codeLbl: "ইমেলে আসা কোড", open: "খুলুন",
+      orPin: "ইমেল দেননি? উপরে মোবাইল নম্বর আর নীচে আপনার PIN লিখুন:", openPin: "PIN দিয়ে খুলুন",
+      mineTot: "{r}টি রেকর্ডিং · {n} রাম নাম নিবেদিত · {a} গৃহীত",
+      more: "আবার রেকর্ড করুন", forget: "এই ফোনে আমাকে ভুলে যান", remembered: "এই ফোন আপনাকে মনে রেখেছে।",
+      PENDING_NE: "{no} · {n} রাম – যাচাই চলছে। গৃহীত হল কি না, এখানে আবার এসে দেখুন।",
+      listen: "▶ শুনুন", capNote: "দিনে {n}টি পর্যন্ত রেকর্ডিং নিবেদন করতে পারেন।",
+      capFull: "আজ আপনি {n}টি রেকর্ডিং নিবেদন করেছেন – অনুগ্রহ করে কাল আবার আসুন।",
+      remH: "এটি যত্নে রাখুন – অন্য ফোন থেকে আপনার রেকর্ডিং খোলার জন্য",
+      remTx: "রেকর্ডিং {no} · মোবাইল {m} · PIN {p}", wa: "আমার WhatsApp-এ পাঠান", copy: "কপি করুন", copied: "কপি হয়েছে",
+      waMsg: "শ্রী রাম নাম স্বর ব্যাংক – আমার রেকর্ডিং\n{url}\nমোবাইল: {m}\nPIN: {p}"
+    }
+  };
+  for (const k of Object.keys(RN2)) T[k] = Object.assign(T[k] || {}, RN2[k]);
+
+  // FAQ answers that changed with direct recording (entries 2, 3 and 6 in every language)
+  const FAQ2 = {
+    ta: [["என் குரலை எப்படிச் சமர்ப்பிப்பது?", "கீழே உங்கள் பெயர், கைபேசி எண், நாடு இடுங்கள்; மின்னஞ்சல் (பரிந்துரைக்கப்படுகிறது) அல்லது 4 இலக்க PIN தாருங்கள். 18, 36 அல்லது 108 தேர்ந்தெடுத்து, வட்டம் ஒளிரும்போது 'ராம' என்று சொல்லுங்கள். கேட்டுப் பார்த்துச் சமர்ப்பியுங்கள். உள்நுழைவு தேவையில்லை."],
+         ["ஒன்றுக்கு மேல் சமர்ப்பிக்கலாமா?", "ஆம் – ஒரு நாளில் 5 பதிவுகள் வரை. ஒவ்வொன்றும் தனிப் பதிவாகச் சரிபார்க்கப்பட்டு ஒலிக்கும்; 'என் பதிவுகள்' பகுதியில் மொத்த எண்ணிக்கை காட்டப்படும்."],
+         ["என் குரல் எத்தனை முறை ஒலித்தது என்று எப்படி அறிவது?", "இதே கைபேசியில் இந்தப் பக்கத்தைத் திறந்தால் 'என் பதிவுகள்' தானாகத் தெரியும். வேறு கைபேசியில் – 'என் பதிவுகள்' அழுத்தி, மின்னஞ்சலுக்கு வரும் குறியீட்டாலோ, கைபேசி எண் + PIN மூலமோ திறக்கலாம்."]],
+    hi: [["अपनी आवाज़ कैसे अर्पित करें?", "नीचे अपना नाम, मोबाइल नंबर और देश लिखें; ईमेल (सुझाया जाता है) या 4 अंकों का PIN दें। 18, 36 या 108 चुनें और घेरा चमकने पर 'राम' बोलें। सुनकर अर्पित करें। साइन इन की आवश्यकता नहीं।"],
+         ["क्या एक से अधिक बार अर्पित कर सकते हैं?", "हाँ – एक दिन में 5 रिकॉर्डिंग तक। हर रिकॉर्डिंग अलग से जाँची जाती है और बजती है; 'मेरी रिकॉर्डिंग' में कुल संख्या दिखती है।"],
+         ["मेरी आवाज़ कितनी बार बजी, कैसे जानें?", "इसी फ़ोन पर यह पृष्ठ खोलें, 'मेरी रिकॉर्डिंग' अपने आप दिखेगी। दूसरे फ़ोन पर – 'मेरी रिकॉर्डिंग' दबाकर ईमेल पर आए कोड से, या मोबाइल नंबर + PIN से खोलें।"]],
+    en: [["How do I offer my voice?", "Enter your name, mobile number and country below, and give an email (recommended) or a 4-digit PIN. Choose 18, 36 or 108 and say 'Rama' each time the circle glows. Listen to it, then submit. No sign-in is needed."],
+         ["Can I offer more than once?", "Yes – up to 5 recordings a day. Each one is checked and played as its own recording, and 'My recordings' shows your total."],
+         ["How do I see how often my voice was played?", "Open this page on the same phone and 'My recordings' appears by itself. On another phone, press 'My recordings' and open it with the code sent to your email, or with your mobile number and PIN."]],
+    te: [["నా స్వరాన్ని ఎలా సమర్పించాలి?", "క్రింద మీ పేరు, మొబైల్ నంబర్, దేశం ఇవ్వండి; ఈమెయిల్ (సిఫార్సు) లేదా 4 అంకెల PIN ఇవ్వండి. 18, 36 లేదా 108 ఎంచుకుని, వృత్తం వెలిగినప్పుడల్లా 'రామ' అనండి. విని సమర్పించండి. సైన్ ఇన్ అవసరం లేదు."],
+         ["ఒకటి కంటే ఎక్కువ సార్లు సమర్పించవచ్చా?", "అవును – రోజుకు 5 రికార్డింగ్‌ల వరకు. ప్రతిదీ విడిగా పరిశీలించబడి వినిపిస్తుంది; 'నా రికార్డింగ్‌లు' లో మొత్తం చూపబడుతుంది."],
+         ["నా స్వరం ఎన్నిసార్లు వినిపించిందో ఎలా తెలుసుకోవాలి?", "ఇదే ఫోన్‌లో ఈ పేజీ తెరిస్తే 'నా రికార్డింగ్‌లు' దానంతట అదే కనిపిస్తుంది. వేరే ఫోన్‌లో – 'నా రికార్డింగ్‌లు' నొక్కి, ఈమెయిల్‌కు వచ్చే కోడ్‌తో లేదా మొబైల్ నంబర్ + PIN తో తెరవండి."]],
+    kn: [["ನನ್ನ ಧ್ವನಿಯನ್ನು ಹೇಗೆ ಸಮರ್ಪಿಸುವುದು?", "ಕೆಳಗೆ ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ದೇಶ ನೀಡಿ; ಇಮೇಲ್ (ಶಿಫಾರಸು) ಅಥವಾ 4 ಅಂಕಿಯ PIN ನೀಡಿ. 18, 36 ಅಥವಾ 108 ಆಯ್ಕೆ ಮಾಡಿ, ವೃತ್ತ ಬೆಳಗಿದಾಗಲೆಲ್ಲ 'ರಾಮ' ಎನ್ನಿ. ಕೇಳಿ ನೋಡಿ ಸಮರ್ಪಿಸಿ. ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿಲ್ಲ."],
+         ["ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಬಾರಿ ಸಮರ್ಪಿಸಬಹುದೇ?", "ಹೌದು – ದಿನಕ್ಕೆ 5 ರೆಕಾರ್ಡಿಂಗ್‌ಗಳವರೆಗೆ. ಪ್ರತಿಯೊಂದನ್ನೂ ಪ್ರತ್ಯೇಕವಾಗಿ ಪರಿಶೀಲಿಸಿ ಕೇಳಿಸಲಾಗುತ್ತದೆ; 'ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು' ನಲ್ಲಿ ಒಟ್ಟು ತೋರಿಸಲಾಗುತ್ತದೆ."],
+         ["ನನ್ನ ಧ್ವನಿ ಎಷ್ಟು ಬಾರಿ ಕೇಳಿಸಿದೆ ಎಂದು ಹೇಗೆ ತಿಳಿಯುವುದು?", "ಇದೇ ಫೋನಿನಲ್ಲಿ ಈ ಪುಟ ತೆರೆದರೆ 'ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು' ತಾನಾಗಿಯೇ ಕಾಣಿಸುತ್ತದೆ. ಬೇರೆ ಫೋನಿನಲ್ಲಿ – 'ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು' ಒತ್ತಿ, ಇಮೇಲ್‌ಗೆ ಬರುವ ಕೋಡ್ ಅಥವಾ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ + PIN ಮೂಲಕ ತೆರೆಯಿರಿ."]],
+    ml: [["എന്റെ ശബ്ദം എങ്ങനെ സമർപ്പിക്കാം?", "താഴെ നിങ്ങളുടെ പേര്, മൊബൈൽ നമ്പർ, രാജ്യം നൽകുക; ഇമെയിൽ (ശുപാർശ) അല്ലെങ്കിൽ 4 അക്ക PIN നൽകുക. 18, 36 അല്ലെങ്കിൽ 108 തിരഞ്ഞെടുത്ത്, വൃത്തം തിളങ്ങുമ്പോഴെല്ലാം 'രാമ' എന്ന് പറയുക. കേട്ടുനോക്കി സമർപ്പിക്കുക. സൈൻ ഇൻ ആവശ്യമില്ല."],
+         ["ഒന്നിലധികം തവണ സമർപ്പിക്കാമോ?", "ഉവ്വ് – ദിവസം 5 റെക്കോർഡിംഗുകൾ വരെ. ഓരോന്നും വെവ്വേറെ പരിശോധിച്ച് മുഴങ്ങും; 'എന്റെ റെക്കോർഡിംഗുകൾ' ഭാഗത്ത് ആകെ കാണിക്കും."],
+         ["എന്റെ ശബ്ദം എത്ര തവണ മുഴങ്ങി എന്ന് എങ്ങനെ അറിയാം?", "ഇതേ ഫോണിൽ ഈ പേജ് തുറന്നാൽ 'എന്റെ റെക്കോർഡിംഗുകൾ' തനിയെ കാണാം. മറ്റൊരു ഫോണിൽ – 'എന്റെ റെക്കോർഡിംഗുകൾ' അമർത്തി, ഇമെയിലിൽ വരുന്ന കോഡ് അല്ലെങ്കിൽ മൊബൈൽ നമ്പർ + PIN വഴി തുറക്കുക."]],
+    gu: [["મારો સ્વર કેવી રીતે અર્પણ કરું?", "નીચે તમારું નામ, મોબાઇલ નંબર અને દેશ લખો; ઇમેઇલ (ભલામણ કરેલ) અથવા 4 અંકનો PIN આપો. 18, 36 કે 108 પસંદ કરો અને વર્તુળ ચમકે ત્યારે 'રામ' બોલો. સાંભળીને અર્પણ કરો. સાઇન ઇનની જરૂર નથી."],
+         ["શું એક કરતાં વધુ વાર અર્પણ કરી શકાય?", "હા – એક દિવસમાં 5 રેકોર્ડિંગ સુધી. દરેક રેકોર્ડિંગ અલગથી ચકાસાય છે અને વાગે છે; 'મારાં રેકોર્ડિંગ' માં કુલ સંખ્યા દેખાય છે."],
+         ["મારો સ્વર કેટલી વાર વાગ્યો, કેવી રીતે જાણું?", "આ જ ફોન પર આ પૃષ્ઠ ખોલો તો 'મારાં રેકોર્ડિંગ' આપમેળે દેખાશે. બીજા ફોન પર – 'મારાં રેકોર્ડિંગ' દબાવીને ઇમેઇલ પર આવેલા કોડથી, અથવા મોબાઇલ નંબર + PIN થી ખોલો."]],
+    bn: [["কীভাবে আমার কণ্ঠ নিবেদন করব?", "নীচে আপনার নাম, মোবাইল নম্বর ও দেশ লিখুন; ইমেল (সুপারিশকৃত) বা 4 অঙ্কের PIN দিন। 18, 36 বা 108 বেছে নিন এবং বৃত্তটি উজ্জ্বল হলেই 'রাম' বলুন। শুনে নিয়ে নিবেদন করুন। সাইন ইন লাগবে না।"],
+         ["একাধিকবার নিবেদন করা যায় কি?", "হ্যাঁ – দিনে 5টি পর্যন্ত রেকর্ডিং। প্রতিটি আলাদাভাবে যাচাই করে বাজানো হয়; 'আমার রেকর্ডিং' অংশে মোট সংখ্যা দেখা যায়।"],
+         ["আমার কণ্ঠ কতবার বেজেছে, কীভাবে জানব?", "এই ফোনেই পাতাটি খুললে 'আমার রেকর্ডিং' নিজে থেকেই দেখা যাবে। অন্য ফোনে – 'আমার রেকর্ডিং' চেপে ইমেলে আসা কোড দিয়ে, বা মোবাইল নম্বর + PIN দিয়ে খুলুন।"]]
+  };
+  for (const k of Object.keys(FAQ2)) if (FAQ[k]) [2, 3, 6].forEach((i, j) => { if (FAQ[k][i]) FAQ[k][i] = FAQ2[k][j]; });
+  // moderator's standard reasons (sent in English) shown in the devotee's language
+  const RS_EN = ["Not Rama Nama chanting", "Other voices or talking in the recording", "Only noise or silence", "Recording is not clear"];
+  const RS = {"ta": ["ராம நாம ஜபம் இல்லை", "பதிவில் வேறு குரல்கள் அல்லது பேச்சு உள்ளது", "இரைச்சல் அல்லது அமைதி மட்டுமே உள்ளது", "பதிவு தெளிவாக இல்லை"], "hi": ["राम नाम जप नहीं है", "रिकॉर्डिंग में दूसरी आवाज़ें या बातचीत है", "केवल शोर या मौन है", "रिकॉर्डिंग स्पष्ट नहीं है"], "en": ["Not Rama Nama chanting", "Other voices or talking in the recording", "Only noise or silence", "Recording is not clear"], "te": ["రామ నామ జపం కాదు", "రికార్డింగ్‌లో ఇతర స్వరాలు లేదా మాటలు ఉన్నాయి", "శబ్దం లేదా నిశ్శబ్దం మాత్రమే ఉంది", "రికార్డింగ్ స్పష్టంగా లేదు"], "kn": ["ರಾಮ ನಾಮ ಜಪವಲ್ಲ", "ರೆಕಾರ್ಡಿಂಗ್‌ನಲ್ಲಿ ಇತರ ಧ್ವನಿಗಳು ಅಥವಾ ಮಾತುಕತೆ ಇದೆ", "ಕೇವಲ ಶಬ್ದ ಅಥವಾ ನಿಶ್ಶಬ್ದ ಮಾತ್ರ ಇದೆ", "ರೆಕಾರ್ಡಿಂಗ್ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ"], "ml": ["രാമ നാമ ജപമല്ല", "റെക്കോർഡിംഗിൽ മറ്റു ശബ്ദങ്ങളോ സംസാരമോ ഉണ്ട്", "വെറും ഒച്ചയോ നിശ്ശബ്ദതയോ മാത്രം", "റെക്കോർഡിംഗ് വ്യക്തമല്ല"], "gu": ["રામ નામનો જપ નથી", "રેકોર્ડિંગમાં બીજા અવાજ અથવા વાતચીત છે", "માત્ર ઘોંઘાટ અથવા મૌન છે", "રેકોર્ડિંગ સ્પષ્ટ નથી"], "bn": ["রাম নাম জপ নয়", "রেকর্ডিংয়ে অন্য কণ্ঠ বা কথাবার্তা আছে", "শুধু আওয়াজ বা নীরবতা", "রেকর্ডিং স্পষ্ট নয়"]};
+  const rsTx = r => { const i = RS_EN.indexOf(r); return i >= 0 && RS[L] ? RS[L][i] : r; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function renderTeachFaq() {
+    $("teachBody").innerHTML = (TEACH[L] || TEACH.en).map(([h, p]) => "<h3>" + esc(h) + "</h3><p>" + esc(p) + "</p>").join("");
+    $("faqBody").innerHTML = (FAQ[L] || FAQ.en).map(([q, a]) => '<details class="faq"><summary>' + esc(q) + "</summary><div>" + esc(a) + "</div></details>").join("");
+  }
+
+  // ---------------- listening part: the continuous player ----------------
+  const bank = new Audio(); bank.preload = "auto";
+  const warm = new Audio(); warm.preload = "auto"; warm.muted = true;   // fetches the next voice ahead
+  let queue = [], qi = -1, nextKey = -1, wantPlay = false, cur = null, fails = 0, gapTimer = null, fetching = null;
+  let pending = {}, pendingN = 0;
+  const flag = cc => /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : "";
+
+  let plRound = Math.floor(Math.random() * 1000);   // fair turns: listeners start in different rounds
+  async function fetchMore() {
+    if (fetching) return fetching;
+    const after = nextKey >= 0 ? nextKey : Math.floor(Math.random() * 2147483647);
+    fetching = (async () => {
+      const r = await fetch(W + "/rn/playlist?limit=50&after=" + after + "&round=" + plRound);
+      const j = await r.json();
+      if (!j.ok) throw new Error("playlist");
+      let items = j.items || [];
+      if (!items.length && nextKey < 0 && after > 0) {        // started past the last key: wrap
+        const r2 = await fetch(W + "/rn/playlist?limit=50&after=-1&round=" + plRound); const j2 = await r2.json(); items = j2.items || []; j.next = j2.next;
+      }
+      if (items.length) { queue = queue.slice(Math.max(0, qi - 5)); qi = Math.min(qi, 5); queue.push(...items); nextKey = j.next; }
+      if (typeof j.round === "number") plRound = j.round;       // fair turns: the next round brings each devotee's next recording
+      return items.length;
+    })().finally(() => { fetching = null; });
+    return fetching;
+  }
+  function showNow() {
+    if (!cur) return;
+    $("nowName").textContent = cur.name || t("devotee");
+    $("nowCountry").textContent = (flag(cur.country_code) + " " + (cur.country || "")).trim();
+    $("nowExtra").textContent = t("nowNo", { no: cur.no, n: cur.count });
+  }
+  function setBtn() {
+    $("bPlay").classList.toggle("on", wantPlay);
+    $("pIc").textContent = wantPlay ? "❚❚" : "▶";
+    $("pTx").textContent = wantPlay ? t("pause") : t("play");
+    if (!cur) { $("nowName").textContent = ""; $("nowCountry").textContent = ""; if (!$("nowExtra").dataset.msg) $("nowExtra").textContent = t("idle"); }
+    else showNow();
+  }
+  function msg(k) { cur = null; $("nowName").textContent = ""; $("nowCountry").textContent = ""; $("nowExtra").textContent = t(k); $("nowExtra").dataset.msg = k; }
+  async function advance() {
+    clearTimeout(gapTimer);
+    if (!wantPlay) return;
+    if (qi + 1 >= queue.length) {
+      try { if (!(await fetchMore())) { wantPlay = false; msg("empty"); setBtn(); return; } }
+      catch (e) { wantPlay = false; msg("netErr"); setBtn(); return; }
+      if (qi + 1 >= queue.length) qi = -1;                  // a single round: start again
+    }
+    cur = queue[++qi]; delete $("nowExtra").dataset.msg;
+    showNow();
+    bank.src = cur.url;
+    $("nowProg").hidden = false; $("nowBar").style.width = "0";
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: t("nama") + " · " + (cur.name || t("devotee")), artist: cur.country || "", album: t("title") });
+      } catch (e) {}
+    }
+    try { await bank.play(); fails = 0; } catch (e) { if (e && e.name === "NotAllowedError") { wantPlay = false; setBtn(); return; } }
+    const nx = queue[qi + 1];
+    if (nx) { warm.src = nx.url; try { warm.load(); } catch (e) {} }
+    else fetchMore().catch(() => {});
+  }
+  bank.addEventListener("ended", () => {
+    if (cur) { pending[cur.id] = (pending[cur.id] || 0) + 1; pendingN++; if (pendingN >= 10) flushPlays(); }
+    $("nowBar").style.width = "100%";
+    gapTimer = setTimeout(advance, document.hidden ? 0 : 900);
+  });
+  bank.addEventListener("error", () => {
+    if (!wantPlay || !bank.getAttribute("src")) return;
+    if (++fails > Math.max(3, queue.length)) { wantPlay = false; msg("netErr"); setBtn(); return; }
+    gapTimer = setTimeout(advance, 500);
+  });
+  bank.addEventListener("timeupdate", () => {
+    if (bank.duration > 0) $("nowBar").style.width = (100 * bank.currentTime / bank.duration).toFixed(1) + "%";
+  });
+  bank.addEventListener("play", () => { $("pmAudio").pause(); $("myAudio").pause(); });
+  ["pmAudio", "myAudio"].forEach(id => $(id).addEventListener("play", () => { if (wantPlay) { wantPlay = false; bank.pause(); clearTimeout(gapTimer); setBtn(); } }));
+
+  $("bPlay").onclick = () => {
+    if (wantPlay) { wantPlay = false; bank.pause(); clearTimeout(gapTimer); setBtn(); flushPlays(); return; }
+    wantPlay = true; setBtn();
+    if (cur && bank.getAttribute("src") && !bank.ended && bank.currentTime > 0) { bank.play().catch(() => {}); return; }
+    if (!queue.length) { $("nowExtra").textContent = t("loading"); }
+    advance();
+  };
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler("play", () => { if (!wantPlay) $("bPlay").click(); });
+      navigator.mediaSession.setActionHandler("pause", () => { if (wantPlay) $("bPlay").click(); });
+    } catch (e) {}
+  }
+
+  function flushPlays() {
+    const plays = Object.entries(pending).map(([id, n]) => ({ id: +id, n }));
+    if (!plays.length) return;
+    pending = {}; pendingN = 0;
+    const body = JSON.stringify({ plays });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(W + "/rn/plays", new Blob([body], { type: "text/plain" }))) return;
+    } catch (e) {}
+    fetch(W + "/rn/plays", { method: "POST", headers: { "Content-Type": "text/plain" }, body, keepalive: true }).catch(() => {});
+  }
+  setInterval(flushPlays, 60000);
+  addEventListener("pagehide", flushPlays);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushPlays(); else loadStats(); });
+
+  // ---------------- listening part: live numbers ----------------
+  let stats = null, statsAt = 0;
+  function renderStats() {
+    if (!stats) { $("gstats").textContent = ""; return; }
+    const f = n => Number(n || 0).toLocaleString((L === "en" ? "en" : L) + "-IN-u-nu-latn");
+    let s = stats.voices ? t("gs", { v: f(stats.voices), c: f(stats.countries), n: f(stats.nama_in_bank) }) : "";
+    if (stats.plays_today) s += (s ? " · " : "") + t("gsToday", { p: f(stats.plays_today), lc: f(stats.listener_countries_today) });
+    $("gstats").textContent = s;
+  }
+  async function loadStats() {
+    if (Date.now() - statsAt < 55000) return;
+    statsAt = Date.now();
+    try { const r = await fetch(W + "/rn/stats"); const j = await r.json(); if (j.ok) { stats = j; renderStats(); } } catch (e) {}
+  }
+  setInterval(() => { if (document.visibilityState === "visible") loadStats(); }, 60000);
+
+  // ---------------- start ----------------
+  loadStats();
+  $("recMsg").textContent = t("ready");
+  applyLang();
+  if (token) loadMe(); else if (sess) loadMine().then(renderState); else renderState();
+  waitGoogle(() => {
+    renderGoogleButton();
+    if (!token && localStorage.getItem("rnSigned") === "1") google.accounts.id.prompt();
+  });
+})();
+</script>
+</body>
+</html>

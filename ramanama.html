@@ -1302,18 +1302,20 @@
   let pending = {}, pendingN = 0;
   const flag = cc => /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : "";
 
+  let plRound = Math.floor(Math.random() * 1000);   // fair turns: listeners start in different rounds
   async function fetchMore() {
     if (fetching) return fetching;
     const after = nextKey >= 0 ? nextKey : Math.floor(Math.random() * 2147483647);
     fetching = (async () => {
-      const r = await fetch(W + "/rn/playlist?limit=50&after=" + after);
+      const r = await fetch(W + "/rn/playlist?limit=50&after=" + after + "&round=" + plRound);
       const j = await r.json();
       if (!j.ok) throw new Error("playlist");
       let items = j.items || [];
       if (!items.length && nextKey < 0 && after > 0) {        // started past the last key: wrap
-        const r2 = await fetch(W + "/rn/playlist?limit=50&after=-1"); const j2 = await r2.json(); items = j2.items || []; j.next = j2.next;
+        const r2 = await fetch(W + "/rn/playlist?limit=50&after=-1&round=" + plRound); const j2 = await r2.json(); items = j2.items || []; j.next = j2.next;
       }
       if (items.length) { queue = queue.slice(Math.max(0, qi - 5)); qi = Math.min(qi, 5); queue.push(...items); nextKey = j.next; }
+      if (typeof j.round === "number") plRound = j.round;       // fair turns: the next round brings each devotee's next recording
       return items.length;
     })().finally(() => { fetching = null; });
     return fetching;
