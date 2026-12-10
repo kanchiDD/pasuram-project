@@ -109,7 +109,11 @@ if (url.pathname.includes("/api/munnadi-pinnadi")) {
   return handleMunnadiPinnadi(request, env);
 }
 
-if (url.pathname.includes("/api/adhyayana")) {
+if (url.pathname.includes("/api/adhyayana-pdf")) {
+    return handleAdhyayanaPdf(request, env);
+  }
+
+  if (url.pathname.includes("/api/adhyayana")) {
     return handleAdhyayana(request, env);
   }
 
@@ -2943,6 +2947,93 @@ async function adhPasurams(env, script, spec) {
     if (r.t && String(r.t).trim()) { o.lines.push(String(r.t).trim()); o.gl.push(r.rg || 1); }
   }
   return Object.values(out).filter(o => o.lines.length);
+}
+// =============================================================
+// 📄 POST /api/adhyayana-pdf — the Show all page as a PDF (Cloudflare Browser Run)
+//   body: { html, fs, script, title, file }  ← html is the Show all text built in the page
+//   Needs two settings on this worker (Settings → Variables and Secrets):
+//     CF_ACCOUNT_ID  — the Cloudflare account id
+//     CF_PDF_TOKEN   — an API token with "Browser Run — Edit" (secret)
+//   Only arulicheyal.org may call it; at most 20 PDFs per 10 minutes per reader (adh_pdf_log).
+//   The html is cleaned (no scripts, styles, frames, pictures or outside links) and the browser
+//   may load nothing but Google Fonts. Every page: a very faint arulicheyal.org watermark and a footer.
+// =============================================================
+const ADH_PDF_FONT = { "": "Noto Sans Tamil", ta: "Noto Sans Tamil", deva: "Noto Sans Devanagari", te: "Noto Sans Telugu", kn: "Noto Sans Kannada",
+                       ml: "Noto Sans Malayalam", gu: "Noto Sans Gujarati", bn: "Noto Sans Bengali", iast: "Noto Sans" };
+function adhClean(h) {
+  return String(h)
+    .replace(/<(script|style|iframe|object|embed|svg|math|template|noscript|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(script|style|iframe|object|embed|link|meta|img|svg|input|button|form|base|video|audio|source|picture|canvas|frame|frameset)\b[^>]*>/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(style|src|srcset|action|formaction|xlink:href|background|poster|data)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\shref\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*'|(?!["'#])[^\s>]+)/gi, "");
+}
+export async function handleAdhyayanaPdf(request, env) {
+  const fail = (error, status) => satpJson({ success: false, error }, status);
+  if (request.method !== "POST") return fail("Use POST", 405);
+  const origin = request.headers.get("Origin") || "";
+  if (!/^https:\/\/(www\.)?arulicheyal\.org$/.test(origin)) return fail("Not allowed", 403);
+  if (!env.CF_ACCOUNT_ID || !env.CF_PDF_TOKEN) return fail("The PDF is not set up yet", 503);
+  let b; try { b = await request.json(); } catch (e) { return fail("Bad request", 400); }
+  const raw = String((b && b.html) || "");
+  if (!raw || raw.length > 4000000) return fail("Nothing to print, or too large", 413);
+
+  // at most 20 PDFs per 10 minutes for one reader
+  const ip = request.headers.get("CF-Connecting-IP") || "?", now = Math.floor(Date.now() / 1000);
+  try {
+    const c = await env.db.prepare(`SELECT COUNT(*) AS n FROM adh_pdf_log WHERE ip = ? AND ts > ?`).bind(ip, now - 600).first();
+    if (c && c.n >= 20) return fail("Too many PDFs just now — please try again in a few minutes", 429);
+    await env.db.prepare(`INSERT INTO adh_pdf_log (ip, ts) VALUES (?, ?)`).bind(ip, now).run();
+    if (Math.random() < 0.05) await env.db.prepare(`DELETE FROM adh_pdf_log WHERE ts < ?`).bind(now - 86400).run();
+  } catch (e) { /* the log table is missing: no limit */ }
+
+  const font = ADH_PDF_FONT[String(b.script || "").toLowerCase()] || ADH_PDF_FONT[""];
+  const fs = Math.min(20, Math.max(12, Number(b.fs) || 15));
+  const title = String(b.title || "Thiru Adhyayana Utsavam").replace(/[<>&"']/g, "").slice(0, 120);
+  const file = (String(b.file || "Adhyayana-Utsavam.pdf").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "Adhyayana-Utsavam") .replace(/(\.pdf)?$/i, ".pdf");
+  const css = `
+    @page { size: A4; }
+    body { margin: 0; }
+    .wm { position: fixed; top: 46%; left: -10%; right: -10%; text-align: center; transform: rotate(-32deg); z-index: 0; pointer-events: none;
+          font: 700 76px Arial, sans-serif; letter-spacing: 6px; color: rgba(150, 100, 20, .055); }
+    .doc { position: relative; z-index: 1; font-family: "${font}", "Noto Sans", sans-serif; font-size: ${fs}px; line-height: 1.75; color: #2b120a; }
+    .sri { text-align: center; color: #8e1b0e; font-size: .9em; }
+    h1 { text-align: center; color: #8e1b0e; font-size: 1.55em; margin: 6px 0 0; line-height: 1.3; }
+    .dl { text-align: center; color: #6a4a2a; font-size: .88em; border-bottom: 2px solid #8e1b0e; padding-bottom: 8px; margin-bottom: 12px; }
+    .idx { border: 1px solid #ecdcc4; border-radius: 10px; padding: 8px 14px; margin: 0 0 10px; break-after: page; }
+    .idx b { color: #8e1b0e; } .idx ol { margin: 4px 0 0; padding-left: 22px; } .idx li { margin: 1px 0; }
+    .idx a { color: #2b120a; text-decoration: none; }
+    h2 { color: #8e1b0e; font-size: 1.25em; margin: 18px 0 6px; border-bottom: 1px solid #ecdcc4; padding-bottom: 3px; break-after: avoid; }
+    h3 { color: #8e1b0e; font-size: 1.07em; margin: 14px 0 4px; break-after: avoid; }
+    h4 { color: #b07a10; font-size: .95em; margin: 10px 0 2px; break-after: avoid; }
+    h2 .up, h3 .up { float: right; font: 400 10px Arial, sans-serif; color: #9a7a40; text-decoration: none; margin-top: 4px; }
+    .pc, .tc { border: 1px solid #efe4d2; border-radius: 7px; padding: 5px 10px 7px; margin: 5px 0; break-inside: avoid; page-break-inside: avoid; }
+    .pc .pg { font: 700 11px Arial, sans-serif; color: #9a7a40; margin-bottom: 1px; }
+    .pc .lno { float: right; font: 700 11px Arial, sans-serif; color: #9a7a40; margin-left: 10px; line-height: 2; }
+    .dm { color: #8e1b0e; font-weight: 700; }
+    .gap { display: block; height: .65em; }
+    .c { text-align: center; } .th { color: #b07a10; font-weight: 600; } .by { color: #7a5a3a; font-size: .82em; }`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@400;600;700&family=Noto+Sans:wght@400;700&display=block">
+    <style>${css}</style></head><body><div class="wm">arulicheyal.org</div><div class="doc">${adhClean(raw)}</div></body></html>`;
+  const footer = `<div style="width:100%;font:8px Arial,sans-serif;color:#9a7a40;text-align:center;">arulicheyal.org · ${title} · Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>`;
+  const job = JSON.stringify({
+    html,
+    pdfOptions: { format: "a4", printBackground: true, displayHeaderFooter: true, headerTemplate: "<div></div>", footerTemplate: footer,
+                  margin: { top: "14mm", bottom: "16mm", left: "13mm", right: "13mm" }, timeout: 55000 },
+    gotoOptions: { waitUntil: "networkidle0", timeout: 30000 },
+    rejectRequestPattern: ["^(?!https://fonts\\.(googleapis|gstatic)\\.com/).*"],
+  });
+  const call = path => fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/${path}/pdf`,
+    { method: "POST", headers: { Authorization: `Bearer ${env.CF_PDF_TOKEN}`, "Content-Type": "application/json" }, body: job });
+  let r = await call("browser-run");
+  if (r.status === 404) r = await call("browser-rendering");
+  if (!r.ok || !(r.headers.get("Content-Type") || "").includes("pdf")) {
+    const t = await r.text().catch(() => "");
+    return satpJson({ success: false, error: `The PDF could not be made (${r.status})`, detail: t.slice(0, 300) }, 502);
+  }
+  return new Response(r.body, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${file}"`,
+                                            "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
 }
 function adhOpt(id, lines) {
   const ls = lines.map(t => String(t || "").trim()).filter(Boolean);

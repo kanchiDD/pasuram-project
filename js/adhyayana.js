@@ -389,12 +389,13 @@
   }
 
   // ── Show all: the full text of everything ticked, in the reader's order, with an index ──
-  function docHtml(F) {
+  function docHtml(F, pdf) {
     const idx = [], out = [];
     let no = 0;
     const id = () => "ad-s" + (++no);
-    const H2 = t => { const i = id(); idx.push({ i, t, sub: [] }); out.push(`<h2 id="${i}">${esc(t)}</h2>`); return idx[idx.length - 1]; };
-    const H3 = (top, t) => { const i = id(); top.sub.push({ i, t }); out.push(`<h3 id="${i}">${esc(t)}</h3>`); };
+    const up = pdf ? `<a class="up" href="#ad-idx">↑ Index</a>` : "";      // in the PDF every heading leads back to the index
+    const H2 = t => { const i = id(); idx.push({ i, t, sub: [] }); out.push(`<h2 id="${i}">${up}${esc(t)}</h2>`); return idx[idx.length - 1]; };
+    const H3 = (top, t) => { const i = id(); top.sub.push({ i, t }); out.push(`<h3 id="${i}">${up}${esc(t)}</h3>`); };
     const blocks = bs => (bs || []).map(b => `${b.head || b.sub ? `<h4>${esc([b.sub, b.head].filter(Boolean).join(" — "))}</h4>` : ""}${b.ps.map(p => pcard(p, p.dual)).join("")}`).join("");
     const A = getAdd();
 
@@ -435,19 +436,45 @@
     if (mg.length) { const mh = H2("Mangalam"); mg.forEach(m => { H3(mh, m.heading); out.push(plainBox(fixedHtml(m.lines))); }); }
 
     const d = F.day, x = dm(d.date);
-    const index = `<nav class="idx" aria-label="Index"><b>Index</b><ol>${idx.map(e => `<li><a href="#${e.i}">${esc(e.t)}</a>${e.sub.length ? `<ol>${e.sub.map(s => `<li><a href="#${s.i}">${esc(s.t)}</a></li>`).join("")}</ol>` : ""}</li>`).join("")}</ol></nav>`;
+    const index = `<nav class="idx" id="ad-idx" aria-label="Index"><b>Index</b><ol>${idx.map(e => `<li><a href="#${e.i}">${esc(e.t)}</a>${e.sub.length ? `<ol>${e.sub.map(s => `<li><a href="#${s.i}">${esc(s.t)}</a></li>`).join("")}</ol>` : ""}</li>`).join("")}</ol></nav>`;
     return `<div class="sri">${sri().map(esc).join("<br>")}</div><h1>Thiru Adhyayana Utsavam ${YEAR}<br>${label(d)}</h1>
       <div class="dl">${esc(d.weekday)}, ${x.d} ${x.mon} ${x.y} · ${esc(d.tamil_date)} · Star: ${esc(d.star)} · ${SECT_NAME[sect]}${d.notes.length ? "<br>" + d.notes.map(esc).join(" · ") : ""}</div>
       ${index}${out.join("")}`;
   }
+  let FS = 15;                                          // text size of Show all (A+ / A−), used for the PDF too
+  try { FS = Math.min(20, Math.max(12, Number(localStorage.getItem("adh-fs")) || 15)); } catch (e) {}
+  const setFS = n => { FS = Math.min(20, Math.max(12, n)); $("adDoc").style.setProperty("--af", FS + "px"); try { localStorage.setItem("adh-fs", FS); } catch (e) {} };
+  let ALL = null;                                       // the full-text data of the open Show all
   async function showAll() {
     $("adAllView").hidden = false; document.body.style.overflow = "hidden";
+    setFS(FS);
     $("adDoc").innerHTML = `<div class="ad-loading">Preparing the full text…</div>`;
-    $("adPdf").textContent = "Download PDF"; $("adPdf").disabled = false;
+    $("adPdf").textContent = "Download PDF"; $("adPdf").disabled = true; $("adPdfMsg").textContent = "";
     const F = await load(cur, true).catch(() => null);
     if (!F || !F.success) { $("adDoc").innerHTML = `<div class="ad-loading">The full text could not be loaded. Please try again.</div>`; return; }
+    ALL = F;
     $("adDoc").innerHTML = docHtml(F);
     $("adAllView").scrollTop = 0;
+    $("adPdf").disabled = false;
+  }
+  // PDF: the same text, made into a PDF by the worker (Cloudflare), with the watermark and page footer
+  async function makePdf() {
+    if (!ALL) return;
+    const d = ALL.day, btn = $("adPdf"), msg = $("adPdfMsg");
+    btn.disabled = true; btn.textContent = "Preparing PDF…"; msg.textContent = "This can take up to a minute for a long day.";
+    const file = `Adhyayana-${YEAR}-${label(d).replace(/[^A-Za-z0-9]+/g, "-")}-${SECT_NAME[sect].replace(/\s+/g, "-")}.pdf`;
+    try {
+      const r = await fetch(API + "-pdf", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: docHtml(ALL, true), fs: FS, script: sc, title: `${label(d)} · ${dm(d.date).d} ${dm(d.date).mon} ${YEAR}`, file }) });
+      if (!r.ok || !(r.headers.get("Content-Type") || "").includes("pdf")) {
+        const j = await r.json().catch(() => ({})); throw new Error(j.error || "The PDF could not be made.");
+      }
+      const blob = await r.blob(), u = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = u; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      msg.textContent = "PDF ready — check your downloads.";
+    } catch (e) { msg.textContent = e.message || "The PDF could not be made. Please try again."; }
+    btn.disabled = false; btn.textContent = "Download PDF";
   }
   document.getElementById("adAllView").addEventListener("click", e => {
     const a = e.target.closest(".idx a"); if (!a) return;
@@ -495,7 +522,21 @@
   $("adReset").addEventListener("click", () => { delete ST[cur + sect]; redraw(); });
   $("adAll").addEventListener("click", showAll);
   $("adBack").addEventListener("click", () => { $("adAllView").hidden = true; document.body.style.overflow = ""; });
-  $("adPdf").addEventListener("click", () => { $("adPdf").textContent = "PDF — next step"; $("adPdf").disabled = true; });
+  $("adPdf").addEventListener("click", makePdf);
+  // floating buttons — Show all: index, top, a screen up / down, text size; the selection page: top
+  const AV = () => $("adAllView");
+  $("adFloat").addEventListener("click", e => {
+    const b = e.target.closest("[data-f]"); if (!b) return;
+    const v = AV(), f = b.dataset.f;
+    if (f === "idx") { const t = document.getElementById("ad-idx"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (f === "top") v.scrollTo({ top: 0, behavior: "smooth" });
+    if (f === "up") v.scrollBy({ top: -v.clientHeight * 0.8, behavior: "smooth" });
+    if (f === "dn") v.scrollBy({ top: v.clientHeight * 0.8, behavior: "smooth" });
+    if (f === "a+") setFS(FS + 1);
+    if (f === "a-") setFS(FS - 1);
+  });
+  $("adTop").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  window.addEventListener("scroll", () => { $("adTop").hidden = window.scrollY < 600; }, { passive: true });
   window.addEventListener("hashchange", () => { const m = /^#day-(\d+)$/.exec(location.hash); if (m && +m[1] !== cur) show(+m[1]); });
 
   // ── start ──

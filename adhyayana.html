@@ -96,7 +96,18 @@
     .ad-all { position: fixed; inset: 0; z-index: 9200; background: #fffaf1; overflow: auto; -webkit-overflow-scrolling: touch; }
     .ad-all[hidden] { display: none; }
     .ad-all .bar { position: sticky; top: 0; z-index: 2; background: #fffdf5; border-bottom: 1.5px solid #e3cf9a; padding: 8px 12px; display: flex; gap: 8px; justify-content: space-between; align-items: center; }
-    .ad-doc { max-width: 760px; margin: 0 auto; padding: 16px 16px 60px; color: #2b120a; font: 16px/1.7 "Noto Sans Tamil", "Latha", system-ui, sans-serif; }
+    .ad-doc { --af: 15px; max-width: 760px; margin: 0 auto; padding: 16px 58px 80px 16px; color: #2b120a; font: var(--af)/1.7 "Noto Sans Tamil", "Latha", system-ui, sans-serif; }
+    .ad-doc .pc, .ad-doc .tc { font-size: 1em; }
+    .ad-doc h2 .up, .ad-doc h3 .up { display: none; }
+    .ad-pdfmsg { max-width: 760px; margin: 6px auto 0; padding: 0 16px; font: 13px Arial, sans-serif; color: #7a4d00; text-align: right; min-height: 0; }
+    .ad-pdfmsg:empty { display: none; }
+    /* floating buttons — as on the recital page */
+    .ad-float { position: fixed; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+    .ad-float button, .ad-topbtn { width: 38px; height: 38px; background: #7a4d00; color: #fef0c0; border: none; border-radius: 50%; font-size: 16px; cursor: pointer;
+                                   display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    .ad-float button.fz { font: 700 12px Arial, sans-serif; }
+    .ad-topbtn { position: fixed; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 9150; }
+    .ad-topbtn[hidden] { display: none; }
     .ad-doc .sri { text-align: center; color: #8e1b0e; font-size: 13.5px; }
     .ad-doc h1 { text-align: center; color: #8e1b0e; font-size: 24px; margin: 6px 0 0; line-height: 1.25; }
     .ad-doc .dl { text-align: center; color: #6a4a2a; font-size: 14px; border-bottom: 2px solid #8e1b0e; padding-bottom: 10px; margin-bottom: 12px; }
@@ -178,17 +189,27 @@
   <div id="adBody"><div class="ad-loading">Loading…</div></div>
 </div>
 
+<button type="button" class="ad-topbtn" id="adTop" hidden title="Top" aria-label="Top">↑</button>
 <div class="ad-bar" id="adBar" hidden>
   <div class="in"><span class="cnt" id="adCnt"></span><span class="btns"><button type="button" class="ad-go alt" id="adReset">Reset day</button><button type="button" class="ad-go" id="adAll">Show all</button></span></div>
 </div>
 
 <div class="ad-all" id="adAllView" hidden role="dialog" aria-label="Show all">
   <div class="bar"><button type="button" class="ad-go alt" id="adBack">◀ Back to selections</button><button type="button" class="ad-go" id="adPdf">Download PDF</button></div>
+  <div class="ad-pdfmsg" id="adPdfMsg" aria-live="polite"></div>
   <div class="ad-doc" id="adDoc"></div>
+  <div class="ad-float" id="adFloat">
+    <button type="button" data-f="idx" title="Index" aria-label="Index">☰</button>
+    <button type="button" data-f="top" title="Top" aria-label="Top">↑</button>
+    <button type="button" data-f="up" title="Up" aria-label="One screen up">▲</button>
+    <button type="button" data-f="dn" title="Down" aria-label="One screen down">▼</button>
+    <button type="button" data-f="a+" class="fz" title="Font+" aria-label="Larger text">A+</button>
+    <button type="button" data-f="a-" class="fz" title="Font-" aria-label="Smaller text">A-</button>
+  </div>
 </div>
 
 <div id="footer"></div>
 
-<script src="./js/adhyayana.js?v=5" defer></script>
+<script src="./js/adhyayana.js?v=6" defer></script>
 </body>
 </html>
