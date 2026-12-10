@@ -2974,6 +2974,10 @@ export async function handleAdhyayanaPdf(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (!/^https:\/\/(www\.)?arulicheyal\.org$/.test(origin)) return fail("Not allowed", 403);
   if (!env.CF_ACCOUNT_ID || !env.CF_PDF_TOKEN) return fail("The PDF is not set up yet", 503);
+  // the two settings, without stray spaces, quotes or a pasted URL around them
+  const acct = (String(env.CF_ACCOUNT_ID).match(/[0-9a-f]{32}/i) || [""])[0];
+  const token = String(env.CF_PDF_TOKEN).trim().replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "");
+  if (!acct) return fail("CF_ACCOUNT_ID does not look right — it should be the 32-character code from the dashboard address", 503);
   let b; try { b = await request.json(); } catch (e) { return fail("Bad request", 400); }
   const raw = String((b && b.html) || "");
   if (!raw || raw.length > 4000000) return fail("Nothing to print, or too large", 413);
@@ -3024,13 +3028,20 @@ export async function handleAdhyayanaPdf(request, env) {
     gotoOptions: { waitUntil: "networkidle0", timeout: 30000 },
     rejectRequestPattern: ["^(?!https://fonts\\.(googleapis|gstatic)\\.com/).*"],
   });
-  const call = path => fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/${path}/pdf`,
-    { method: "POST", headers: { Authorization: `Bearer ${env.CF_PDF_TOKEN}`, "Content-Type": "application/json" }, body: job });
+  const call = path => fetch(`https://api.cloudflare.com/client/v4/accounts/${acct}/${path}/pdf`,
+    { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: job });
   let r = await call("browser-rendering");                 // the documented path; the newer name only if that is refused
   if (r.status === 404 || r.status === 405) r = await call("browser-run");
   if (!r.ok || !(r.headers.get("Content-Type") || "").includes("pdf")) {
     const t = await r.text().catch(() => "");
-    return satpJson({ success: false, error: `The PDF could not be made (${r.status})`, detail: t.slice(0, 300) }, 502);
+    // help find the cause without showing the token: is the token itself valid?
+    let check = "";
+    try {
+      const v = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", { headers: { Authorization: `Bearer ${token}` } }).then(x => x.json());
+      check = v && v.success ? `token ${v.result && v.result.status}` : `token not accepted (${((v && v.errors) || []).map(e => e.code).join(",")})`;
+    } catch (e) { check = "token check failed"; }
+    return satpJson({ success: false, error: `The PDF could not be made (${r.status})`, detail: t.slice(0, 300), check,
+                      account_len: String(env.CF_ACCOUNT_ID).length, token_len: token.length }, 502);
   }
   return new Response(r.body, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${file}"`,
                                             "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
