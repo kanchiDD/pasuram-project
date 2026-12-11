@@ -2933,17 +2933,41 @@ async function adhPasurams(env, script, spec) {
     : "l.line_text";
   const rows = [];
   for (let i = 0; i < gs.length; i += 90) {
-    rows.push(...await satpIn(env, `SELECT p.global_no, p.section_id, p.local_pasuram_no AS n, p.double_recital AS dual, l.recital_group AS rg, ${tx} AS t
+    rows.push(...await satpIn(env, `SELECT p.global_no, p.section_id, p.local_pasuram_no AS n, p.double_recital AS dual, p.pathu_id, p.thirumozhi_id, l.recital_group AS rg, ${tx} AS t
        FROM pasuram_master p JOIN pasuram_line_master l ON l.global_no = p.global_no
        WHERE p.global_no IN (__IN__) ORDER BY p.global_no, l.line_no`, gs.slice(i, i + 90)));
   }
   const secs = [...new Set(rows.map(r => r.section_id))];
   let names = secs.length ? await satpIn(env, `SELECT section_id, section_name FROM section_master WHERE section_id IN (__IN__)`, secs) : [];
   if (script) names = await satpScript(env, script, "section_master", "section_name", names, r => r.section_id, "section_name");
+  // the headings shown everywhere else: pathu name, thirumozhi number (sub-unit) and thirumozhi heading
+  const pIds = [...new Set(rows.map(r => r.pathu_id).filter(Boolean))];
+  let pRows = pIds.length ? await satpIn(env, `SELECT pathu_id, pathu_no, pathu_name, pathu_subunit_name, thirumozhi_heading FROM pathu_master WHERE pathu_id IN (__IN__)`, pIds) : [];
+  if (script) {
+    pRows = await satpScript(env, script, "pathu_master", "pathu_name", pRows, r => r.pathu_id, "pathu_name");
+    pRows = await satpScript(env, script, "pathu_master", "pathu_subunit_name", pRows, r => r.pathu_id, "pathu_subunit_name");
+    pRows = await satpScript(env, script, "pathu_master", "thirumozhi_heading", pRows, r => r.pathu_id, "thirumozhi_heading");
+  }
+  const tIds = [...new Set(rows.filter(r => !r.pathu_id).map(r => r.thirumozhi_id).filter(Boolean))];
+  let tRows = tIds.length ? await satpIn(env, `SELECT thirumozhi_id, thirumozhi_name, thirumozhi_heading FROM thirumozhi_master WHERE thirumozhi_id IN (__IN__)`, tIds) : [];
+  if (script) tRows = await satpScript(env, script, "thirumozhi_master", "thirumozhi_heading", tRows, r => r.thirumozhi_id, "thirumozhi_heading");
+  // Ghoshti sattrumurai: a pasuram the rules recite once (the closing first pasuram) stays once; every other added verse is ** twice
+  const onceG = new Set(), twiceG = new Set();
+  Object.values(SATP_RULES).forEach(list => list.forEach(([g, d]) => (d ? twiceG : onceG).add(g)));
+  const clean = v => String(v || "").replace(/‌/g, "").trim();
   const out = {};
   for (const r of rows) {
-    const o = out[r.global_no] || (out[r.global_no] = { g: r.global_no, sec: r.section_id, n: r.n, dual: r.dual === 1, lines: [], gl: [],
-      name: ((names.find(x => x.section_id === r.section_id) || {}).section_name || "").replace(/\u200c/g, "") });
+    let o = out[r.global_no];
+    if (!o) {
+      const pr = r.pathu_id ? pRows.find(x => x.pathu_id === r.pathu_id) : null;
+      const tr = !pr && r.thirumozhi_id ? tRows.find(x => x.thirumozhi_id === r.thirumozhi_id) : null;
+      o = out[r.global_no] = { g: r.global_no, sec: r.section_id, n: r.n, dual: r.dual === 1, lines: [], gl: [],
+        name: clean((names.find(x => x.section_id === r.section_id) || {}).section_name),
+        pk: pr ? "p" + r.pathu_id : tr ? "t" + r.thirumozhi_id : "",            // one key per thirumozhi
+        pno: pr ? pr.pathu_no : null, pathu: pr ? clean(pr.pathu_name) : "",
+        sub: pr ? clean(pr.pathu_subunit_name) : "", head: pr ? clean(pr.thirumozhi_heading) : tr ? clean(tr.thirumozhi_heading || tr.thirumozhi_name) : "",
+        sd: !(onceG.has(r.global_no) && !twiceG.has(r.global_no)) };
+    }
     if (r.t && String(r.t).trim()) { o.lines.push(String(r.t).trim()); o.gl.push(r.rg || 1); }
   }
   return Object.values(out).filter(o => o.lines.length);

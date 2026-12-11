@@ -58,8 +58,8 @@
   const PAS = {};                                        // "script|g" → pasuram (null = no such pasuram)
   const addKey = () => `adh-add-${YEAR}-${cur}-${sect}`;
   function getAdd() {
-    try { const a = JSON.parse(localStorage.getItem(addKey()) || "null"); if (a && Array.isArray(a.seva)) return { seva: a.seva, sat: a.sat || [], once: a.once || [] }; } catch (e) {}
-    return { seva: [], sat: [], once: [] };
+    try { const a = JSON.parse(localStorage.getItem(addKey()) || "null"); if (a && Array.isArray(a.seva)) return { seva: a.seva, sat: a.sat || [], once: a.once || [], twice: a.twice || [] }; } catch (e) {}
+    return { seva: [], sat: [], once: [], twice: [] };
   }
   const setAdd = a => { try { localStorage.setItem(addKey(), JSON.stringify(a)); } catch (e) {} };
   const MSG = { seva: "", sat: "" };
@@ -95,6 +95,21 @@
     });
     return out;
   }
+  // sattrumurai additions: ** twice as in the Ghoshti sattrumurai (sd from the server), unless the reader changed it
+  const satDual = (p, A) => A.twice.includes(p.g) ? true : A.once.includes(p.g) ? false : p.sd !== false;
+  // added pasurams split as everywhere else: by pathu, then by thirumozhi (pk) — [{ pathu, pno, tms: [{ pk, sub, head, ps }] }]
+  function addParts(ps) {
+    const parts = [];
+    ps.forEach(p => {
+      let a = parts[parts.length - 1];
+      if (!a || a.pno !== (p.pno ?? null)) { a = { pathu: p.pathu || "", pno: p.pno ?? null, tms: [] }; parts.push(a); }
+      let t = a.tms[a.tms.length - 1];
+      if (!t || t.pk !== (p.pk || "")) { t = { pk: p.pk || "", sub: p.sub || "", head: p.head || "", ps: [] }; a.tms.push(t); }
+      t.ps.push(p);
+    });
+    return parts;
+  }
+  const tmHead = t => [t.sub, t.head].filter(Boolean).join(" — ");
   async function addNums(kind) {
     const inp = $(kind === "seva" ? "adAddSeva" : "adAddSat");
     MSG.seva = MSG.sat = "";
@@ -256,12 +271,18 @@
 
   function addedRow(g, kind, A, mvh) {
     const k = `ag:${kind}:${g.sec}`;
-    const dualOf = p => kind === "sat" ? !A.once.includes(p.g) : p.dual;
-    const list = g.ps.map(p => `<div class="ad-al">${kind === "sat" ? `<label class="ad-dl"><input type="checkbox" data-dual="${p.g}" ${dualOf(p) ? "checked" : ""} aria-label="Recite twice">**</label>` : ""}` +
+    const dualOf = p => kind === "sat" ? satDual(p, A) : p.dual;
+    const parts = addParts(g.ps), nTm = parts.reduce((a, q) => a + q.tms.filter(t => t.pk).length, 0), nP = parts.filter(q => q.pathu).length;
+    const line = p => `<div class="ad-al">${kind === "sat" ? `<label class="ad-dl"><input type="checkbox" data-dual="${p.g}" ${dualOf(p) ? "checked" : ""} aria-label="Recite twice">**</label>` : ""}` +
       `<div class="fl"><i>${p.n}.</i> ${dualOf(p) ? "** " : ""}${esc(words(p.lines[0], 6))} … <span class="mt">(${p.g})</span></div>` +
-      `<button type="button" class="ad-rm" data-rm="${kind}:${p.g}" aria-label="Remove ${p.g}">✕</button></div>`).join("");
-    return `<div class="ad-row ad-added${isOn(k) ? "" : " ad-off"}"><label>${cb(k, g.name + " added")}<div class="bd"><div class="nm">${esc(g.name)}<span class="ad-tag">Added</span></div><div class="mt">${g.ps.length} pasuram${g.ps.length > 1 ? "s" : ""}</div></div></label>${mvh}` +
-           `<div class="ad-ps">${list}</div>${full("Show full text", g.ps.map(p => pcard(p, dualOf(p))).join(""))}</div>`;
+      `<button type="button" class="ad-rm" data-rm="${kind}:${p.g}" aria-label="Remove ${p.g}">✕</button></div>`;
+    const list = parts.map(q => (q.pathu ? `<div class="ad-ah">${esc(q.pathu)}</div>` : "") +
+      q.tms.map(t => (tmHead(t) ? `<div class="ad-ah2">${esc(tmHead(t))}</div>` : "") + t.ps.map(line).join("")).join("")).join("");
+    const meta = [`${g.ps.length} pasuram${g.ps.length > 1 ? "s" : ""}`, nP ? `${nP} pathu${nP > 1 ? "s" : ""}` : "", nTm ? `${nTm} thirumozhi${nTm > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+    const fullTxt = parts.map(q => (q.pathu ? `<div class="ad-ah">${esc(q.pathu)}</div>` : "") +
+      q.tms.map(t => (tmHead(t) ? `<div class="ad-ah2">${esc(tmHead(t))}</div>` : "") + t.ps.map(p => pcard(p, dualOf(p))).join("")).join("")).join("");
+    return `<div class="ad-row ad-added${isOn(k) ? "" : " ad-off"}"><label>${cb(k, g.name + " added")}<div class="bd"><div class="nm">${esc(g.name)}<span class="ad-tag">Added</span></div><div class="mt">${meta}</div></div></label>${mvh}` +
+           `<div class="ad-ps">${list}</div>${full("Show full text", fullTxt)}</div>`;
   }
   function addBox(kind, n, help) {
     const id = kind === "seva" ? "adAddSeva" : "adAddSat";
@@ -398,13 +419,18 @@
     const H3 = (top, t) => { const i = id(); top.sub.push({ i, t }); out.push(`<h3 id="${i}">${up}${esc(t)}</h3>`); };
     const blocks = bs => (bs || []).map(b => `${b.head || b.sub ? `<h4>${esc([b.sub, b.head].filter(Boolean).join(" — "))}</h4>` : ""}${b.ps.map(p => pcard(p, p.dual)).join("")}`).join("");
     const A = getAdd();
+    // an added group in the same shape as the day's own recital: one heading per pathu, thirumozhi sub-headings, the pasuram boxes
+    const addDoc = (top, g, dualOf) => addParts(g.ps).forEach(q => {
+      H3(top, [g.name, q.pathu, "Added"].filter(Boolean).join(" — "));
+      out.push(blocks(q.tms.map(t => ({ head: t.head, sub: t.sub, ps: t.ps.map(p => ({ ...p, dual: dualOf(p) })) }))));
+    });
 
     // Seva kalam
     const sv = H2("Seva kalam");
     if (isOn("gth")) { H3(sv, "Pothu thaniyans"); out.push(thHtml(F.seva[0].groups)); }
     let lastSig = "";
     sevaUnits(F).forEach(u => {
-      if (u.add) { lastSig = ""; if (isOn("ag:seva:" + u.add.sec)) { H3(sv, `${u.add.name} — Added`); out.push(u.add.ps.map(p => pcard(p, p.dual)).join("")); } return; }
+      if (u.add) { lastSig = ""; if (isOn("ag:seva:" + u.add.sec)) addDoc(sv, u.add, p => p.dual); return; }
       const x = u.sec, sig = thSig(u.th), same = sig && sig === lastSig;
       const recited = x.pathus ? x.pathus.some(q => isOn(`q:${x.sec}:${q.no}`)) : isOn(`p:${x.sec}`);
       if (u.th && !same && isOn("t:" + x.sec) && recited) { H3(sv, `${x.name} — Thaniyan`); out.push(thHtml(u.th.groups)); }
@@ -415,7 +441,7 @@
     // Sattrumurai
     const sa = H2("Sattrumurai");
     satUnits(F).forEach(u => {
-      if (u.add) { if (isOn("ag:sat:" + u.add.sec)) { H3(sa, `${u.add.name} — Added`); out.push(u.add.ps.map(p => pcard(p, !A.once.includes(p.g))).join("")); } return; }
+      if (u.add) { if (isOn("ag:sat:" + u.add.sec)) addDoc(sa, u.add, p => satDual(p, A)); return; }
       const b = u.b; if (!satOn(b, u.i)) return;
       H3(sa, b.label);
       if (b.items) out.push(b.items.filter(p => !p.optional || st().on.has("o:" + p.g)).map(p => pcard(p, p.dual)).join(""));
@@ -489,7 +515,12 @@
   $("adBody").addEventListener("change", e => {
     const s = st(), t = e.target;
     if (t.id === "adAddSeva" || t.id === "adAddSat") return;
-    if (t.dataset.dual) { const a = getAdd(), g = +t.dataset.dual; a.once = a.once.filter(x => x !== g); if (!t.checked) a.once.push(g); setAdd(a); }
+    if (t.dataset.dual) {
+      const a = getAdd(), g = +t.dataset.dual, p = pas(g), def = p ? p.sd !== false : true;
+      a.once = a.once.filter(x => x !== g); a.twice = a.twice.filter(x => x !== g);
+      if (t.checked !== def) (t.checked ? a.twice : a.once).push(g);
+      setAdd(a);
+    }
     else if (t.dataset.opt) t.checked ? s.on.add(t.dataset.opt) : s.on.delete(t.dataset.opt);
     else if (t.dataset.vid) { const p = J.vazhi.find(x => String(x.aid) === t.dataset.aid); const set = sel(p), id = +t.dataset.vid; t.checked ? set.add(id) : set.delete(id); if (set.size) s.off.delete("v:" + p.aid); }
     else if (t.dataset.par) t.dataset.par.split("|").forEach(k => t.checked ? s.off.delete(k) : s.off.add(k));
