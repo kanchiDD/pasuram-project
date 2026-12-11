@@ -142,17 +142,23 @@
     });
     return res;
   }
-  // Seva kalam units after the pothu thaniyan: { key, th, sec } or { key, add }
+  // Seva kalam units after the pothu thaniyan: { key, thOf, th } (a prabandham's thaniyan), { key, th, sec } or { key, add }.
+  // A thaniyan comes before everything of its prabandham, the reader's additions to that prabandham included.
   function sevaUnits(src) {
-    const A = getAdd(), units = [];
+    const A = getAdd(), units = [], adds = addGroups(A.seva);
     let th = null;
     src.seva.forEach(x => {
       if (x.kind === "th") th = x;
-      if (x.kind === "sec") { units.push({ key: "sec:" + x.sec, th, sec: x, pos: pos(x.g) }); th = null; }
+      if (x.kind === "sec") {
+        const p0 = Math.min(pos(x.g), ...adds.filter(g => g.sec === x.sec).map(g => g.pos));
+        if (th) units.push({ key: "th:" + x.sec, thOf: x, th, pos: p0 - 0.5 });
+        units.push({ key: "sec:" + x.sec, th, sec: x, pos: pos(x.g) }); th = null;
+      }
     });
-    addGroups(A.seva).forEach(g => units.push({ key: "as:" + g.sec, add: g, pos: g.pos }));
+    adds.forEach(g => units.push({ key: "as:" + g.sec, add: g, pos: g.pos }));
     return units.sort((a, b) => a.pos - b.pos);         // prabandhams and pathus keep the Naalayiram order
   }
+  const daySecs = src => new Set(src.seva.filter(x => x.kind === "sec").map(x => x.sec));
   // thirumozhis within one pathu (or one prabandham) can be interchanged: the reader's order of their ids
   const tmKey = (sec, no) => `tm:${sec}:${no ?? 0}`;
   const tmOrder = (sec, no, tms) => applyOrder(tms.map(t => t.id), st().ord[tmKey(sec, no)]).map(id => tms.find(t => t.id === id));
@@ -164,16 +170,30 @@
     const list = tmOrder(sec, no, tms), key = tmKey(sec, no);
     return `<ol class="ad-tms">${list.map((t, i) => `<li><span>${esc(t.head || t.name)} (${t.n})</span>${mv(key, t.id, i, list.length)}</li>`).join("")}</ol>`;
   };
+  // A whole pathu (or a whole prabandham) added to the seva kalam brings its own sattrumurai, by the Ghoshti rules:
+  // a block like the day's own, with select / deselect, left out when the addition is unticked
+  function autoSat(A) {
+    const have = new Set(A.seva), out = [], seen = new Set();
+    A.seva.map(pas).filter(Boolean).forEach(p => {
+      if (!p.uk || seen.has(p.uk)) return; seen.add(p.uk);
+      for (let g = p.ur[0]; g <= p.ur[1]; g++) if (!have.has(g)) return;      // only when the whole unit is added
+      const items = p.rule.filter(([g]) => !A.sat.includes(g)).map(([g, d, o]) => { const q = pas(g); return q ? { ...q, dual: !!d, optional: !!o } : null; }).filter(Boolean);
+      if (!items.length) return;
+      out.push({ key: "s:au:" + p.uk, i: "au:" + p.uk, pos: pos(items[0].g),
+                 b: { type: "pasurams", auto: true, ref: "ag:seva:" + p.sec, label: [p.name, p.pathu].filter(Boolean).join(" — "), items } });
+    });
+    return out;
+  }
   // Sattrumurai units before Pallandu: { key, b, i } or { key, add }
   function satUnits(src) {
-    const A = getAdd(), groups = addGroups(A.sat), def = [];
+    const A = getAdd(), extra = [...addGroups(A.sat).map(g => ({ key: "at:" + g.sec, add: g, pos: g.pos })), ...autoSat(A)].sort((a, b) => a.pos - b.pos), def = [];
     let gi = 0, lastP = 0;
     src.sat.forEach((b, i) => {
       const P = b.items && b.items.length ? pos(b.items[0].g) : lastP; lastP = P;
-      while (gi < groups.length && groups[gi].pos < P) { const g = groups[gi++]; def.push({ key: "at:" + g.sec, add: g }); }
+      while (gi < extra.length && extra[gi].pos < P) def.push(extra[gi++]);
       def.push({ key: "s:" + i, b, i });
     });
-    while (gi < groups.length) { const g = groups[gi++]; def.push({ key: "at:" + g.sec, add: g }); }
+    while (gi < extra.length) def.push(extra[gi++]);
     const order = applyOrder(def.map(u => u.key), st().ord.sat);
     return order.map(k => def.find(u => u.key === k));
   }
@@ -240,6 +260,7 @@
   function counts() {
     let sv = 0;
     sevaUnits(J).forEach(u => {
+      if (u.thOf) return;
       if (u.add) { if (isOn("ag:seva:" + u.add.sec)) sv += u.add.ps.length; return; }
       const x = u.sec;
       if (x.pathus) x.pathus.forEach(q => { if (isOn(`q:${x.sec}:${q.no}`)) sv += q.n; });
@@ -302,15 +323,21 @@
     h += row("gth", "Pothu thaniyans", `<div class="nm">Pothu thaniyans</div><div class="mt">${esc(g0.groups.map(g => g.head).filter(Boolean).join(" · "))}</div>`, "ad-th",
              full("Show thaniyans", thHtml(g0.groups)));
     let lastSig = "";
+    const ds = daySecs(J), sameOf = {};
     units.forEach((u, ui) => {
-      if (u.add) { h += addedRow(u.add, "seva", A, ""); lastSig = ""; return; }
-      const x = u.sec, sig = thSig(u.th), same = sig && sig === lastSig;
-      if (u.th && !same) {
-        const t0 = u.th.groups[0] || { lines: [] };
-        h += row("t:" + x.sec, x.name + " thaniyan", `<div class="nm">${esc(x.name)} — Thaniyan</div>${t0.by ? `<div class="mt">${esc(t0.by)}</div>` : ""}<div class="fl">${esc(words(t0.lines[0], 7))} …</div>`, "ad-th",
-                 full("Show thaniyan", thHtml(u.th.groups)));
+      if (u.thOf) {                                     // a prabandham's thaniyan — not repeated when it is the same as the one just before
+        const x = u.thOf, sig = thSig(u.th), same = sig && sig === lastSig;
+        sameOf[x.sec] = same;
+        if (!same) {
+          const t0 = u.th.groups[0] || { lines: [] };
+          h += row("t:" + x.sec, x.name + " thaniyan", `<div class="nm">${esc(x.name)} — Thaniyan</div>${t0.by ? `<div class="mt">${esc(t0.by)}</div>` : ""}<div class="fl">${esc(words(t0.lines[0], 7))} …</div>`, "ad-th",
+                   full("Show thaniyan", thHtml(u.th.groups)));
+        }
+        lastSig = sig; return;
       }
-      lastSig = sig;
+      if (u.add) { h += addedRow(u.add, "seva", A, ""); if (!ds.has(u.add.sec)) lastSig = ""; return; }
+      const x = u.sec, same = !!sameOf[x.sec];
+      if (!u.th) lastSig = "";
       const sameNote = same ? `<div class="mt">Same thaniyan as above — not repeated</div>` : "";
       if (x.pathus) {
         const ks = x.pathus.map(q => `q:${x.sec}:${q.no}`), on = ks.filter(isOn).length;
@@ -335,7 +362,7 @@
       const m = mv("sat", u.key, ui, su.length);
       if (u.add) { h += addedRow(u.add, "sat", A, m); return; }
       const b = u.b, i = u.i, k = "s:" + i, gone = b.ref && !isOn(b.ref), on = satOn(b, i);
-      let inner = `<div class="nm">${esc(b.label)}</div>${gone ? `<div class="mt">Left out in seva kalam</div>` : ""}`;
+      let inner = `<div class="nm">${esc(b.label)}${b.auto ? '<span class="ad-tag">Added</span>' : ""}</div>${gone ? `<div class="mt">Left out in seva kalam</div>` : ""}`;
       let after = "";
       if (b.type === "lines") after = full("Show thaniyan", plainBox(linesG(b.lines)));
       if (b.type === "madal") { inner += b.records.map(r => `<div class="fl">${r.dual ? "** " : ""}${esc(words(r.lines[0], 7))} …${r.lines.length > 1 ? ` <i>(${r.lines.length} lines)</i>` : ""}</div>`).join("");
@@ -429,12 +456,18 @@
     const sv = H2("Seva kalam");
     if (isOn("gth")) { H3(sv, "Pothu thaniyans"); out.push(thHtml(F.seva[0].groups)); }
     let lastSig = "";
+    const ds = daySecs(F), recd = x => x.pathus ? x.pathus.some(q => isOn(`q:${x.sec}:${q.no}`)) : isOn(`p:${x.sec}`);
     sevaUnits(F).forEach(u => {
-      if (u.add) { lastSig = ""; if (isOn("ag:seva:" + u.add.sec)) addDoc(sv, u.add, p => p.dual); return; }
-      const x = u.sec, sig = thSig(u.th), same = sig && sig === lastSig;
-      const recited = x.pathus ? x.pathus.some(q => isOn(`q:${x.sec}:${q.no}`)) : isOn(`p:${x.sec}`);
-      if (u.th && !same && isOn("t:" + x.sec) && recited) { H3(sv, `${x.name} — Thaniyan`); out.push(thHtml(u.th.groups)); }
-      if (recited) lastSig = sig;
+      if (u.thOf) {                                     // before the prabandham and the reader's additions to it
+        const x = u.thOf, sig = thSig(u.th), same = sig && sig === lastSig;
+        const recited = recd(x) || (A.seva.some(g => secOf(g) === x.sec) && isOn("ag:seva:" + x.sec));
+        if (!same && isOn("t:" + x.sec) && recited) { H3(sv, `${x.name} — Thaniyan`); out.push(thHtml(u.th.groups)); }
+        if (recited) lastSig = sig;
+        return;
+      }
+      if (u.add) { if (!ds.has(u.add.sec)) lastSig = ""; if (isOn("ag:seva:" + u.add.sec)) addDoc(sv, u.add, p => p.dual); return; }
+      const x = u.sec, recited = recd(x);
+      if (!u.th && recited) lastSig = "";
       if (x.pathus) x.pathus.filter(q => isOn(`q:${x.sec}:${q.no}`)).forEach(q => { H3(sv, `${x.name} — ${q.name}`); out.push(blocks(tmBlocks(x.sec, q.no, q.text))); });
       else if (isOn(`p:${x.sec}`)) { H3(sv, x.name); out.push(blocks(tmBlocks(x.sec, null, x.text))); }
     });

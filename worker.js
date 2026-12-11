@@ -2951,6 +2951,20 @@ async function adhPasurams(env, script, spec) {
   const tIds = [...new Set(rows.filter(r => !r.pathu_id).map(r => r.thirumozhi_id).filter(Boolean))];
   let tRows = tIds.length ? await satpIn(env, `SELECT thirumozhi_id, thirumozhi_name, thirumozhi_heading FROM thirumozhi_master WHERE thirumozhi_id IN (__IN__)`, tIds) : [];
   if (script) tRows = await satpScript(env, script, "thirumozhi_master", "thirumozhi_heading", tRows, r => r.thirumozhi_id, "thirumozhi_heading");
+  // the Ghoshti sattrumurai unit each pasuram belongs to (a pathu, or a whole prabandham): when the reader adds the whole
+  // unit to the seva kalam, the page adds its sattrumurai too. uk = rule key, ur = [first, last] of the unit, rule = SATP_RULES[uk]
+  const pathuSecs = secs.filter(x => SATP_PATHUS[x]);
+  const pSpan = pathuSecs.length ? await satpIn(env, `SELECT section_id, pathu_no, MIN(global_no_start) AS a, MAX(global_no_end) AS b FROM pathu_master WHERE section_id IN (__IN__) GROUP BY section_id, pathu_no`, pathuSecs) : [];
+  const sSpan = secs.length ? await satpIn(env, `SELECT section_id, global_no_start AS a, global_no_end AS b FROM section_master WHERE section_id IN (__IN__)`, secs) : [];
+  const unitOf = (sec, pno) => {
+    if (ADH_NO_SAT.has(sec) || SATP_MADAL[sec]) return null;
+    if (SATP_PATHUS[sec]) {
+      const sp = pSpan.find(x => x.section_id === sec && x.pathu_no === pno), uk = `${sec}_${pno}`;
+      return sp && SATP_RULES[uk] ? { uk, ur: [sp.a, sp.b], rule: SATP_RULES[uk] } : null;
+    }
+    const uk = sec === 10 ? "kan1" : sec === 3 ? "tpv" : String(sec), sp = sSpan.find(x => x.section_id === sec);
+    return sp && SATP_RULES[uk] ? { uk, ur: [sp.a, sp.b], rule: SATP_RULES[uk] } : null;
+  };
   // Ghoshti sattrumurai: a pasuram the rules recite once (the closing first pasuram) stays once; every other added verse is ** twice
   const onceG = new Set(), twiceG = new Set();
   Object.values(SATP_RULES).forEach(list => list.forEach(([g, d]) => (d ? twiceG : onceG).add(g)));
@@ -2966,7 +2980,7 @@ async function adhPasurams(env, script, spec) {
         pk: pr ? "p" + r.pathu_id : tr ? "t" + r.thirumozhi_id : "",            // one key per thirumozhi
         pno: pr ? pr.pathu_no : null, pathu: pr ? clean(pr.pathu_name) : "",
         sub: pr ? clean(pr.pathu_subunit_name) : "", head: pr ? clean(pr.thirumozhi_heading) : tr ? clean(tr.thirumozhi_heading || tr.thirumozhi_name) : "",
-        sd: !(onceG.has(r.global_no) && !twiceG.has(r.global_no)) };
+        sd: !(onceG.has(r.global_no) && !twiceG.has(r.global_no)), ...(unitOf(r.section_id, pr ? pr.pathu_no : null) || {}) };
     }
     if (r.t && String(r.t).trim()) { o.lines.push(String(r.t).trim()); o.gl.push(r.rg || 1); }
   }
