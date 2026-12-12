@@ -5763,6 +5763,46 @@ async function handlePasuramLineEditor(request, env) {
     return null;
   }
 
+  // -------------------------------------------------------------
+  // Pasuram notes (pasuram_note): the ¹ ² ³ marks in the text and what each means.
+  // note_kind 'பா' = recital note (பாடாந்தரம்); NULL = information note.
+  // Saved together with the lines in one batch, so both land or neither does.
+  // An old editor that sends no "notes" leaves the notes untouched.
+  // -------------------------------------------------------------
+  async function loadNotes(global_no) {
+    try {
+      const r = await env.db.prepare(`
+        SELECT note_no, note_kind, note_text
+        FROM pasuram_note
+        WHERE global_no = ?
+        ORDER BY note_no
+      `).bind(global_no).all();
+      return r.results || [];
+    } catch (e) {
+      return [];                     // table not created yet
+    }
+  }
+
+  function noteStatements(global_no, notes) {
+    if (!Array.isArray(notes)) return { stmts: [] };
+    const seen = new Set();
+    const stmts = [env.db.prepare(`DELETE FROM pasuram_note WHERE global_no = ?`).bind(global_no)];
+    for (const n of notes) {
+      const no = parseInt(n.note_no);
+      const text = String(n.note_text ?? "").trim();
+      const kind = n.note_kind === "பா" ? "பா" : null;
+      if (!(no >= 1)) return { error: "Bad note number" };
+      if (seen.has(no)) return { error: `Note ${no} is given twice` };
+      if (!text) return { error: `Note ${no} has no text` };
+      seen.add(no);
+      stmts.push(env.db.prepare(`
+        INSERT INTO pasuram_note (global_no, note_no, note_kind, note_text)
+        VALUES (?, ?, ?, ?)
+      `).bind(global_no, no, kind, text));
+    }
+    return { stmts };
+  }
+
   try {
 
     // =====================================
@@ -5795,14 +5835,15 @@ async function handlePasuramLineEditor(request, env) {
       if (!rows.length) {
         const special = await findSpecial(global_no);
         if (special) {
-          return reply({ global_no, ...special });
+          return reply({ global_no, ...special, notes: await loadNotes(global_no) });
         }
       }
 
       return reply({
         global_no,
         kind: "pasuram",
-        lines: rows
+        lines: rows,
+        notes: await loadNotes(global_no)
       });
 
     }
@@ -5819,6 +5860,11 @@ async function handlePasuramLineEditor(request, env) {
 
       if (!global_no) {
         return reply({ error: "global_no required" }, 400);
+      }
+
+      const noteJob = noteStatements(global_no, body.notes);
+      if (noteJob.error) {
+        return reply({ error: noteJob.error }, 400);
       }
 
       // ---------- special sections: text-only, update in place ----------
@@ -5865,11 +5911,14 @@ async function handlePasuramLineEditor(request, env) {
           }
         }
 
+        const lineCount = stmts.length;
+        stmts.push(...noteJob.stmts);
+
         if (stmts.length) {
           await env.db.batch(stmts);
         }
 
-        return reply({ success: true, global_no, updated: stmts.length });
+        return reply({ success: true, global_no, updated: lineCount, notes: Math.max(0, noteJob.stmts.length - 1) });
       }
 
       // ---------- normal pasurams ----------
@@ -5886,18 +5935,17 @@ async function handlePasuramLineEditor(request, env) {
         }
       }
 
-      // Delete all existing lines for this pasuram
-      await env.db.prepare(`
-          DELETE FROM pasuram_line_master
-          WHERE global_no = ?
-      `)
-      .bind(global_no)
-      .run();
+      // Delete all existing lines, insert the current ones, and write the notes -
+      // all in ONE batch, so the lines and their notes are saved together or not at all.
+      const stmts = [
+        env.db.prepare(`
+            DELETE FROM pasuram_line_master
+            WHERE global_no = ?
+        `).bind(global_no)
+      ];
 
-      // Insert all current lines
       for (const row of body.lines || []) {
-
-          await env.db.prepare(`
+          stmts.push(env.db.prepare(`
               INSERT INTO pasuram_line_master
               (
                   global_no,
@@ -5912,12 +5960,14 @@ async function handlePasuramLineEditor(request, env) {
               parseInt(row.line_no),
               row.line_text || "",
               parseInt(row.recital_group) || 1
-          )
-          .run();
-
+          ));
       }
 
-      return reply({ success: true, global_no });
+      stmts.push(...noteJob.stmts);
+
+      await env.db.batch(stmts);
+
+      return reply({ success: true, global_no, notes: Math.max(0, noteJob.stmts.length - 1) });
 
     }
 
