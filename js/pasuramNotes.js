@@ -6,7 +6,8 @@
    Works on every page by itself: any element carrying data-global-no="<n>"
    (the same marker the audio highlight uses) is decorated when it appears.
    The notes list is fetched once, only when a page actually shows a mark.
-   Loaded by js/layout.js.
+   Loaded by js/layout.js. Notes keep a fixed small size (11.5px) whatever the
+   text-size setting; only the pasuram itself grows.
    ================================================== */
 (function () {
   if (window.__pasuramNotes) return;
@@ -32,8 +33,10 @@
   const st = document.createElement("style");
   st.textContent = `
     .pn-mark{font-size:.6em;vertical-align:super;line-height:0;font-weight:700;color:#a0522d;margin:0 1px;}
-    .pn-notes{margin:6px 0 2px;padding-top:5px;border-top:1px dashed #d8c08a;
-              font-size:max(13.5px,.82em);font-weight:600;line-height:1.55;color:#5a3d00;text-align:left;}
+    /* fixed size: the A+ / A- text-size buttons enlarge the pasuram, never the notes */
+    .pn-notes{margin:6px 0 2px;padding-top:4px;border-top:1px dashed #d8c08a;
+              font-size:11.5px !important;font-weight:600;line-height:1.5;color:#5a3d00;text-align:left;}
+    .pn-notes *{font-size:11.5px !important;line-height:1.5 !important;}
     .pn-note{display:flex;gap:5px;align-items:baseline;margin:1px 0;}
     .pn-note .pn-no{color:#a0522d;font-weight:700;min-width:.9em;}
     .pn-note .pn-paa{color:#8b0000;font-weight:700;white-space:nowrap;}

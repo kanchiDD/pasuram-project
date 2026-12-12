@@ -182,7 +182,7 @@ function initPuzzleFab() {
 (function loadPasuramNotes() {
   if (document.querySelector('script[data-pasuram-notes]')) return;
   const s = document.createElement('script');
-  s.src = '/js/pasuramNotes.js?v=1';
+  s.src = '/js/pasuramNotes.js?v=2';
   s.defer = true;
   s.setAttribute('data-pasuram-notes', '1');
   document.head.appendChild(s);
