@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f5c242">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arulicheyal">
+<link rel="apple-touch-icon" href="/assets/icons/icon-152x152.png">
+<title>Varadan Blogs</title>
+<meta name="description" content="Varadan Blogs by Sri Kazhiyur Varadan: Divya Desams, Azhwars and Acharyas, and the Srivaishnava sampradayam.">
+<link rel="stylesheet" href="/css/main.css?v=861">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blogs/blog.css?v=1">
+</head>
+
+<body>
+
+<div id="header"></div>
+
+<div class="bl-wrap">
+  <div id="blRoot"><div class="bl-msg">Loading…</div></div>
+</div>
+
+<div id="footer"></div>
+
+<script src="/js/layout.js"></script>
+<script src="/blogs/blog.js?v=1"></script>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  if (typeof loadLayout === "function") loadLayout();
+  blIndex();
+});
+</script>
+
+</body>
+</html>
