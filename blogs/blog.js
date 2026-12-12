@@ -1,4 +1,5 @@
 // blogs/blog.js — Varadan's Blog: index (/blogs/), post (/blogs/post.html?id=N), about (/blogs/about.html).
+// Titles sort in natural number order (Journey into Light 1, 2 … 10), not 1, 10, 11, 2.
 // One language per page: the reader's script language, with an English switch (remembered).
 // Roman / IAST readers get English. Text not yet translated comes back in English, with a note.
 
@@ -8,6 +9,7 @@ const BL_NAMES = { ta: "தமிழ்", hi: "हिन्दी", te: "తె�
 const BL_GROUPS = { A: "Azhwars & Acharyas", D: "Divya Desams & Kshetrams", S: "Sampradayam", O: "Other stories" };
 const BL_SUBN = { A: "Azhwar / Acharya", D: "Divya Desam / place", S: "Topic", O: "Topic" };
 const BL_MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const BL_SORT = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 const BL_TAGLINE = "Divyadesam · Divyacharithram · Divyaanubhoothi";
 const BL_DISC = `<details class="bl-disc"><summary>About this reproduction</summary><div>
 <p>All writings, photographs, videos and audio in Varadan Blogs belong solely to Sri Kazhiyur Varadan, who holds every right in them.</p>
@@ -98,7 +100,7 @@ async function blIndex() {
   fg.innerHTML = `<option value="">All groups</option>` +
     Object.keys(BL_GROUPS).map(k => `<option value="${k}">${blEsc(BL_GROUPS[k])}</option>`).join("");
   L.posts.forEach(p => { p.k = (p.s || p.f || "").trim(); });
-  L.posts.sort((a, b) => a.k.localeCompare(b.k));
+  L.posts.sort((a, b) => BL_SORT(a.k, b.k));
 
   const subs = () => {
     const g = fg.value;
@@ -221,7 +223,7 @@ async function blPrevNext(id) {
   const nav = document.getElementById("blNav");
   try {
     const L = await blGet("list=1");
-    const ps = L.posts.map(p => ({ id: p.id, k: (p.s || p.f || "").trim() })).sort((a, b) => a.k.localeCompare(b.k));
+    const ps = L.posts.map(p => ({ id: p.id, k: (p.s || p.f || "").trim() })).sort((a, b) => BL_SORT(a.k, b.k));
     const i = ps.findIndex(p => p.id === id);
     if (i < 0) throw 0;
     const pv = ps[(i - 1 + ps.length) % ps.length], nx = ps[(i + 1) % ps.length];
