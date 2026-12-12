@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ta">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Pasuram Line Editor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Tamil:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:'Noto Serif Tamil',serif;
+background:#f2f2f2;
+padding:20px;
+}
+
+.container{
+max-width:1000px;
+margin:auto;
+background:#fff;
+padding:25px;
+border-radius:12px;
+box-shadow:0 5px 20px rgba(0,0,0,.15);
+}
+
+h1{
+text-align:center;
+margin-bottom:25px;
+font-size:32px;
+color:#8b0000;
+}
+
+.toprow{
+display:flex;
+gap:10px;
+align-items:center;
+flex-wrap:wrap;
+margin-bottom:25px;
+}
+
+label{
+font-weight:bold;
+font-size:20px;
+}
+
+input[type=number]{
+width:160px;
+padding:10px;
+font-size:20px;
+border:1px solid #bbb;
+border-radius:6px;
+}
+
+button{
+padding:10px 20px;
+font-size:18px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+background:#0059b3;
+color:#fff;
+transition:.2s;
+}
+
+button:hover{
+background:#003d80;
+}
+
+#lineContainer{
+margin-top:20px;
+}
+
+.line-card{
+border:1px solid #d8d8d8;
+border-radius:10px;
+padding:15px;
+margin-bottom:20px;
+background:#fafafa;
+}
+
+.line-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:10px;
+margin-bottom:12px;
+}
+
+.line-title{
+font-size:20px;
+font-weight:bold;
+color:#8b0000;
+}
+
+.group-box{
+display:flex;
+align-items:center;
+gap:8px;
+}
+
+.group-box input{
+width:80px;
+padding:6px;
+font-size:18px;
+text-align:center;
+}
+
+textarea{
+width:100%;
+height:120px;
+resize:vertical;
+padding:12px;
+font-size:25px;
+font-family:'Noto Serif Tamil',serif;
+border:1px solid #aaa;
+border-radius:8px;
+margin-bottom:12px;
+}
+
+.line-buttons{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-top:10px;
+}
+
+.line-buttons button{
+background:#666;
+flex:1;
+min-width:150px;
+}
+
+.line-buttons button:hover{
+background:#444;
+}
+
+#lineActions{
+margin:20px 0;
+display:flex;
+justify-content:flex-end;
+}
+
+#lineActions button{
+background:#008000;
+}
+
+#lineActions button:hover{
+background:#006400;
+}
+
+.buttons{
+display:flex;
+gap:12px;
+justify-content:space-between;
+flex-wrap:wrap;
+margin-top:20px;
+}
+
+.buttons button{
+flex:1;
+min-width:140px;
+}
+
+#status{
+margin-top:22px;
+padding:12px;
+border-radius:6px;
+background:#eef7ee;
+font-size:18px;
+font-weight:bold;
+text-align:center;
+color:#006400;
+}
+
+.footer{
+margin-top:20px;
+text-align:center;
+font-size:15px;
+color:#666;
+line-height:1.8;
+}
+
+/* ---------- pasuram notes ---------- */
+
+.line-buttons .btn-add-note{
+background:#8b5a00;
+}
+
+.line-buttons .btn-add-note:hover{
+background:#6b4500;
+}
+
+#notesPanel{
+border:2px solid #c9a84c;
+border-radius:10px;
+padding:15px;
+margin-bottom:20px;
+background:#fffaf0;
+}
+
+#notesPanel h2{
+font-size:20px;
+color:#8b0000;
+margin-bottom:4px;
+}
+
+#notesPanel .notes-help{
+font-family:sans-serif;
+font-size:14px;
+color:#666;
+margin-bottom:12px;
+}
+
+.note-row{
+display:flex;
+align-items:flex-start;
+gap:10px;
+margin-bottom:10px;
+}
+
+.note-no{
+font-size:26px;
+font-weight:bold;
+color:#8b5a00;
+min-width:34px;
+text-align:center;
+line-height:1.6;
+}
+
+.note-paa{
+font-size:18px;
+font-weight:bold;
+white-space:nowrap;
+line-height:2.2;
+cursor:pointer;
+}
+
+.note-paa input{
+width:18px;
+height:18px;
+vertical-align:middle;
+}
+
+.note-row textarea.note-text{
+flex:1;
+height:auto;
+min-height:52px;
+font-size:20px;
+margin-bottom:0;
+}
+
+.note-row .btn-note-del{
+background:#a00;
+padding:10px 14px;
+}
+
+.note-row.note-orphan textarea{
+border-color:#d00;
+background:#fff0f0;
+}
+
+@media(max-width:700px){
+
+body{
+padding:10px;
+}
+
+.container{
+padding:15px;
+}
+
+.toprow{
+flex-direction:column;
+align-items:flex-start;
+}
+
+input[type=number]{
+width:100%;
+}
+
+button{
+width:100%;
+}
+
+.note-row{
+flex-wrap:wrap;
+}
+
+.note-row textarea.note-text{
+flex-basis:100%;
+order:3;
+}
+
+.note-row .btn-note-del{
+width:auto;
+margin-left:auto;
+}
+
+.buttons{
+flex-direction:column;
+}
+
+.line-header{
+flex-direction:column;
+align-items:flex-start;
+}
+
+.line-buttons{
+flex-direction:column;
+}
+
+textarea{
+font-size:22px;
+height:150px;
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Pasuram Line Editor</h1>
+
+<div class="toprow">
+
+<label for="global_no">Global No</label>
+
+<input
+id="global_no"
+type="number"
+placeholder="756"
+autocomplete="off">
+
+<button id="loadBtn">Load</button>
+
+</div>
+
+<div id="lineActions">
+<button id="addLineBtn">➕ Add Line</button>
+</div>
+
+<div id="lineContainer"></div>
+
+<div id="notesPanel" style="display:none">
+<h2>Notes for this pasuram</h2>
+<div class="notes-help">Tick (பா) for how it is recited (பாடாந்தரம்); leave it unticked for an information note. Marks renumber 1, 2, 3 in reading order.</div>
+<div id="notesList"></div>
+</div>
+
+<div class="buttons">
+
+<button id="prevBtn">⬅ Previous</button>
+
+<button id="saveBtn">💾 Save</button>
+
+<button id="nextBtn">Next ➜</button>
+
+</div>
+
+<div id="status">
+Ready
+</div>
+
+<div class="footer">
+
+Enter → Load<br>
+Ctrl + S → Save<br>
+Ctrl + Enter → Save<br><br>
+
+Each line will contain:<br>
+• Split Line (cursor position)<br>
+• Merge with Next Line<br>
+• Delete Empty Line<br>
+• ¹ Add Note (puts a mark at the cursor and opens its note)
+
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/gh/thamizha/tamilvisai@master/dist/tamilvisai.min.js"></script>
+
+<script src="pasuram-line-editor.js?v=4"></script>
+</body>
+
+</html>

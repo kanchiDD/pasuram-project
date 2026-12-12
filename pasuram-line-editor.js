@@ -62,6 +62,10 @@ function createSpecialCard(line) {
         <textarea
             class="line-text"
             spellcheck="false">${escapeHtml(line.line_text)}</textarea>
+
+        <div class="line-buttons">
+            <button type="button" class="btn-add-note">¹ Add Note</button>
+        </div>
     `;
 
     // what the line had when loaded - Save sends only lines that differ
@@ -108,6 +112,7 @@ function createLineCard(line) {
             <button type="button" class="btn-split">✂ Split</button>
             <button type="button" class="btn-merge-next">⇅ Merge Next</button>
             <button type="button" class="btn-delete">🗑 Delete</button>
+            <button type="button" class="btn-add-note">¹ Add Note</button>
         </div>
     `;
 
@@ -370,11 +375,186 @@ lineContainer.addEventListener("click", function (e) {
     else if (e.target.classList.contains("btn-delete")) {
         deleteLine(card);
     }
+    else if (e.target.classList.contains("btn-add-note")) {
+        addNote(card);
+    }
 
 });
 
 // ---------------------------------------------------------------
-// Load / Save / Navigation (unchanged behaviour)
+// Pasuram notes: ¹ ² ³ marks in the line text + one note per mark.
+// Marks always count 1, 2, 3 in the order they appear in the pasuram.
+// "(பா)" ticked = recital note (பாடாந்தரம்); unticked = information note.
+// One Save writes the lines and the notes together.
+// ---------------------------------------------------------------
+
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const MARK_RE = /[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g;
+
+const notesPanel = document.getElementById("notesPanel");
+const notesList = document.getElementById("notesList");
+
+let notesOriginal = "[]";
+
+function toSup(n) {
+    return String(n).split("").map(d => SUP[+d]).join("");
+}
+
+function fromSup(s) {
+    return parseInt(s.split("").map(c => SUP.indexOf(c)).join(""), 10);
+}
+
+function lineTextareas() {
+    return Array.from(lineContainer.querySelectorAll(".line-text"));
+}
+
+// every mark in the pasuram, in reading order: [{n, ta, start, end}]
+function marksInText() {
+    const out = [];
+    lineTextareas().forEach(ta => {
+        let m;
+        MARK_RE.lastIndex = 0;
+        while ((m = MARK_RE.exec(ta.value)) !== null)
+            out.push({ n: fromSup(m[0]), ta, start: m.index, end: m.index + m[0].length });
+    });
+    return out;
+}
+
+function noteRows() {
+    return Array.from(notesList.querySelectorAll(".note-row"));
+}
+
+function createNoteRow(note) {
+    const row = document.createElement("div");
+    row.className = "note-row";
+    row.dataset.no = note.note_no;
+    row.innerHTML = `
+        <div class="note-no">${toSup(note.note_no)}</div>
+        <label class="note-paa"><input type="checkbox" class="note-kind" ${note.note_kind === "பா" ? "checked" : ""}> (பா)</label>
+        <textarea class="note-text" rows="1" spellcheck="false" placeholder="Type the note">${escapeHtml(note.note_text ?? "")}</textarea>
+        <button type="button" class="btn-note-del" title="Remove this note and its mark">🗑</button>
+    `;
+    row.querySelectorAll(".note-kind,.note-text").forEach(x => x.addEventListener("input", markDirty));
+    row.querySelector(".note-kind").addEventListener("change", markDirty);
+    if (window.TamilVisai)
+        TamilVisai.attach(row.querySelector(".note-text"), { layout: "phonetic" });
+    return row;
+}
+
+function showNotesPanel() {
+    notesPanel.style.display = noteRows().length ? "" : "none";
+}
+
+function renderNotes(notes) {
+    notesList.innerHTML = "";
+    (notes || []).forEach(n => notesList.appendChild(createNoteRow(n)));
+    showNotesPanel();
+}
+
+// Renumber marks 1, 2, 3 ... in reading order, and move the note rows with them.
+function renumberNotes() {
+    const marks = marksInText();
+    const map = new Map();
+    marks.forEach(m => { if (!map.has(m.n)) map.set(m.n, map.size + 1); });
+
+    // rewrite the marks in each textarea (from the end, so positions stay valid)
+    lineTextareas().forEach(ta => {
+        const own = marks.filter(m => m.ta === ta).sort((a, b) => b.start - a.start);
+        let v = ta.value;
+        own.forEach(m => { v = v.slice(0, m.start) + toSup(map.get(m.n)) + v.slice(m.end); });
+        ta.value = v;
+    });
+
+    // renumber and reorder the rows; rows whose mark is gone keep a number after the rest
+    let extra = map.size;
+    const rows = noteRows();
+    rows.forEach(r => {
+        const old = parseInt(r.dataset.no, 10);
+        const nn = map.has(old) ? map.get(old) : ++extra;
+        r.dataset.no = nn;
+        r.querySelector(".note-no").textContent = toSup(nn);
+        r.classList.toggle("note-orphan", !map.has(old));
+    });
+    rows.sort((a, b) => a.dataset.no - b.dataset.no).forEach(r => notesList.appendChild(r));
+}
+
+function addNote(card) {
+    const ta = card.querySelector(".line-text");
+    if (!ta) return;
+
+    const used = [...marksInText().map(m => m.n), ...noteRows().map(r => +r.dataset.no)];
+    const tmp = (used.length ? Math.max(...used) : 0) + 1;
+
+    const pos = ta.selectionStart ?? ta.value.length;
+    ta.value = ta.value.slice(0, pos) + toSup(tmp) + ta.value.slice(pos);
+
+    const row = createNoteRow({ note_no: tmp, note_kind: "பா", note_text: "" });
+    notesList.appendChild(row);
+
+    renumberNotes();
+    showNotesPanel();
+    markDirty();
+
+    row.querySelector(".note-text").focus();
+}
+
+function deleteNote(row) {
+    const no = parseInt(row.dataset.no, 10);
+    const txt = row.querySelector(".note-text").value.trim();
+    if (txt && !confirm(`Remove note ${toSup(no)} and its mark from the text?`)) return;
+
+    marksInText().filter(m => m.n === no).sort((a, b) => b.start - a.start).forEach(m => {
+        m.ta.value = m.ta.value.slice(0, m.start) + m.ta.value.slice(m.end);
+    });
+    row.remove();
+
+    renumberNotes();
+    showNotesPanel();
+    markDirty();
+}
+
+notesList.addEventListener("click", e => {
+    const row = e.target.closest(".note-row");
+    if (row && e.target.classList.contains("btn-note-del")) deleteNote(row);
+});
+
+// Collect the notes for Save, after checking that marks and notes match.
+// Returns {notes} or {error}.
+function collectNotes() {
+    renumberNotes();
+
+    const marks = marksInText();
+    const counts = {};
+    marks.forEach(m => counts[m.n] = (counts[m.n] || 0) + 1);
+    const twice = Object.keys(counts).filter(n => counts[n] > 1);
+    if (twice.length)
+        return { error: "The mark " + twice.map(n => toSup(n)).join(" ") + " appears more than once in the text." };
+
+    const rows = noteRows();
+    const rowNos = new Set(rows.map(r => +r.dataset.no));
+    const noNote = marks.filter(m => !rowNos.has(m.n)).map(m => toSup(m.n));
+    if (noNote.length)
+        return { error: "The mark " + noNote.join(" ") + " has no note. Add the note, or remove the mark from the text." };
+
+    const orphan = rows.filter(r => r.classList.contains("note-orphan")).map(r => toSup(r.dataset.no));
+    if (orphan.length)
+        return { error: "Note " + orphan.join(" ") + " has lost its mark in the text. Delete the note (🗑) or put the mark back." };
+
+    const notes = rows.map(r => ({
+        note_no: +r.dataset.no,
+        note_kind: r.querySelector(".note-kind").checked ? "பா" : null,
+        note_text: r.querySelector(".note-text").value.trim()
+    }));
+
+    const empty = notes.filter(n => !n.note_text).map(n => toSup(n.note_no));
+    if (empty.length)
+        return { error: "Note " + empty.join(" ") + " is empty. Type the note, or delete it." };
+
+    return { notes };
+}
+
+// ---------------------------------------------------------------
+// Load / Save / Navigation
 // ---------------------------------------------------------------
 
 async function loadRecord(globalNo) {
@@ -424,6 +604,9 @@ async function loadRecord(globalNo) {
 
         });
 
+        renderNotes(data.notes || []);
+        notesOriginal = JSON.stringify(data.notes || []);
+
         currentGlobal = globalNo;
 
         txtGlobal.value = currentGlobal;
@@ -465,6 +648,14 @@ async function saveRecord() {
         return;
     }
 
+    const nj = collectNotes();
+
+    if (nj.error) {
+        setStatus(nj.error, "red");
+        alert(nj.error);
+        return;
+    }
+
     setStatus("Saving...", "orange");
 
     try {
@@ -503,7 +694,9 @@ console.table(lines);
 
                 global_no: currentGlobal,
 
-                lines: lines
+                lines: lines,
+
+                notes: nj.notes
 
             })
 
@@ -517,9 +710,11 @@ console.table(lines);
         if (!result.success)
             throw new Error(result.error || "Save Failed");
 
+        notesOriginal = JSON.stringify(nj.notes);
+
         dirty = false;
 
-        setStatus("✓ Saved Successfully");
+        setStatus(`✓ Saved Successfully` + (nj.notes.length ? ` · ${nj.notes.length} note(s)` : ""));
 
     }
     catch (err) {
@@ -536,6 +731,16 @@ console.table(lines);
 
 // Special sections: send only the lines whose text changed, by row id + column.
 async function saveSpecial() {
+
+    const nj = collectNotes();
+
+    if (nj.error) {
+        setStatus(nj.error, "red");
+        alert(nj.error);
+        return;
+    }
+
+    const notesChanged = JSON.stringify(nj.notes) !== notesOriginal;
 
     const lines = [];
 
@@ -554,7 +759,7 @@ async function saveSpecial() {
 
     });
 
-    if (!lines.length) {
+    if (!lines.length && !notesChanged) {
         dirty = false;
         setStatus("No changes to save");
         return;
@@ -577,7 +782,8 @@ async function saveSpecial() {
             body: JSON.stringify({
                 global_no: currentGlobal,
                 kind: currentKind,
-                lines: lines
+                lines: lines,
+                notes: nj.notes
             })
         });
 
@@ -595,9 +801,11 @@ async function saveSpecial() {
             }
         });
 
+        notesOriginal = JSON.stringify(nj.notes);
+
         dirty = false;
 
-        setStatus(`✓ Saved ${result.updated} line(s)`);
+        setStatus(`✓ Saved ${result.updated} line(s)` + (nj.notes.length ? ` · ${nj.notes.length} note(s)` : ""));
 
     }
     catch (err) {
