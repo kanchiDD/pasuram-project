@@ -65,6 +65,9 @@ if (url.pathname.includes("/api/thousand")) {
 if (url.pathname.includes("/api/section")) {
   return handleSection(request, env);
 }
+if (url.pathname.includes("/api/pasuram-notes")) {
+  return handlePasuramNotes(request, env);
+}
 if (url.pathname.includes("/api/pasuram-display")) {
   return handlePasuramDisplay(request, env);
 }
@@ -5670,6 +5673,31 @@ async function handleMunnadiEditor(request, env) {
 
   }
 
+}
+
+// =============================================================
+//  PASURAM NOTES  (pasuram_note)
+//  GET /api/pasuram-notes  -> every note, compact:
+//      { notes: [ { g: global_no, n: note_no, k: 'பா' | null, t: note_text } ] }
+//  Read by js/pasuramNotes.js, which shows the notes under each pasuram.
+//  Read-only. Before the table exists it returns an empty list.
+// =============================================================
+async function handlePasuramNotes(request, env) {
+  const headers = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "public, max-age=300"
+  };
+  try {
+    const r = await env.db.prepare(`
+      SELECT global_no AS g, note_no AS n, note_kind AS k, note_text AS t
+      FROM pasuram_note
+      ORDER BY global_no, note_no
+    `).all();
+    return new Response(JSON.stringify({ notes: r.results || [] }), { headers });
+  } catch (e) {
+    return new Response(JSON.stringify({ notes: [] }), { headers });
+  }
 }
 
 async function handlePasuramLineEditor(request, env) {

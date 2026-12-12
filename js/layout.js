@@ -175,3 +175,15 @@ function initPuzzleFab() {
     });
   }
 }
+
+/* ================= PASURAM NOTES ================= */
+/* Loads js/pasuramNotes.js on every page: it styles the ¹ ² ³ marks in a  */
+/* pasuram's text and shows that pasuram's notes (பா) underneath.          */
+(function loadPasuramNotes() {
+  if (document.querySelector('script[data-pasuram-notes]')) return;
+  const s = document.createElement('script');
+  s.src = '/js/pasuramNotes.js?v=1';
+  s.defer = true;
+  s.setAttribute('data-pasuram-notes', '1');
+  document.head.appendChild(s);
+})();
