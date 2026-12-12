@@ -159,6 +159,10 @@ if (url.pathname.includes("/api/lifestory")) {
   return handleLifeStory(request, env);
 }
 
+if (url.pathname.includes("/api/blogs")) {
+  return handleBlogs(request, env);
+}
+
 if (url.pathname.includes("/api/vedam")) {
   return handleVedam(request, env);
 }
@@ -5178,6 +5182,106 @@ async function handleLifeStory(request, env) {
 
   } catch (err) {
     return new Response(JSON.stringify({ error: "DB error", details: err.message }), { status: 500, headers });
+  }
+}
+
+// ── Blogs (Varadan's Blog and any later collection) ───────────────
+// /api/blogs?list=1&src=varadan&lang=ta  -> collection name, topics, every live post (titles only)
+// /api/blogs?id=1234&lang=ta             -> one live post with its text
+// /api/blogs?about=1&src=varadan&lang=ta -> the collection's About page
+// A language not translated yet falls back to English; "lang" in the reply says which one was sent.
+const BLOG_LANGS = ["en", "ta", "hi", "te", "kn", "ml", "bn", "gu"];
+async function handleBlogs(request, env) {
+  const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" };
+  const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers });
+  try {
+    const url  = new URL(request.url);
+    const q    = url.searchParams;
+    const lang = BLOG_LANGS.includes(q.get("lang")) ? q.get("lang") : "en";
+    const src  = (q.get("src") || "varadan").replace(/[^a-z0-9_]/g, "");
+
+    if (q.get("list")) {
+      const source = await env.db.prepare(
+        `SELECT source_id, name, author, orig_url FROM blog_source WHERE source_id = ?`
+      ).bind(src).first();
+      if (!source) return out({ error: "Blog not found" }, 404);
+
+      const posts = (await env.db.prepare(`
+        SELECT p.post_id AS id, p.grp AS g, p.view_rank AS r, p.post_date AS d,
+               COALESCE(l.short_title, e.short_title) AS s,
+               COALESCE(l.full_title,  e.full_title)  AS f,
+               CASE WHEN l.post_id IS NULL THEN 'en' ELSE ? END AS lang
+        FROM blog_post p
+        JOIN blog_text e ON e.post_id = p.post_id AND e.lang = 'en'
+        LEFT JOIN blog_text l ON l.post_id = p.post_id AND l.lang = ? AND ? <> 'en'
+        WHERE p.source_id = ? AND p.status = 'live'
+      `).bind(lang, lang, lang, src).all()).results || [];
+
+      const pt = (await env.db.prepare(`
+        SELECT pt.post_id, pt.tag_id FROM blog_post_tag pt
+        JOIN blog_post p ON p.post_id = pt.post_id
+        WHERE p.source_id = ? AND p.status = 'live'
+      `).bind(src).all()).results || [];
+      const byPost = {};
+      for (const r of pt) (byPost[r.post_id] = byPost[r.post_id] || []).push(r.tag_id);
+      for (const p of posts) p.t = byPost[p.id] || [];
+
+      const tags = (await env.db.prepare(`
+        SELECT t.tag_id AS id, t.grp AS g, COALESCE(l.name, e.name) AS name
+        FROM blog_tag t
+        JOIN blog_tag_name e ON e.tag_id = t.tag_id AND e.lang = 'en'
+        LEFT JOIN blog_tag_name l ON l.tag_id = t.tag_id AND l.lang = ?
+        WHERE t.tag_id IN (SELECT DISTINCT pt.tag_id FROM blog_post_tag pt
+                           JOIN blog_post p ON p.post_id = pt.post_id
+                           WHERE p.source_id = ? AND p.status = 'live')
+        ORDER BY t.grp, t.sort
+      `).bind(lang, src).all()).results || [];
+
+      return out({ source, lang, tags, posts });
+    }
+
+    if (q.get("about")) {
+      const row = await env.db.prepare(`
+        SELECT t.lang, t.short_title, t.full_title, t.body FROM blog_post p
+        JOIN blog_text t ON t.post_id = p.post_id
+        WHERE p.source_id = ? AND p.status = 'about' AND t.lang IN (?, 'en')
+        ORDER BY CASE t.lang WHEN 'en' THEN 1 ELSE 0 END LIMIT 1
+      `).bind(src, lang).first();
+      if (!row) return out({ error: "About page not found" }, 404);
+      const source = await env.db.prepare(
+        `SELECT source_id, name, author, orig_url FROM blog_source WHERE source_id = ?`
+      ).bind(src).first();
+      return out({ source, ...row });
+    }
+
+    const id = parseInt(q.get("id"), 10);
+    if (Number.isInteger(id) && id > 0) {
+      const post = await env.db.prepare(`
+        SELECT p.post_id AS id, p.source_id, p.grp, p.post_date, p.view_rank, p.orig_url,
+               s.name AS source_name, s.author
+        FROM blog_post p JOIN blog_source s ON s.source_id = p.source_id
+        WHERE p.post_id = ? AND p.status = 'live'
+      `).bind(id).first();
+      if (!post) return out({ error: "This post is not available" }, 404);
+      const text = await env.db.prepare(`
+        SELECT lang, short_title, full_title, body FROM blog_text
+        WHERE post_id = ? AND lang IN (?, 'en')
+        ORDER BY CASE lang WHEN 'en' THEN 1 ELSE 0 END LIMIT 1
+      `).bind(id, lang).first();
+      const tags = (await env.db.prepare(`
+        SELECT t.tag_id AS id, t.grp AS g, COALESCE(l.name, e.name) AS name
+        FROM blog_post_tag pt
+        JOIN blog_tag t ON t.tag_id = pt.tag_id
+        JOIN blog_tag_name e ON e.tag_id = t.tag_id AND e.lang = 'en'
+        LEFT JOIN blog_tag_name l ON l.tag_id = t.tag_id AND l.lang = ?
+        WHERE pt.post_id = ? ORDER BY t.grp, t.sort
+      `).bind(lang, id).all()).results || [];
+      return out({ ...post, ...(text || {}), tags });
+    }
+
+    return out({ error: "Give list, about or id" }, 400);
+  } catch (err) {
+    return out({ error: "DB error", details: err.message }, 500);
   }
 }
 
