@@ -1,6 +1,6 @@
 // blogs/blog.js — Varadan's Blog: index (/blogs/), post (/blogs/post.html?id=N), about (/blogs/about.html).
 // Titles sort in natural number order (Journey into Light 1, 2 … 10), not 1, 10, 11, 2.
-// One language per page: the reader's script language, with an English switch (remembered).
+// One language per page, chosen from the language bar (all blog languages); the first visit uses the reader's script.
 // Roman / IAST readers get English. Text not yet translated comes back in English, with a note.
 
 const BLOG_API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/blogs";
@@ -28,22 +28,24 @@ function blNative() {
   if (s === "deva" || s === "hi") return "hi";
   return BL_NAMES[s] ? s : "en";
 }
+// The language bar: every blog language, one tap to switch, remembered as blog_lang.
+const BL_LANGS = [["ta", "தமிழ்"], ["en", "English"], ["hi", "हिन्दी"], ["te", "తెలుగు"],
+                  ["kn", "ಕನ್ನಡ"], ["ml", "മലയാളം"], ["bn", "বাংলা"], ["gu", "ગુજરાતી"]];
 function blLang() {
-  const n = blNative();
-  if (n === "en") return "en";
-  try { if (localStorage.getItem("blog_lang") === "en") return "en"; } catch (e) {}
-  return n;
+  let v = "";
+  try { v = localStorage.getItem("blog_lang") || ""; } catch (e) {}
+  if (BL_LANGS.some(x => x[0] === v)) return v;
+  return blNative();                 // first visit (or the older "native" setting): the reader's own script
 }
 function blSetLang(l) {
-  try { localStorage.setItem("blog_lang", l === "en" ? "en" : "native"); } catch (e) {}
+  try { localStorage.setItem("blog_lang", l); } catch (e) {}
   location.reload();
 }
 function blSwitch() {
-  const n = blNative(), l = blLang();
-  if (n === "en") return "";
-  return `<div class="bl-sw" role="group" aria-label="Language">
-    <button type="button" class="${l !== "en" ? "on" : ""}" onclick="blSetLang('${n}')">${BL_NAMES[n]}</button>
-    <button type="button" class="${l === "en" ? "on" : ""}" onclick="blSetLang('en')">English</button></div>`;
+  const l = blLang();
+  return `<div class="bl-langs" role="group" aria-label="Language">` +
+    BL_LANGS.map(([c, n]) => `<button type="button" class="${c === l ? "on" : ""}" lang="${c}" onclick="blSetLang('${c}')">${n}</button>`).join("") +
+    `</div>`;
 }
 function blNotYet(asked, got, what) {
   return asked !== "en" && got === "en"
@@ -78,7 +80,7 @@ async function blIndex() {
   const notYet = asked !== "en" && L.posts.some(p => p.lang === "en");
   root.classList.toggle("bl-en", asked === "en" || notYet);
   root.innerHTML = `
-    <div class="bl-top"><span></span>${blSwitch()}</div>
+    ${blSwitch()}
     <h1 class="bl-h1">${blEsc(L.source.name)}</h1>
     <div class="bl-by">by ${blEsc(L.source.author)}</div>
     ${notYet ? `<div class="bl-note">Posts not yet translated into ${BL_NAMES[asked]} are shown in English.</div>` : ""}
@@ -177,7 +179,8 @@ async function blPost() {
   const showFull = P.full_title && norm(P.full_title) !== norm(P.short_title);
   root.classList.toggle("bl-en", got === "en");
   root.innerHTML = `
-    <div class="bl-top">${back}${blSwitch()}</div>
+    <div class="bl-top">${back}</div>
+    ${blSwitch()}
     ${blNotYet(asked, got, "This post is")}
     <div class="bl-ttl">
       <h1>${blEsc(P.short_title || P.full_title)}</h1>
@@ -257,7 +260,8 @@ async function blAbout() {
   const asked = blLang(), got = A.lang || "en";
   document.title = "About " + (A.full_title || "");
   root.innerHTML = `
-    <div class="bl-top"><a class="bl-back" href="/blogs/">‹ ${blEsc(A.source ? A.source.name : "Varadan Blogs")}</a>${blSwitch()}</div>
+    <div class="bl-top"><a class="bl-back" href="/blogs/">‹ ${blEsc(A.source ? A.source.name : "Varadan Blogs")}</a></div>
+    ${blSwitch()}
     ${blNotYet(asked, got, "This page is")}
     <div class="ab${got === "ta" ? " ab-tam" : ""}">${A.body || ""}
       <a class="ab-go" href="/blogs/">Read the blogs ›</a>
