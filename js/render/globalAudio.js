@@ -1,4 +1,5 @@
 import { t as uiText } from "../utils/uiStrings.js";
+import { filmBtn } from "./pasuramFilm.js";
 // =============================================================
 // globalAudio.js  →  js/render/globalAudio.js
 // ONE audio design for the whole site:
@@ -586,10 +587,11 @@ export function centerQueueBtn(id, urls) {
 // The number pins to the left; the small green ▶ (with Play/Stop
 // subscript that flips green→red automatically) centers on the SAME line.
 export function numLinePlay(numberHtml, id, url, hasAudio) {
-  const btn = hasAudio ? audioBtn(id, url, "sm", uiText("playPlain")) : "";
+  const btn  = hasAudio ? audioBtn(id, url, "sm", uiText("playPlain")) : "";
+  const film = filmBtn(_parseGlobalNo(url));   // 🎬 video beside ▶ when this pasuram has one
   return `<div class="ga-numline" style="display:flex;align-items:center;min-height:24px">
     <span style="flex:0 0 auto">${numberHtml}</span>
-    <span style="flex:1;display:flex;justify-content:center">${btn}</span>
+    <span style="flex:1;display:flex;justify-content:center;align-items:flex-start">${btn}${film}</span>
   </div>`;
 }
 
