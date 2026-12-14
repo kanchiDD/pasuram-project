@@ -14,12 +14,32 @@
 // Tapping the button stops any pasuram audio and opens a floating
 // player (same look as the story-page films). Starting pasuram audio
 // pauses the video.
+// Close: ✕ in the player bar, a tap on the dark area around the large
+// player, or Esc. The large player always fits the screen height.
+// Direct link (tree.html?p=474): that pasuram's 🎬 button glows.
 // =============================================================
 
 const FILM_BASE = "https://audio.arulicheyal.org/";
 const FILM_LIST = FILM_BASE + "films/pasuram_films.js";
 
 let _films = null;          // null = not loaded yet; {} after load (even on failure)
+
+// Pasuram number from a direct link (?p=474) → its 🎬 button glows
+const _glowNo = (() => {
+  try { const v = new URLSearchParams(location.search).get("p"); return /^\d+$/.test(v || "") ? Number(v) : null; }
+  catch (e) { return null; }
+})();
+
+// Glow style (needed before the player is ever opened)
+(function _glowStyle() {
+  if (typeof document === "undefined") return;
+  const st = document.createElement("style");
+  st.id = "pf-glow-style";
+  st.textContent = `
+    @keyframes pfGlow { 0% { box-shadow: 0 0 0 0 rgba(230,120,20,.85); } 100% { box-shadow: 0 0 0 11px rgba(230,120,20,0); } }
+    .pf-btn.pf-glow { animation: pfGlow 1.2s ease-out 8; }`;
+  (document.head || document.documentElement).appendChild(st);
+})();
 
 function _esc(s) {
   return String(s == null ? "" : s)
@@ -46,7 +66,7 @@ function _btnHtml(no) {
   if (!f || !f.src) return "";
   const label = f.label || "Video";
   return `<span class="pf-wrap" style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1">
-    <button class="pf-btn" type="button" data-pf-no="${no}" onclick="_pfOpen(${Number(no)})"
+    <button class="pf-btn${Number(no) === _glowNo ? " pf-glow" : ""}" type="button" data-pf-no="${no}" onclick="_pfOpen(${Number(no)})"
       title="${_esc(label)}" aria-label="${_esc(label)}"
       style="background:#8a3b12;color:#fff;border:none;border-radius:50%;
              width:18px;height:18px;font-size:10px;cursor:pointer;
@@ -76,15 +96,28 @@ function _ensurePlayer() {
   const st = document.createElement("style");
   st.id = "pf-style";
   st.textContent = `
+    .pf-back { position: fixed; inset: 0; z-index: 99998; background: rgba(0,0,0,.6); display: none; }
+    .pf-back.show { display: block; }
     .pf-pip { position: fixed; left: 10px; bottom: 20px; width: 42vw; max-width: 220px; z-index: 99999;
               background: #000; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.45); display: none; }
     .pf-pip.show { display: block; }
-    .pf-pip.big { left: 50%; bottom: 50%; transform: translate(-50%, 50%); width: 88vw; max-width: 420px; }
+    /* large: as wide as fits, but never taller than the screen, so the ✕ bar always shows */
+    .pf-pip.big { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%);
+                  width: min(88vw, 420px, calc((100vh - 70px) * 9 / 16));
+                  width: min(88vw, 420px, calc((100dvh - 70px) * 9 / 16)); max-width: none; }
     .pf-pip video { width: 100%; display: block; aspect-ratio: 9 / 16; background: #000; }
-    .pf-pip-bar { display: flex; justify-content: space-between; align-items: center; background: #4a2c00; padding: 3px 6px; }
-    .pf-pip-bar span { color: #fef0c0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-    .pf-pip-bar button { background: none; border: none; color: #fef0c0; font-size: 16px; cursor: pointer; padding: 0 5px; }`;
+    .pf-pip-bar { display: flex; justify-content: space-between; align-items: center; background: #4a2c00; padding: 2px 4px 2px 8px; }
+    .pf-pip-bar span { color: #fef0c0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .pf-pip-bar button { background: none; border: none; color: #fef0c0; font-size: 18px; cursor: pointer;
+                         min-width: 34px; height: 32px; padding: 0; line-height: 32px; }
+    .pf-pip-bar .pf-x { font-size: 22px; font-weight: bold; }`;
   document.head.appendChild(st);
+
+  const back = document.createElement("div");
+  back.className = "pf-back";
+  back.id = "pfBack";
+  back.onclick = () => window._pfClose();          // tap outside the large player → close
+  document.body.appendChild(back);
 
   pip = document.createElement("div");
   pip.className = "pf-pip";
@@ -92,8 +125,8 @@ function _ensurePlayer() {
   pip.innerHTML = `
     <div class="pf-pip-bar">
       <span id="pfPipLabel"></span>
-      <button type="button" onclick="_pfToggleSize()" title="Size">⤢</button>
-      <button type="button" onclick="_pfClose()" title="Close">✕</button>
+      <button type="button" onclick="_pfToggleSize()" title="Size" aria-label="Size">⤢</button>
+      <button type="button" class="pf-x" onclick="_pfClose()" title="Close" aria-label="Close">✕</button>
     </div>
     <video id="pfPipVideo" controls playsinline preload="none"></video>`;
   document.body.appendChild(pip);
@@ -113,6 +146,8 @@ window._pfOpen = function (no) {
     if (f.poster) v.setAttribute("poster", FILM_BASE + f.poster); else v.removeAttribute("poster");
   }
   pip.classList.add("show", "big");          // opens large so the captions can be read
+  document.getElementById("pfBack").classList.add("show");
+  document.querySelectorAll(".pf-btn.pf-glow").forEach(b => b.classList.remove("pf-glow"));
   const p = v.play();
   if (p && p.catch) p.catch(() => {});
 };
@@ -122,12 +157,22 @@ window._pfClose = function () {
   const v   = document.getElementById("pfPipVideo");
   if (v) v.pause();
   if (pip) pip.classList.remove("show", "big");
+  const back = document.getElementById("pfBack");
+  if (back) back.classList.remove("show");
 };
 
 window._pfToggleSize = function () {
   const pip = document.getElementById("pfPip");
-  if (pip) pip.classList.toggle("big");
+  if (!pip) return;
+  const big = pip.classList.toggle("big");
+  const back = document.getElementById("pfBack");
+  if (back) back.classList.toggle("show", big);   // small player: page stays usable
 };
+
+// Esc closes the player (computers)
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { const pip = document.getElementById("pfPip"); if (pip && pip.classList.contains("show")) window._pfClose(); }
+});
 
 // Pasuram audio starting → pause the video (only one thing plays at a time)
 window.addEventListener("ga-now-playing", (e) => {

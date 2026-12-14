@@ -21,7 +21,14 @@ const API_VOICE = "https://cdnaalayiram-api.kanchitrust.workers.dev/voice";
 const API_DD    = "https://cdnaalayiram-api.kanchitrust.workers.dev/api";
 
 // ── Boot ──────────────────────────────────────────────
-const raw = sessionStorage.getItem("voiceNav");
+// Direct link: tree.html?p=<global_no> opens that one pasuram (same path as
+// voice "open pasuram <no>"). A pending voice intent still wins.
+let raw = sessionStorage.getItem("voiceNav");
+if (!raw) {
+  let linkNo = null;
+  try { linkNo = new URLSearchParams(location.search).get("p"); } catch (e) {}
+  if (linkNo && /^\d+$/.test(linkNo)) raw = JSON.stringify({ fn: "_openGlobalPasuram", args: [Number(linkNo)] });
+}
 if (raw) {
   sessionStorage.removeItem("voiceNav");
   let nav = null;
