@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>arulicheyal.org — நாலாயிர திவ்யப்பிரபந்தம்</title>
+<meta name="theme-color" content="#f5c242">
+<!-- Link preview (WhatsApp / Facebook read these; they do not run JavaScript) -->
+<meta property="og:site_name" content="arulicheyal.org">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.arulicheyal.org/welcome.html">
+<meta property="og:title" content="arulicheyal.org — நாலாயிர திவ்யப்பிரபந்தம், உங்கள் மொழியில்">
+<meta property="og:description" content="Pasurams and slokas with audio, Divya Desam spinner, Varadan's Blog, daily recital, ghoshti at home, Sri Rama Nama Voice Bank — free, in 8 languages.">
+<meta property="og:image" content="https://www.arulicheyal.org/assets/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="What you will find on arulicheyal.org — the Naalayira Divya Prabandham, free, in your language.">
+<link rel="apple-touch-icon" href="/assets/icons/icon-152x152.png">
+<style>
+  :root { --maroon:#7a2e0e; --brown:#4a2c00; --gold:#c8962e; --cream:#fdf6e3; --card:#fffaf0; --line:#ead9a8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--cream); color: #3a2a12; font-family: var(--font, "Noto Sans Tamil"), "Noto Sans", system-ui, sans-serif; line-height: 1.55; }
+
+  /* language bar: always on top, one tap to switch */
+  .langs { position: sticky; top: 0; z-index: 5; background: #fff8e6; border-bottom: 1px solid var(--line);
+           display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; justify-content: safe center; }
+  .langs::-webkit-scrollbar { display: none; }
+  .langs button { flex: 0 0 auto; border: 1px solid #d8c48a; background: #fff; color: var(--brown); border-radius: 18px;
+                  padding: 5px 12px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .langs button.on { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+
+  /* hero */
+  .hero { text-align: center; padding: 26px 18px 22px; background: linear-gradient(180deg, #f5c242 0%, #f7d77a 55%, var(--cream) 100%); }
+  .hero .inv { font-size: 13.5px; color: var(--maroon); margin-bottom: 10px; font-weight: 600; }
+  .hero .mark { width: 58px; height: 58px; margin: 0 auto 8px; border-radius: 50%; background: #fff3cf;
+                display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 2px 8px rgba(122,46,14,.18); }
+  .hero h1 { margin: 0; font-size: 30px; color: var(--maroon); line-height: 1.25; }
+  .hero .dom { margin-top: 2px; font-family: Georgia, serif; font-size: 15px; color: var(--brown); letter-spacing: .5px; }
+  .hero .tag { margin: 12px auto 0; max-width: 560px; font-size: 17px; font-weight: 600; color: var(--brown); }
+  .hero .sub { margin-top: 8px; font-size: 13.5px; color: #6b4a14; }
+
+  /* feature cards */
+  .grid { max-width: 1080px; margin: 0 auto; padding: 14px 12px 6px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 700px)  { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1020px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+  a.card { display: flex; gap: 12px; align-items: flex-start; text-decoration: none; color: inherit; background: var(--card);
+           border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; box-shadow: 0 1px 4px rgba(74,44,0,.06);
+           transition: transform .12s ease, box-shadow .12s ease; }
+  a.card:active { transform: scale(.99); }
+  @media (hover: hover) { a.card:hover { box-shadow: 0 4px 14px rgba(74,44,0,.14); transform: translateY(-1px); } }
+  .ic { flex: 0 0 44px; height: 44px; border-radius: 12px; background: #fbe7b0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .card h2 { margin: 0 0 3px; font-size: 16.5px; color: var(--maroon); line-height: 1.3; overflow-wrap: anywhere; }
+  .card h2 .mn { font-size: 12px; font-weight: 600; color: #8a6a2a; white-space: nowrap; }
+  .card p { margin: 0; font-size: 14px; color: #4b3817; }
+  .card .go { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--maroon); }
+  .card.rn { background: #fff1e6; border-color: #f0c9a0; }
+  .card.rn .ic { background: #ffd9b3; }
+
+  /* call to action + share */
+  .cta { text-align: center; padding: 18px 14px 8px; }
+  .cta a.open { display: inline-block; background: var(--maroon); color: #fff; text-decoration: none; padding: 12px 26px;
+                border-radius: 26px; font-size: 16px; font-weight: 700; box-shadow: 0 2px 8px rgba(122,46,14,.25); }
+  .share { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 12px 14px 4px; }
+  .share a, .share button { border: 1px solid #d8c48a; background: #fff; color: var(--brown); border-radius: 20px; padding: 8px 16px;
+                            font-size: 14px; cursor: pointer; text-decoration: none; font-family: inherit; }
+  .share a.wa { background: #25d366; border-color: #25d366; color: #fff; font-weight: 700; }
+  footer { text-align: center; font-size: 12px; color: #7a6a4a; padding: 14px 14px 26px; }
+  footer a { color: var(--maroon); }
+</style>
+</head>
+<body>
+
+<nav class="langs" id="langs" aria-label="Language"></nav>
+
+<header class="hero">
+  <div class="inv" id="inv"></div>
+  <div class="mark">🪷</div>
+  <h1 id="brand">அருளிச்செயல்</h1>
+  <div class="dom">arulicheyal.org</div>
+  <div class="tag" id="tag"></div>
+  <div class="sub" id="sub"></div>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<section class="cta">
+  <a class="open" id="open" href="/"></a>
+</section>
+<section class="share">
+  <a class="wa" id="wa" href="#" target="_blank" rel="noopener"></a>
+  <button type="button" id="copy"></button>
+</section>
+
+<footer>
+  Kanchi Divya Desam Kaingarya Trust · <a href="/">arulicheyal.org</a>
+</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// welcome.html — a one-page introduction to arulicheyal.org, to send to devotees.
+// Language: ?lang=ta|en|hi|te|kn|ml|bn|gu (e.g. welcome.html?lang=te), else the last one
+// chosen here, else the reader's site script, else Tamil.
+// Choosing a language here also sets the site's reading script and the blog language,
+// so the pages behind the cards open in the same language.
+// ─────────────────────────────────────────────────────────────
+const LANGS = [
+  ["ta", "தமிழ்"], ["en", "English"], ["hi", "हिन्दी"], ["te", "తెలుగు"],
+  ["kn", "ಕನ್ನಡ"], ["ml", "മലയാളം"], ["bn", "বাংলা"], ["gu", "ગુજરાતી"]];
+const SCRIPT_OF = { ta: "", hi: "deva", te: "te", kn: "kn", ml: "ml", bn: "bn", gu: "gu" };   // en: leave as is
+const FONT_OF = { ta: "Noto Sans Tamil", en: "Noto Sans", hi: "Noto Sans Devanagari", te: "Noto Sans Telugu",
+                  kn: "Noto Sans Kannada", ml: "Noto Sans Malayalam", bn: "Noto Sans Bengali", gu: "Noto Sans Gujarati" };
+
+// card order: [icon, link, css class]
+const CARDS = [
+  ["🌳", "/tree.html"], ["🔊", "/tree.html"], ["🎡", "/spinner.html"], ["✍️", "/blogs/"],
+  ["📜", "/recital.html"], ["🧩", "/ghoshti.html"], ["🌐", "/tree.html"], ["🪷", "/register.html"],
+  ["📋", "/"], ["🙏", "/ramanama.html", "rn"], ["🚩", "/ratham/"], ["🔍", "/search.html"]];
+
+// English menu names on the site, shown in brackets on every card (same in all languages)
+const MENU = ["Naalayiram Tree", "Naalayiram Tree → Play All", "Naalayiram Tree → Divyadesam Spinner", "Varadan's Blog",
+  "Recital", "Ghoshti", "Naalayiram Tree → Read in", "Register", "Home", "Sri Rama Nama Voice Bank", "Ratham",
+  "Search · Voice Search"];
+
+const T = {
+ta: { inv: "ஸ்ரீமதே ராமாநுஜாய நம:", brand: "அருளிச்செயல்",
+  tag: "ஆழ்வார்கள் அருளிச்செய்த நாலாயிர திவ்யப்பிரபந்தம் — உங்கள் மொழியில், ஒரே இடத்தில்",
+  sub: "கட்டணம் இல்லை · விளம்பரம் இல்லை · பதிவு தேவையில்லை", go: "திறக்க ›", open: "arulicheyal.org-க்குச் செல்ல",
+  wa: "WhatsApp-இல் அனுப்ப", copy: "இணைப்பை நகலெடுக்க", copied: "நகலெடுக்கப்பட்டது ✓",
+  msg: "அடியேன் — ஆழ்வார்களின் அருளிச்செயல், நாலாயிர திவ்யப்பிரபந்தம், ஒலியுடன், உங்கள் மொழியில்:",
+  c: [
+  ["ஆழ்வார்களின் அருளிச்செயல்", "நாலாயிரமும் முறைப்படி — ஆயிரம், பிரபந்தம், பத்து, திருமொழி, பாசுரம். எந்தப் பாசுரத்தையும் ஒரு தொடுதலில் ஸேவிக்கலாம்."],
+  ["கேட்டு அனுஸந்திக்க", "திவ்யப்பிரபந்தப் பாசுரங்கள் ஒலி வடிவில். 'Play All' அழுத்தினால் ஒரு பாசுரம் முடிய அடுத்தது தொடரும்; ஸேவிக்கப்படும் வரி ஒளிரும்."],
+  ["திவ்யதேசச் சுழற்சி", "108 திவ்யதேசங்களில் எதைச் சுழற்றினாலும், அந்த எம்பெருமானுக்கு ஆழ்வார்கள் அருளிய மங்களாசாஸனப் பாசுரம் — நாள்தோறும் ஒரு புதிய பாசுரம் (ஒரே பாசுரம் பெற்ற தேசத்துக்கு அதுவே)."],
+  ["வரதனின் வலைப்பதிவு", "திவ்யதேசம் · திவ்யசரித்திரம் · திவ்யானுபூதி — ஸ்ரீ காழியூர் வரதன் அவர்களின் 462 கட்டுரைகள்."],
+  ["நித்ய அனுஸந்தானம்", "நீங்கள் நாள்தோறும் அனுஸந்திக்கும் பாசுரங்களையும் ஸ்தோத்ரங்களையும் தேர்ந்தெடுங்கள்; தனியன் தொடங்கி முறைப்படி வரிசையாக அமைந்துவிடும்."],
+  ["அகத்திலேயே கோஷ்டி", "தனியன், சாற்றுமுறையோடு கோஷ்டி அமைத்து ஒரே இணைப்பை அனுப்புங்கள் — அடியார்கள் அனைவரும் ஒரே பக்கத்திலிருந்து சேர்ந்து ஸேவிக்கலாம்."],
+  ["எல்லா லிபிகளிலும்", "தமிழ், தெலுங்கு, கன்னடம், மலையாளம், தேவநாகரி, குஜராத்தி, வங்காளம், ரோமன் — எந்த லிபியிலும் ஸேவிக்கலாம்."],
+  ["பூர்வாசார்யர்கள் காட்டிய வழியில்", "தென்கலை, வடகலை, வடகலை மடம் — அவரவர் ஸம்ப்ரதாயப்படி தனியன்களும் அனுஸந்தான முறையும்."],
+  ["இன்றைய அறிவிப்பு", "இன்றைய நக்ஷத்ரம், ஆழ்வார் ஆசார்யர்களின் திருநக்ஷத்ரங்கள், மார்கழி நாள், இன்று அனுஸந்திக்க வேண்டியவை — முகப்பிலேயே."],
+  ["ஸ்ரீ ராம நாம குரல் வங்கி", "மனம் தளரும் வேளையில் திறந்து, தாரக மந்த்ரமான ராம நாமத்தைச் சொல்லிப் பதிவு செய்யுங்கள். உங்கள் குரல் உலகெங்கும் உள்ள அடியார்களைச் சென்றடையும். இதை நித்ய வழக்கமாக்கிக் கொள்ளுங்கள்."],
+  ["திருவெழுகூற்றிருக்கை ரதம்", "திருமங்கையாழ்வார் அருளிச்செய்த திருவெழுகூற்றிருக்கை, ரதபந்தமாகத் தேர் வடிவில் — ஒலியுடன்."],
+  ["தேடல் · குரல் தேடல்", "ஒரு சொல்லைத் தட்டச்சிட்டோ, வாய்விட்டுச் சொல்லியோ — வேண்டிய பாசுரம் உடனே கண்முன்."]]},
+
+en: { inv: "Srimate Ramanujaya Namah", brand: "Arulicheyal",
+  tag: "The Naalayira Divya Prabandham, blessed to us by the Azhwars — in your language, in one place",
+  sub: "Free · No ads · No sign-up", go: "Open ›", open: "Go to arulicheyal.org",
+  wa: "Share on WhatsApp", copy: "Copy link", copied: "Copied ✓",
+  msg: "Adiyen — the Arulicheyal of the Azhwars, the Naalayira Divya Prabandham with audio, in your language:",
+  c: [
+  ["Arulicheyal of the Azhwars", "All four thousand pasurams in their traditional order — thousand, prabandham, pathu, thirumozhi, pasuram. Any pasuram is one tap away."],
+  ["Listen and recite along", "The Divya Prabandham pasurams with audio. Tap Play All — one pasuram flows into the next, and the line being recited lights up."],
+  ["Divya Desam Spinner", "Spin to any of the 108 Divya Desams and receive the Azhwars' mangalasasanam pasuram for that Perumal — a new one each day (a desam sung in only one pasuram keeps that one)."],
+  ["Varadan's Blog", "Divyadesam · Divyacharithram · Divyaanubhoothi — 462 articles by Sri Kazhiyur Varadan."],
+  ["Nithya anusandhanam", "Choose the pasurams and stotras you recite every day; they are set out in order, beginning with the thaniyans."],
+  ["Ghoshti at home", "Arrange a ghoshti at home with thaniyans and sattrumurai, and send one link — all the adiyars recite together from the same page."],
+  ["In every script", "Recite in Tamil, Telugu, Kannada, Malayalam, Devanagari, Gujarati, Bengali or Roman script."],
+  ["As our Purvacharyas showed", "Thenkalai, Vadakalai and Vadakalai Madam — each with its own thaniyans and order of anusandhanam."],
+  ["Today's notice", "Today's nakshatram, the thirunakshatrams of Azhwars and Acharyas, the Margazhi day and what to recite today — on the home page."],
+  ["Sri Rama Nama Voice Bank", "When the heart feels heavy, open it and record Rama Nama, the Taraka mantram. Your voice reaches devotees across the world. Make it your daily practice."],
+  ["Thiruvezhukootrirukkai Ratham", "Thirumangai Azhwar's Thiruvezhukootrirukkai, set as a chariot (ratha bandham) — with audio."],
+  ["Search · Voice search", "Type a word, or simply say it aloud — the pasuram you seek comes before you."]]},
+
+hi: { inv: "श्रीमते रामानुजाय नमः", brand: "अरुळिच्चेयल्",
+  tag: "आऴ्वारों द्वारा अनुगृहीत नालायिर दिव्य प्रबन्धम् — आपकी भाषा में, एक ही स्थान पर",
+  sub: "निःशुल्क · कोई विज्ञापन नहीं · पंजीकरण ज़रूरी नहीं", go: "खोलें ›", open: "arulicheyal.org पर जाएँ",
+  wa: "WhatsApp पर भेजें", copy: "लिंक कॉपी करें", copied: "कॉपी हो गया ✓",
+  msg: "अडियेन् — आऴ्वारों की अरुळिच्चेयल्, नालायिर दिव्य प्रबन्धम्, ऑडियो सहित, आपकी भाषा में:",
+  c: [
+  ["आऴ्वारों की अरुळिच्चेयल्", "चारों हज़ार पाशुर परम्परागत क्रम में — सहस्र, प्रबन्ध, पत्तु, तिरुमोऴि, पाशुर। कोई भी पाशुर बस एक स्पर्श पर।"],
+  ["सुनें और साथ में अनुसन्धान करें", "दिव्य प्रबन्ध के पाशुर ऑडियो सहित। 'Play All' दबाएँ — एक पाशुर के बाद दूसरा अपने-आप, और पढ़ी जा रही पंक्ति चमक उठती है।"],
+  ["दिव्यदेश चक्र", "108 दिव्यदेशों में से कोई भी घुमाएँ — उस पेरुमाळ् के लिए आऴ्वारों का मङ्गलाशासन पाशुर; हर दिन नया पाशुर (जिस देश का एक ही पाशुर है, वहाँ वही)।"],
+  ["वरदन का ब्लॉग", "दिव्यदेशम् · दिव्यचरित्रम् · दिव्यानुभूति — श्री काऴियूर् वरदन के 462 लेख।"],
+  ["नित्यानुसन्धान", "रोज़ जिन पाशुरों और स्तोत्रों का अनुसन्धान करते हैं, उन्हें चुनें; तनियन् से आरम्भ कर सब क्रम से सज जाते हैं।"],
+  ["घर पर गोष्ठी", "तनियन् और सात्तुमुऱै सहित गोष्ठी बनाएँ, एक लिंक भेजें — सभी भागवत एक ही पन्ने से साथ-साथ सेवा करें।"],
+  ["हर लिपि में", "तमिऴ्, तेलुगु, कन्नड, मलयालम, देवनागरी, गुजराती, बांग्ला या रोमन लिपि में सेवा करें।"],
+  ["पूर्वाचार्यों के दिखाए मार्ग पर", "तेन्कलै, वडकलै और वडकलै मठ — हर एक अपने सम्प्रदाय के तनियन् और अनुसन्धान-क्रम के साथ।"],
+  ["आज की सूचना", "आज का नक्षत्र, आऴ्वार-आचार्यों के तिरुनक्षत्र, मार्गऴि का दिन और आज क्या अनुसन्धान करें — मुखपृष्ठ पर ही।"],
+  ["श्री राम नाम वॉइस बैंक", "जब मन भारी हो, इसे खोलें और तारक मन्त्र राम नाम रिकॉर्ड करें। आपकी आवाज़ विश्व भर के भक्तों तक पहुँचेगी। इसे नित्य का नियम बना लें।"],
+  ["तिरुवेऴुकूट्रिरुक्कै रथ", "तिरुमङ्गै आऴ्वार की तिरुवेऴुकूट्रिरुक्कै, रथबन्ध के रूप में — ऑडियो सहित।"],
+  ["खोज · वॉइस सर्च", "कोई शब्द लिखें, या बस बोल दें — मनचाहा पाशुर तुरन्त सामने।"]]},
+
+te: { inv: "శ్రీమతే రామానుజాయ నమః", brand: "అరుళిచ్చెయల్",
+  tag: "ఆళ్వార్లు అనుగ్రహించిన నాలాయిర దివ్యప్రబంధం — మీ భాషలో, ఒకే చోట",
+  sub: "ఉచితం · ప్రకటనలు లేవు · నమోదు అవసరం లేదు", go: "తెరవండి ›", open: "arulicheyal.orgకు వెళ్ళండి",
+  wa: "WhatsAppలో పంపండి", copy: "లింక్ కాపీ చేయండి", copied: "కాపీ అయింది ✓",
+  msg: "అడియేన్ — ఆళ్వార్ల అరుళిచ్చెయల్, నాలాయిర దివ్యప్రబంధం, ఆడియోతో, మీ భాషలో:",
+  c: [
+  ["ఆళ్వార్ల అరుళిచ్చెయల్", "నాలుగు వేల పాశురాలూ సంప్రదాయ క్రమంలో — సహస్రం, ప్రబంధం, పత్తు, తిరుమొళి, పాశురం. ఏ పాశురమైనా ఒక్క స్పర్శతో."],
+  ["విని, కలిసి అనుసంధానం చేయండి", "దివ్యప్రబంధ పాశురాలు ఆడియోతో. 'Play All' నొక్కితే ఒకదాని వెంట ఒకటి వినిపిస్తాయి; పఠిస్తున్న పంక్తి వెలుగుతుంది."],
+  ["దివ్యదేశ చక్రం", "108 దివ్యదేశాలలో దేనిని తిప్పినా, ఆ పెరుమాళ్‌కు ఆళ్వార్లు చేసిన మంగళాశాసన పాశురం — రోజుకో కొత్త పాశురం (ఒకే పాశురం ఉన్న దేశానికి అదే)."],
+  ["వరదన్ గారి బ్లాగ్", "దివ్యదేశం · దివ్యచరిత్రం · దివ్యానుభూతి — శ్రీ కాళియూర్ వరదన్ గారి 462 వ్యాసాలు."],
+  ["నిత్యానుసంధానం", "రోజూ మీరు అనుసంధించే పాశురాలనూ స్తోత్రాలనూ ఎంచుకోండి; తనియన్లతో మొదలై అన్నీ క్రమంగా అమరుతాయి."],
+  ["ఇంట్లోనే గోష్ఠి", "తనియన్లు, శాత్తుమురైతో గోష్ఠి ఏర్పాటు చేసి ఒక్క లింక్ పంపండి — భాగవతులందరూ ఒకే పేజీ నుండి కలిసి సేవించవచ్చు."],
+  ["ప్రతి లిపిలో", "తమిళం, తెలుగు, కన్నడం, మలయాళం, దేవనాగరి, గుజరాతీ, బెంగాలీ లేదా రోమన్ లిపిలో సేవించండి."],
+  ["పూర్వాచార్యులు చూపిన మార్గంలో", "తెన్కలై, వడకలై, వడకలై మఠం — ఒక్కొక్కరికీ వారి సంప్రదాయ తనియన్లు, అనుసంధాన క్రమం."],
+  ["నేటి సూచన", "నేటి నక్షత్రం, ఆళ్వార్ ఆచార్యుల తిరునక్షత్రాలు, ధనుర్మాస దినం, ఈరోజు అనుసంధించవలసినవి — హోమ్ పేజీలోనే."],
+  ["శ్రీ రామ నామ వాయిస్ బ్యాంక్", "మనసు బరువెక్కినప్పుడు దీన్ని తెరిచి తారక మంత్రమైన రామ నామాన్ని రికార్డ్ చేయండి. మీ గొంతు ప్రపంచమంతటా భక్తులకు చేరుతుంది. దీన్ని నిత్య నియమంగా చేసుకోండి."],
+  ["తిరువెళుకూట్రిరుక్కై రథం", "తిరుమంగై ఆళ్వార్ అనుగ్రహించిన తిరువెళుకూట్రిరుక్కై, రథబంధ రూపంలో — ఆడియోతో."],
+  ["శోధన · వాయిస్ శోధన", "ఒక పదం టైప్ చేయండి, లేదా పైకి పలికితే చాలు — కావలసిన పాశురం మీ కళ్ళ ముందు."]]},
+
+kn: { inv: "ಶ್ರೀಮತೇ ರಾಮಾನುಜಾಯ ನಮಃ", brand: "ಅರುಳಿಚ್ಚೆಯಲ್",
+  tag: "ಆಳ್ವಾರರು ಅನುಗ್ರಹಿಸಿದ ನಾಲಾಯಿರ ದಿವ್ಯಪ್ರಬಂಧ — ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ, ಒಂದೇ ಕಡೆ",
+  sub: "ಉಚಿತ · ಜಾಹೀರಾತು ಇಲ್ಲ · ನೋಂದಣಿ ಬೇಕಿಲ್ಲ", go: "ತೆರೆಯಿರಿ ›", open: "arulicheyal.org ಗೆ ಹೋಗಿ",
+  wa: "WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ", copy: "ಲಿಂಕ್ ನಕಲಿಸಿ", copied: "ನಕಲಾಯಿತು ✓",
+  msg: "ಅಡಿಯೇನ್ — ಆಳ್ವಾರರ ಅರುಳಿಚ್ಚೆಯಲ್, ನಾಲಾಯಿರ ದಿವ್ಯಪ್ರಬಂಧ, ಆಡಿಯೋ ಸಹಿತ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ:",
+  c: [
+  ["ಆಳ್ವಾರರ ಅರುಳಿಚ್ಚೆಯಲ್", "ನಾಲ್ಕು ಸಾವಿರ ಪಾಶುರಗಳೂ ಸಂಪ್ರದಾಯ ಕ್ರಮದಲ್ಲಿ — ಸಾವಿರ, ಪ್ರಬಂಧ, ಪತ್ತು, ತಿರುಮೊಳಿ, ಪಾಶುರ. ಯಾವ ಪಾಶುರವೂ ಒಂದೇ ಸ್ಪರ್ಶದಲ್ಲಿ."],
+  ["ಕೇಳಿ, ಜೊತೆಗೆ ಅನುಸಂಧಾನ ಮಾಡಿ", "ದಿವ್ಯಪ್ರಬಂಧ ಪಾಶುರಗಳು ಆಡಿಯೋ ಸಹಿತ. 'Play All' ಒತ್ತಿದರೆ ಒಂದರ ನಂತರ ಒಂದು ಕೇಳಿಸುತ್ತವೆ; ಪಠಿಸುತ್ತಿರುವ ಸಾಲು ಬೆಳಗುತ್ತದೆ."],
+  ["ದಿವ್ಯದೇಶ ಚಕ್ರ", "108 ದಿವ್ಯದೇಶಗಳಲ್ಲಿ ಯಾವುದನ್ನು ತಿರುಗಿಸಿದರೂ, ಆ ಪೆರುಮಾಳರಿಗೆ ಆಳ್ವಾರರು ಮಾಡಿದ ಮಂಗಳಾಶಾಸನ ಪಾಶುರ — ದಿನಕ್ಕೊಂದು ಹೊಸ ಪಾಶುರ (ಒಂದೇ ಪಾಶುರ ಇರುವ ದೇಶಕ್ಕೆ ಅದೇ)."],
+  ["ವರದನ್ ಅವರ ಬ್ಲಾಗ್", "ದಿವ್ಯದೇಶ · ದಿವ್ಯಚರಿತ್ರೆ · ದಿವ್ಯಾನುಭೂತಿ — ಶ್ರೀ ಕಾಳಿಯೂರ್ ವರದನ್ ಅವರ 462 ಲೇಖನಗಳು."],
+  ["ನಿತ್ಯಾನುಸಂಧಾನ", "ದಿನವೂ ನೀವು ಅನುಸಂಧಿಸುವ ಪಾಶುರ, ಸ್ತೋತ್ರಗಳನ್ನು ಆರಿಸಿ; ತನಿಯನ್‌ನಿಂದ ಆರಂಭಿಸಿ ಎಲ್ಲವೂ ಕ್ರಮವಾಗಿ ಜೋಡಣೆಯಾಗುತ್ತವೆ."],
+  ["ಮನೆಯಲ್ಲೇ ಗೋಷ್ಠಿ", "ತನಿಯನ್, ಶಾತ್ತುಮುರೈ ಸಹಿತ ಗೋಷ್ಠಿ ರಚಿಸಿ, ಒಂದೇ ಲಿಂಕ್ ಕಳುಹಿಸಿ — ಎಲ್ಲ ಭಾಗವತರೂ ಒಂದೇ ಪುಟದಿಂದ ಜೊತೆಗೆ ಸೇವಿಸಬಹುದು."],
+  ["ಪ್ರತಿ ಲಿಪಿಯಲ್ಲಿ", "ತಮಿಳು, ತೆಲುಗು, ಕನ್ನಡ, ಮಲಯಾಳಂ, ದೇವನಾಗರಿ, ಗುಜರಾತಿ, ಬಂಗಾಳಿ ಅಥವಾ ರೋಮನ್ ಲಿಪಿಯಲ್ಲಿ ಸೇವಿಸಿ."],
+  ["ಪೂರ್ವಾಚಾರ್ಯರು ತೋರಿದ ಮಾರ್ಗದಲ್ಲಿ", "ತೆಂಕಲೈ, ವಡಕಲೈ, ವಡಕಲೈ ಮಠ — ಪ್ರತಿಯೊಂದಕ್ಕೂ ತನ್ನ ಸಂಪ್ರದಾಯದ ತನಿಯನ್‌ಗಳು, ಅನುಸಂಧಾನ ಕ್ರಮ."],
+  ["ಇಂದಿನ ಸೂಚನೆ", "ಇಂದಿನ ನಕ್ಷತ್ರ, ಆಳ್ವಾರ್ ಆಚಾರ್ಯರ ತಿರುನಕ್ಷತ್ರಗಳು, ಧನುರ್ಮಾಸದ ದಿನ, ಇಂದು ಅನುಸಂಧಿಸಬೇಕಾದವು — ಮುಖಪುಟದಲ್ಲೇ."],
+  ["ಶ್ರೀ ರಾಮ ನಾಮ ವಾಯ್ಸ್ ಬ್ಯಾಂಕ್", "ಮನಸ್ಸು ಭಾರವಾದಾಗ ಇದನ್ನು ತೆರೆದು ತಾರಕ ಮಂತ್ರವಾದ ರಾಮ ನಾಮವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಿ. ನಿಮ್ಮ ಧ್ವನಿ ಜಗತ್ತಿನಾದ್ಯಂತ ಭಕ್ತರನ್ನು ತಲುಪುತ್ತದೆ. ಇದನ್ನು ನಿತ್ಯ ನಿಯಮವಾಗಿಸಿಕೊಳ್ಳಿ."],
+  ["ತಿರುವೆಳುಕೂಟ್ರಿರುಕ್ಕೈ ರಥ", "ತಿರುಮಂಗೈ ಆಳ್ವಾರರು ಅನುಗ್ರಹಿಸಿದ ತಿರುವೆಳುಕೂಟ್ರಿರುಕ್ಕೈ, ರಥಬಂಧ ರೂಪದಲ್ಲಿ — ಆಡಿಯೋ ಸಹಿತ."],
+  ["ಹುಡುಕಾಟ · ಧ್ವನಿ ಹುಡುಕಾಟ", "ಒಂದು ಪದ ಟೈಪ್ ಮಾಡಿ, ಅಥವಾ ಸುಮ್ಮನೆ ಹೇಳಿ — ಬೇಕಾದ ಪಾಶುರ ಕಣ್ಣ ಮುಂದೆ."]]},
+
+ml: { inv: "ശ്രീമതേ രാമാനുജായ നമഃ", brand: "അരുളിച്ചെയൽ",
+  tag: "ആഴ്വാർമാർ അരുളിച്ചെയ്ത നാലായിര ദിവ്യപ്രബന്ധം — നിങ്ങളുടെ ഭാഷയിൽ, ഒരിടത്ത്",
+  sub: "സൗജന്യം · പരസ്യങ്ങളില്ല · രജിസ്ട്രേഷൻ വേണ്ട", go: "തുറക്കൂ ›", open: "arulicheyal.org-ലേക്ക് പോകൂ",
+  wa: "WhatsApp-ൽ അയയ്ക്കൂ", copy: "ലിങ്ക് പകർത്തൂ", copied: "പകർത്തി ✓",
+  msg: "അടിയൻ — ആഴ്വാർമാരുടെ അരുളിച്ചെയൽ, നാലായിര ദിവ്യപ്രബന്ധം, ഓഡിയോയോടെ, നിങ്ങളുടെ ഭാഷയിൽ:",
+  c: [
+  ["ആഴ്വാർമാരുടെ അരുളിച്ചെയൽ", "നാലായിരം പാശുരങ്ങളും സമ്പ്രദായക്രമത്തിൽ — ആയിരം, പ്രബന്ധം, പത്ത്, തിരുമൊഴി, പാശുരം. ഏതു പാശുരവും ഒറ്റ സ്പർശത്തിൽ."],
+  ["കേട്ട്, ഒപ്പം അനുസന്ധാനം ചെയ്യാം", "ദിവ്യപ്രബന്ധ പാശുരങ്ങൾ ഓഡിയോയോടെ. 'Play All' അമർത്തിയാൽ ഒന്നിനു പിറകെ ഒന്നായി കേൾക്കാം; ചൊല്ലുന്ന വരി തെളിയും."],
+  ["ദിവ്യദേശ ചക്രം", "108 ദിവ്യദേശങ്ങളിൽ ഏതു കറക്കിയാലും, ആ പെരുമാളിന് ആഴ്വാർമാർ ചെയ്ത മംഗളാശാസന പാശുരം — ദിവസവും പുതിയ പാശുരം (ഒരു പാശുരം മാത്രമുള്ള ദേശത്തിന് അതുതന്നെ)."],
+  ["വരദന്റെ ബ്ലോഗ്", "ദിവ്യദേശം · ദിവ്യചരിത്രം · ദിവ്യാനുഭൂതി — ശ്രീ കാഴിയൂർ വരദന്റെ 462 ലേഖനങ്ങൾ."],
+  ["നിത്യാനുസന്ധാനം", "ദിവസവും നിങ്ങൾ അനുസന്ധാനം ചെയ്യുന്ന പാശുരങ്ങളും സ്തോത്രങ്ങളും തിരഞ്ഞെടുക്കൂ; തനിയനിൽ തുടങ്ങി എല്ലാം ക്രമത്തിൽ ഒരുങ്ങും."],
+  ["വീട്ടിൽത്തന്നെ ഗോഷ്ഠി", "തനിയനും ശാത്തുമുറയുമടക്കം ഗോഷ്ഠി ഒരുക്കി ഒരൊറ്റ ലിങ്ക് അയയ്ക്കൂ — ഭാഗവതർ എല്ലാവരും ഒരേ പേജിൽനിന്ന് ഒരുമിച്ച് സേവിക്കാം."],
+  ["എല്ലാ ലിപികളിലും", "തമിഴ്, തെലുങ്ക്, കന്നഡ, മലയാളം, ദേവനാഗരി, ഗുജറാത്തി, ബംഗാളി, റോമൻ ലിപികളിൽ സേവിക്കാം."],
+  ["പൂർവാചാര്യന്മാർ കാട്ടിയ വഴിയിൽ", "തെങ്കലൈ, വടകലൈ, വടകലൈ മഠം — ഓരോന്നിനും അതതു സമ്പ്രദായത്തിലെ തനിയനുകളും അനുസന്ധാനക്രമവും."],
+  ["ഇന്നത്തെ അറിയിപ്പ്", "ഇന്നത്തെ നക്ഷത്രം, ആഴ്വാർ ആചാര്യന്മാരുടെ തിരുനക്ഷത്രങ്ങൾ, ധനുമാസ ദിവസം, ഇന്ന് അനുസന്ധാനം ചെയ്യേണ്ടവ — ഹോം പേജിൽത്തന്നെ."],
+  ["ശ്രീ രാമനാമ വോയ്‌സ് ബാങ്ക്", "മനസ്സു ഭാരപ്പെടുമ്പോൾ ഇതു തുറന്ന് താരക മന്ത്രമായ രാമനാമം റെക്കോർഡ് ചെയ്യൂ. നിങ്ങളുടെ ശബ്ദം ലോകമെങ്ങുമുള്ള ഭക്തരിലേക്കെത്തും. ഇതൊരു നിത്യനിഷ്ഠയാക്കൂ."],
+  ["തിരുവെഴുകൂറ്റിരുക്കൈ രഥം", "തിരുമങ്കൈ ആഴ്വാർ അരുളിച്ചെയ്ത തിരുവെഴുകൂറ്റിരുക്കൈ, രഥബന്ധ രൂപത്തിൽ — ഓഡിയോയോടൊപ്പം."],
+  ["തിരയൽ · ശബ്ദത്തിലൂടെ തിരയൽ", "ഒരു വാക്ക് ടൈപ്പ് ചെയ്യൂ, അല്ലെങ്കിൽ ഉറക്കെ പറയൂ — വേണ്ട പാശുരം കൺമുന്നിൽ."]]},
+
+bn: { inv: "শ্রীমতে রামানুজায় নমঃ", brand: "অরুলিচ্চেয়ল",
+  tag: "আড়্বারদের অনুগ্রহে নালায়ির দিব্যপ্রবন্ধম — আপনার ভাষায়, এক জায়গায়",
+  sub: "বিনামূল্যে · কোনো বিজ্ঞাপন নেই · নিবন্ধন লাগে না", go: "খুলুন ›", open: "arulicheyal.org-এ যান",
+  wa: "WhatsApp-এ পাঠান", copy: "লিংক কপি করুন", copied: "কপি হয়েছে ✓",
+  msg: "অডিয়েন — আড়্বারদের অরুলিচ্চেয়ল, নালায়ির দিব্যপ্রবন্ধম, অডিও সহ, আপনার ভাষায়:",
+  c: [
+  ["আড়্বারদের অরুলিচ্চেয়ল", "চার হাজার পাশুরম সম্প্রদায়ের ক্রমে — সহস্র, প্রবন্ধ, পত্তু, তিরুমোড়ি, পাশুরম। যে-কোনো পাশুরম এক ছোঁয়ায়।"],
+  ["শুনুন, সঙ্গে অনুসন্ধান করুন", "দিব্যপ্রবন্ধের পাশুরম অডিও সহ। 'Play All' টিপলে একটির পর একটি বাজবে, আর যে পঙ্‌ক্তি পাঠ হচ্ছে তা আলোকিত হবে।"],
+  ["দিব্যদেশ চক্র", "108টি দিব্যদেশের যেকোনোটি ঘোরালে, সেই পেরুমালের জন্য আড়্বারদের মঙ্গলাশাসন পাশুরম — প্রতিদিন নতুন একটি (যে দেশের একটিই পাশুরম, সেখানে সেটিই)।"],
+  ["বরদনের ব্লগ", "দিব্যদেশম · দিব্যচরিত্রম · দিব্যানুভূতি — শ্রী কাড়িয়ূর বরদনের 462টি লেখা।"],
+  ["নিত্যানুসন্ধান", "রোজ যে পাশুরম ও স্তোত্র অনুসন্ধান করেন, বেছে নিন; তনিয়ন দিয়ে শুরু করে সব ক্রম অনুযায়ী সেজে যাবে।"],
+  ["ঘরেই গোষ্ঠী", "তনিয়ন ও সাত্তুমুরৈ সহ গোষ্ঠী তৈরি করে একটি লিংক পাঠান — সব ভাগবত একই পাতা থেকে একসঙ্গে সেবা করবেন।"],
+  ["সব লিপিতে", "তামিল, তেলুগু, কন্নড়, মালয়ালম, দেবনাগরী, গুজরাটি, বাংলা বা রোমান লিপিতে সেবা করুন।"],
+  ["পূর্বাচার্যদের দেখানো পথে", "তেন্কলৈ, বডকলৈ ও বডকলৈ মঠ — প্রত্যেকের নিজ সম্প্রদায়ের তনিয়ন ও অনুসন্ধান-ক্রম।"],
+  ["আজকের সূচনা", "আজকের নক্ষত্র, আড়্বার-আচার্যদের তিরুনক্ষত্র, মার্গড়ি মাসের দিন আর আজ কী অনুসন্ধান করবেন — হোম পেজেই।"],
+  ["শ্রী রামনাম ভয়েস ব্যাংক", "মন ভারী হলে এটি খুলে তারক মন্ত্র রামনাম রেকর্ড করুন। আপনার কণ্ঠ পৌঁছবে বিশ্বজুড়ে ভক্তদের কাছে। এটিকে নিত্য নিয়ম করে নিন।"],
+  ["তিরুবেড়ুকূট্রিরুক্কৈ রথ", "তিরুমঙ্গৈ আড়্বারের তিরুবেড়ুকূট্রিরুক্কৈ, রথবন্ধ রূপে — অডিও সহ।"],
+  ["খোঁজ · ভয়েস সার্চ", "একটি শব্দ লিখুন, কিংবা মুখে বলুন — কাঙ্ক্ষিত পাশুরম চোখের সামনে।"]]},
+
+gu: { inv: "શ્રીમતે રામાનુજાય નમઃ", brand: "અરુળિચ્ચેયલ",
+  tag: "આળ્વારોએ અનુગ્રહેલું નાલાયિર દિવ્યપ્રબંધમ્ — તમારી ભાષામાં, એક જ સ્થળે",
+  sub: "નિઃશુલ્ક · કોઈ જાહેરાત નહીં · નોંધણી જરૂરી નથી", go: "ખોલો ›", open: "arulicheyal.org પર જાઓ",
+  wa: "WhatsApp પર મોકલો", copy: "લિંક કૉપિ કરો", copied: "કૉપિ થઈ ગઈ ✓",
+  msg: "અડિયેન — આળ્વારોની અરુળિચ્ચેયલ, નાલાયિર દિવ્યપ્રબંધમ્, ઑડિયો સાથે, તમારી ભાષામાં:",
+  c: [
+  ["આળ્વારોની અરુળિચ્ચેયલ", "ચાર હજાર પાશુરમ્ સંપ્રદાયના ક્રમમાં — સહસ્ર, પ્રબંધ, પત્તુ, તિરુમોળિ, પાશુરમ્. કોઈ પણ પાશુરમ્ એક સ્પર્શે."],
+  ["સાંભળો, સાથે અનુસંધાન કરો", "દિવ્યપ્રબંધના પાશુરમ્ ઑડિયો સાથે. 'Play All' દબાવો — એક પછી એક વાગશે, અને પઠાતી પંક્તિ ઝળકી ઊઠશે."],
+  ["દિવ્યદેશ ચક્ર", "108 દિવ્યદેશમાંથી કોઈ પણ ફેરવો — એ પેરુમાળ માટે આળ્વારોનું મંગળાશાસન પાશુરમ્; રોજ નવું પાશુરમ્ (જે દેશનું એક જ પાશુરમ્ છે ત્યાં એ જ)."],
+  ["વરદનનો બ્લૉગ", "દિવ્યદેશમ્ · દિવ્યચરિત્રમ્ · દિવ્યાનુભૂતિ — શ્રી કાળિયૂર વરદનના 462 લેખો."],
+  ["નિત્યાનુસંધાન", "રોજ જે પાશુરમ્ અને સ્તોત્રોનું અનુસંધાન કરો છો તે પસંદ કરો; તનિયનથી શરૂ કરી બધું ક્રમસર ગોઠવાઈ જશે."],
+  ["ઘરે જ ગોષ્ઠી", "તનિયન અને સાત્તુમુરૈ સાથે ગોષ્ઠી બનાવો અને એક લિંક મોકલો — સૌ ભાગવતો એક જ પાનેથી સાથે સેવા કરે."],
+  ["દરેક લિપિમાં", "તમિળ, તેલુગુ, કન્નડ, મલયાલમ, દેવનાગરી, ગુજરાતી, બંગાળી કે રોમન લિપિમાં સેવા કરો."],
+  ["પૂર્વાચાર્યોએ બતાવેલા માર્ગે", "તેન્કલૈ, વડકલૈ અને વડકલૈ મઠ — દરેકના પોતાના સંપ્રદાયના તનિયન અને અનુસંધાન-ક્રમ."],
+  ["આજની સૂચના", "આજનું નક્ષત્ર, આળ્વાર-આચાર્યોના તિરુનક્ષત્ર, માર્ગળિનો દિવસ અને આજે શું અનુસંધાન કરવું — હોમ પેજ પર જ."],
+  ["શ્રી રામનામ વૉઇસ બૅન્ક", "મન ભારે લાગે ત્યારે તેને ખોલો અને તારક મંત્ર રામનામ રેકૉર્ડ કરો. તમારો અવાજ વિશ્વભરના ભક્તો સુધી પહોંચશે. તેને નિત્ય નિયમ બનાવો."],
+  ["તિરુવેળુકૂટ્રિરુક્કૈ રથ", "તિરુમંગૈ આળ્વારની તિરુવેળુકૂટ્રિરુક્કૈ, રથબંધ રૂપે — ઑડિયો સાથે."],
+  ["શોધ · વૉઇસ સર્ચ", "એક શબ્દ લખો, કે બસ બોલો — જોઈતું પાશુરમ્ તરત નજર સામે."]]}
+};
+
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function store(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function loadFont(lang) {
+  const fam = FONT_OF[lang];
+  const id = "font-" + lang;
+  if (!document.getElementById(id)) {
+    const l = document.createElement("link");
+    l.id = id; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=" + fam.replace(/ /g, "+") + ":wght@400;600;700&display=swap";
+    document.head.appendChild(l);
+  }
+  document.body.style.setProperty("--font", '"' + fam + '"');
+}
+
+function pageUrl(lang) { return location.origin + location.pathname + "?lang=" + lang; }
+
+function show(lang, fromUser) {
+  const t = T[lang] || T.ta;
+  document.documentElement.lang = lang;
+  loadFont(lang);
+  document.getElementById("inv").textContent = t.inv;
+  document.getElementById("brand").textContent = t.brand;
+  document.getElementById("tag").textContent = t.tag;
+  document.getElementById("sub").textContent = t.sub;
+  document.getElementById("open").textContent = t.open;
+  document.getElementById("copy").textContent = t.copy;
+  document.getElementById("wa").textContent = t.wa;
+  document.getElementById("wa").href = "https://wa.me/?text=" + encodeURIComponent(t.msg + " " + pageUrl(lang));
+  document.getElementById("grid").innerHTML = CARDS.map(([ic, href, cls], i) =>
+    `<a class="card${cls ? " " + cls : ""}" href="${href}">
+       <div class="ic">${ic}</div>
+       <div><h2>${esc(t.c[i][0])} <span class="mn">(${esc(MENU[i])})</span></h2><p>${esc(t.c[i][1])}</p><span class="go">${esc(t.go)}</span></div>
+     </a>`).join("");
+  document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  store("welcome_lang", lang);
+  if (fromUser) {                                  // the site pages open in the same language
+    store("blog_lang", lang);
+    if (lang in SCRIPT_OF) store("script", SCRIPT_OF[lang]);
+  }
+  try { history.replaceState(null, "", "?lang=" + lang); } catch (e) {}
+}
+
+document.getElementById("langs").innerHTML =
+  LANGS.map(([c, n]) => `<button type="button" data-l="${c}">${n}</button>`).join("");
+document.getElementById("langs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-l]"); if (b) show(b.dataset.l, true);
+});
+document.getElementById("copy").addEventListener("click", () => {
+  const lang = document.documentElement.lang, t = T[lang] || T.ta, btn = document.getElementById("copy");
+  const done = () => { btn.textContent = t.copied; setTimeout(() => { btn.textContent = t.copy; }, 1800); };
+  const url = pageUrl(lang);
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(() => prompt("", url));
+  else prompt("", url);
+});
+
+// starting language
+(function () {
+  let q = null;
+  try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
+  if (q && T[q]) return show(q, true);
+  const saved = read("welcome_lang");
+  if (saved && T[saved]) return show(saved, false);
+  const sc = read("script");
+  const fromScript = Object.keys(SCRIPT_OF).find(k => SCRIPT_OF[k] && SCRIPT_OF[k] === sc);
+  show(fromScript || "ta", false);
+})();
+</script>
+</body>
+</html>
