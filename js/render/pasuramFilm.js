@@ -17,12 +17,16 @@
 // Close: ✕ in the player bar, a tap on the dark area around the large
 // player, or Esc. The large player always fits the screen height.
 // Direct link (tree.html?p=474): that pasuram's 🎬 button glows.
+// filmsReady() → Promise of the list (used by the home-page noticeboard).
 // =============================================================
 
 const FILM_BASE = "https://audio.arulicheyal.org/";
 const FILM_LIST = FILM_BASE + "films/pasuram_films.js";
 
 let _films = null;          // null = not loaded yet; {} after load (even on failure)
+let _readyDone;
+const _ready = new Promise(r => { _readyDone = r; });
+export function filmsReady() { return _ready; }
 
 // Pasuram number from a direct link (?p=474) → its 🎬 button glows
 const _glowNo = (() => {
@@ -55,8 +59,8 @@ function _esc(s) {
   const s = document.createElement("script");
   s.src = FILM_LIST + "?h=" + stamp;
   s.async = true;
-  s.onload  = () => { _films = window.PASURAM_FILMS || {}; _fillSlots(); };
-  s.onerror = () => { _films = {}; _fillSlots(); };
+  s.onload  = () => { _films = window.PASURAM_FILMS || {}; _fillSlots(); _readyDone(_films); };
+  s.onerror = () => { _films = {}; _fillSlots(); _readyDone(_films); };
   (document.head || document.documentElement).appendChild(s);
 })();
 

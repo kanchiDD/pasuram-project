@@ -6,6 +6,8 @@
 //  One notice a day: varsha and monthly together. In Margazhi, before 12 noon on the
 //  reader's clock, the Thiruppavai block comes first.
 //  A suggestion in reverence to our Purvacharyas, not a ghoshti.
+//  Margazhi day N: when the video of Thiruppavai pasuram N (site no. 473 + N) has been
+//  uploaded (films/pasuram_films.js on R2), a 🎬 button in the Margazhi box plays it.
 // ═══════════════════════════════════════════════════════════
 (function () {
   const NS_API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/notice-today";
@@ -90,6 +92,7 @@
 #noticeScroll .ns-btn small{font:400 11.5px "Noto Sans Tamil","Latha",serif;opacity:.92}
 #noticeScroll .ns-adh{margin:12px 0 2px;padding-top:10px;border-top:1px dashed #b07a00}
 #noticeScroll .ns-btn.adh{background:#a86b00;margin-top:4px}
+#noticeScroll .ns-btn.vid{background:#8a3b12;margin-top:2px}
 #noticeScroll .ns-disc{margin:6px 0 0;font-family:Arial,sans-serif;font-size:11.5px;color:#6a2a12;text-align:left}
 #noticeScroll .ns-disc summary{cursor:pointer;text-align:center;text-decoration:underline;list-style:none;font-weight:600}
 #noticeScroll .ns-disc summary::-webkit-details-marker{display:none}
@@ -175,8 +178,28 @@
     };
     sc.addEventListener("click", e => { if (e.target.closest("a, details")) return; toggle(); });
     nsFit();
+    nsFilm(j);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(nsFit);   // Tamil web font may arrive later
     sc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  }
+
+  // Margazhi: today's Thiruppavai video (pasuram 473 + day), only once it has been uploaded.
+  // Plays in the floating player; if that cannot load, the link opens the pasuram page.
+  function nsFilm(j) {
+    const day = parseInt(j && j.margazhi && j.margazhi_day, 10);
+    if (!(day >= 1 && day <= 30)) return;
+    const no = 473 + day;
+    import("/js/render/pasuramFilm.js").then(m => m.filmsReady()).then(films => {
+      const f = films && films[String(no)];
+      const mar = box.querySelector(".ns-mar");
+      if (!f || !f.src || !mar || mar.querySelector(".ns-btn.vid")) return;
+      const h = `<div><a class="ns-btn vid" href="/tree.html?p=${no}"
+          onclick="if (window._pfOpen) { event.preventDefault(); window._pfOpen(${no}); }">🎬 ${esc(f.label || "Video")}<small>திருப்பாவை ${day}</small></a></div>`;
+      const after = mar.querySelector(".ns-btn");               // morning: just under the anusandhanam button
+      if (after) after.insertAdjacentHTML("afterend", window.ANU ? ANU.L(h) : h);
+      else mar.insertAdjacentHTML("beforeend", window.ANU ? ANU.L(h) : h);
+      nsFit();
+    }).catch(() => {});
   }
 
   // Every name and heading stays inside the scroll, however long: a line that is wider than the
