@@ -263,6 +263,9 @@ if (url.pathname.includes("/api/thousand")) {
 if (url.pathname.includes("/api/section")) {
   return handleSection(request, env);
 }
+if (url.pathname.includes("/api/pasuram-edit-log")) {
+  return handlePasuramEditLog(request, env);
+}
 if (url.pathname.includes("/api/pasuram-notes")) {
   return handlePasuramNotes(request, env);
 }
@@ -5898,6 +5901,39 @@ async function handlePasuramNotes(request, env) {
   }
 }
 
+// =============================================================
+//  PASURAM EDIT RECORD  (pasuram_edit_log, written by the line editor)
+//  GET /api/pasuram-edit-log               -> edits not yet covered by a converter run
+//  GET /api/pasuram-edit-log?all=1         -> every edit
+//  GET /api/pasuram-edit-log?global_no=520 -> one pasuram
+//  Read-only. Before the table exists it returns an empty list.
+// =============================================================
+async function handlePasuramEditLog(request, env) {
+  const headers = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "no-store"
+  };
+  const url = new URL(request.url);
+  const where = [], binds = [];
+  if (url.searchParams.get("all") !== "1") where.push("converted_at IS NULL");
+  const g = parseInt(url.searchParams.get("global_no"));
+  if (g) { where.push("global_no = ?"); binds.push(g); }
+  try {
+    const r = await env.db.prepare(`
+      SELECT log_id, edited_at, save_id, global_no, kind, ref,
+             old_text, new_text, status, converted_at
+      FROM pasuram_edit_log
+      ${where.length ? "WHERE " + where.join(" AND ") : ""}
+      ORDER BY log_id
+      LIMIT 5000
+    `).bind(...binds).all();
+    return new Response(JSON.stringify({ edits: r.results || [] }), { headers });
+  } catch (e) {
+    return new Response(JSON.stringify({ edits: [], error: "pasuram_edit_log not created yet" }), { headers });
+  }
+}
+
 async function handlePasuramLineEditor(request, env) {
 
   const headers = {
@@ -6089,6 +6125,70 @@ async function handlePasuramLineEditor(request, env) {
     return stmts;
   }
 
+  // -------------------------------------------------------------
+  // Edit record (pasuram_edit_log): every Save adds one row for each line or
+  // note that actually changed - Tamil before and after, and how the other
+  // scripts came out: green (carried across), orange (earlier conversion kept,
+  // needs the converter), letters (a note shown letter by letter until the
+  // converter runs). Written in the same batch as the edit itself. Before the
+  // table exists nothing is logged and saving works as before.
+  // -------------------------------------------------------------
+  async function editLogStatements(global_no, rows, notes) {
+    try {
+      await env.db.prepare(`SELECT 1 FROM pasuram_edit_log LIMIT 1`).first();
+    } catch (e) {
+      return [];
+    }
+    const all = [...rows];
+    if (Array.isArray(notes)) {
+      const old = await loadNotes(global_no);
+      const oldBy = new Map(old.map(n => [Number(n.note_no), n]));
+      // texts that already have converted copies (so the note is green, not letters)
+      let convKeys = new Set();
+      try {
+        const k = await env.db.prepare(`
+          SELECT DISTINCT src_key FROM text_script
+          WHERE src_table = 'pasuram_note' AND src_col = 'note_text' AND src_key LIKE ?
+        `).bind(global_no + "|%").all();
+        convKeys = new Set((k.results || []).map(x => String(x.src_key)));
+      } catch (e) {}
+      const oldTexts = new Set(old.filter(n => convKeys.has(global_no + "|" + n.note_no))
+                                  .map(n => String(n.note_text ?? "").trim()));
+      const label = (k, t) => (k === "பா" ? "(பா) " : "") + t;
+      const seen = new Set();
+      for (const n of notes) {
+        const no = parseInt(n.note_no);
+        const text = String(n.note_text ?? "").trim();
+        const kind = n.note_kind === "பா" ? "பா" : null;
+        seen.add(no);
+        const o = oldBy.get(no);
+        const oText = o ? String(o.note_text ?? "").trim() : null;
+        const oKind = o ? (o.note_kind || null) : null;
+        if (o && oText === text && oKind === kind) continue;
+        all.push({
+          kind: "note", ref: String(no),
+          old_text: o ? label(oKind, oText) : null,
+          new_text: label(kind, text),
+          status: oldTexts.has(text) ? "green" : "letters"
+        });
+      }
+      for (const o of old) {
+        if (seen.has(Number(o.note_no))) continue;
+        all.push({
+          kind: "note", ref: `${o.note_no} (removed)`,
+          old_text: label(o.note_kind || null, String(o.note_text ?? "").trim()),
+          new_text: null, status: "green"
+        });
+      }
+    }
+    if (!all.length) return [];
+    const save = crypto.randomUUID();
+    return all.map(r => env.db.prepare(`
+      INSERT INTO pasuram_edit_log (save_id, global_no, kind, ref, old_text, new_text, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).bind(save, global_no, r.kind, r.ref, r.old_text, r.new_text, r.status));
+  }
+
   try {
 
     // =====================================
@@ -6220,6 +6320,17 @@ async function handlePasuramLineEditor(request, env) {
         const carry = nmCarry(env, tsTable, oldLines, changed, oldTs);
         stmts.push(...carry.stmts);
 
+        const logRows = [];
+        changed.forEach((c, i) => {
+          if (c.old && c.old.text === c.text) return;
+          logRows.push({
+            kind: "line", ref: (c.old && c.old.label) || c.col,
+            old_text: c.old ? c.old.text : null, new_text: c.text,
+            status: carry.review.includes(i) ? "orange" : "green"
+          });
+        });
+        stmts.push(...(await editLogStatements(global_no, logRows, body.notes)));
+
         stmts.push(...noteJob.stmts, ...(await noteScriptStatements(global_no, body.notes)));
 
         if (stmts.length) {
@@ -6333,6 +6444,23 @@ async function handlePasuramLineEditor(request, env) {
 
       const carry = nmCarry(env, "pasuram_line_master", oldLines, newLines, oldTs);
       stmts.push(...carry.stmts);
+
+      // edit record: lines whose text changed, lines added, lines removed
+      const logRows = [];
+      newLines.forEach((nl, i) => {
+        if (nl.old && nl.old.text === nl.text) return;
+        logRows.push({
+          kind: "line",
+          ref: String(nl.line_no) + (nl.old && nl.old.line_no !== nl.line_no ? ` (was ${nl.old.line_no})` : ""),
+          old_text: nl.old ? nl.old.text : null, new_text: nl.text,
+          status: carry.review.includes(i) ? "orange" : "green"
+        });
+      });
+      for (const o of oldLines) {
+        if (used.has(o.key)) continue;
+        logRows.push({ kind: "line", ref: `${o.line_no} (removed)`, old_text: o.text, new_text: null, status: "green" });
+      }
+      stmts.push(...(await editLogStatements(global_no, logRows, body.notes)));
 
       stmts.push(...noteJob.stmts, ...(await noteScriptStatements(global_no, body.notes)));
 
