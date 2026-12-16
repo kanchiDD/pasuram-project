@@ -8,12 +8,37 @@
    The notes list is fetched once, only when a page actually shows a mark.
    Loaded by js/layout.js. Notes keep a fixed small size (11.5px) whatever the
    text-size setting; only the pasuram itself grows.
+   v3: a reader who has chosen another script gets the notes in that script
+   from the i18n worker (text_script). A note edited since it was converted
+   comes back in Tamil marked raw, and is shown letter by letter in the
+   reader's script (js/utils/translitLive.js) until transliterate_db.py runs.
    ================================================== */
 (function () {
   if (window.__pasuramNotes) return;
   window.__pasuramNotes = true;
 
   const API = "https://cdnaalayiram-api.kanchitrust.workers.dev/api/pasuram-notes";
+  const API_I18N = "https://workeri18n.kanchitrust.workers.dev/api/pasuram-notes";
+  const SCRIPTS = ["te", "ml", "kn", "deva", "iast", "gu", "bn"];
+  const SELF = (document.currentScript && document.currentScript.src) || (location.origin + "/js/pasuramNotes.js");
+
+  // the reader's script, or "" for Tamil (same key every screen reads)
+  function readerScript() {
+    let s = "";
+    try { s = (localStorage.getItem("script") || "").toLowerCase(); } catch (e) {}
+    if (s === "hi") s = "deva";
+    return SCRIPTS.includes(s) ? s : "";
+  }
+
+  let liveP = null;
+  function liveTranslit() {
+    if (!liveP) {
+      liveP = import(new URL("./utils/translitLive.js", SELF).href)
+        .then(m => m.translitLive)
+        .catch(() => null);
+    }
+    return liveP;
+  }
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   const MARK_RE = /[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g;
   const HAS_MARK = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/;
@@ -21,9 +46,7 @@
   // "(பா)" — பாடாந்தரம் / पाठान्तरम् — in the reader's script
   const PAA = { ta: "பா", deva: "पा", hi: "पा", te: "పా", kn: "ಪಾ", ml: "പാ", bn: "পা", gu: "પા", iast: "pā" };
   function paaLabel() {
-    let s = "";
-    try { s = (localStorage.getItem("script") || "").toLowerCase(); } catch (e) {}
-    return PAA[s] || PAA.ta;
+    return PAA[readerScript()] || PAA.ta;
   }
 
   const fromSup = s => parseInt(s.split("").map(c => SUP.indexOf(c)).join(""), 10);
@@ -47,9 +70,15 @@
   let notesP = null;
   function getNotes() {
     if (!notesP) {
-      notesP = fetch(API)
+      const sc = readerScript();
+      notesP = fetch(sc ? API_I18N + "?script=" + sc : API)
         .then(r => (r.ok ? r.json() : { notes: [] }))
-        .then(d => {
+        .then(async d => {
+          const raw = sc ? (d.notes || []).filter(x => x.raw) : [];
+          if (raw.length) {
+            const tl = await liveTranslit();
+            if (tl) raw.forEach(x => { x.t = tl(x.t, sc); });
+          }
           const m = new Map();
           (d.notes || []).forEach(x => {
             const g = String(x.g);

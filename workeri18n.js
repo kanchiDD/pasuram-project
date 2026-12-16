@@ -14,6 +14,204 @@ async function _inQuery(env, ids, sql, extraBinds = []) {
 }
 
 
+// =============================================================
+//  NOTE MARKS & SCRIPT CARRY-OVER  (used by the pasuram line editor)
+//
+//  A pasuram line may carry note marks ¹ ² ³ … (see pasuram_note). The
+//  marks are not part of the verse: the other scripts (text_script) hold
+//  the same line with the same marks at the same word.
+//
+//  When the editor saves, the other scripts are carried across here, so a
+//  save never leaves a line showing Tamil in another script:
+//    * marks added / moved / removed, wording unchanged
+//        -> the converted line is kept and its marks are placed again.
+//    * wording changed (or a line split / joined), but every word is already
+//      in this pasuram's converted lines, after the same kind of word
+//      -> the line is built from them.
+//    * otherwise the old converted line is kept (marks placed again) and
+//      flagged needs_review = 1, and the editor names the line, so
+//      transliterate_db.py can convert it afresh.
+//  A mark at the start of a word goes before that word; a mark between two
+//  letters ("உன்³சேவடி") stands where a new word begins.
+//  The same rules are in transliterate_db.py (notemarks.py), so both sides
+//  always agree.
+// =============================================================
+const NM_MARK_AT = /^[⁰¹²³⁴⁵⁶⁷⁸⁹]+/;
+const NM_HAS = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/;
+
+// a word = non-space run holding more than zero-width joiners
+// (a lone joiner between spaces is dropped by the converter)
+function nmIsWord(t) {
+  return !!t && !/^\s+$/.test(t) && t.replace(/[‌‍]/g, "") !== "";
+}
+
+function nmWords(s) {
+  return String(s ?? "").split(/\s+/).filter(nmIsWord);
+}
+
+// Tamil line -> { plain: text without marks, plan: [[wordNo, mark, joined]] }
+function nmSplit(text) {
+  text = String(text ?? "");
+  if (!NM_HAS.test(text)) return { plain: text, plan: [] };
+  let out = "";
+  const plan = [];
+  let i = 0;
+  while (i < text.length) {
+    const m = text.slice(i).match(NM_MARK_AT);
+    if (m) {
+      const after = text.charAt(i + m[0].length);
+      const joined = out.length > 0 && !/\s/.test(out.slice(-1)) && after !== "" && !/\s/.test(after);
+      if (joined) out += " ";
+      const wordsBefore = out.split(/(\s+)/).filter(nmIsWord).length;
+      plan.push([wordsBefore, m[0], joined]);
+      i += m[0].length;
+      continue;
+    }
+    out += text[i];
+    i++;
+  }
+  return { plain: out, plan };
+}
+
+// put the marks of a plan into a converted line (that has no marks)
+function nmPlace(conv, plan) {
+  conv = String(conv ?? "");
+  if (!plan || !plan.length) return conv;
+  const parts = conv.split(/(\s+)/);
+  const words = [];
+  parts.forEach((p, k) => { if (nmIsWord(p)) words.push(k); });
+  const order = plan.map((p, i) => [p, i]).sort((a, b) => (b[0][0] - a[0][0]) || (a[1] - b[1])).map(x => x[0]);
+  for (const [wn, mark, joined] of order) {
+    if (wn >= words.length) { parts.push(mark); continue; }
+    const k = words[wn];
+    parts[k] = mark + parts[k];
+    if (joined && k > 0 && /^\s+$/.test(parts[k - 1])) parts[k - 1] = parts[k - 1].slice(0, -1);
+  }
+  return parts.join("");
+}
+
+// any line (Tamil or converted) without its marks; a mark between two
+// letters becomes the space it stands for
+function nmStrip(text) {
+  text = String(text ?? "");
+  if (!NM_HAS.test(text)) return text;
+  return text.replace(/(?<=\S)[⁰¹²³⁴⁵⁶⁷⁸⁹]+(?=\S)/g, " ").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "");
+}
+
+// learn converted words from one line (both without marks). Each word is
+// learnt twice: after the exact word before it, and after the kind of word
+// before it (ends in a consonant ், or not — a line start counts as not) — the
+// converter's sound rules look only at how the word before ends.
+// A key seen converted two different ways is marked unsafe (null).
+function nmKind(prev) {
+  if (prev == null) return "V";          // a line start reads like after a vowel
+  return /\u0bcd[\u200c\u200d]*$/.test(prev) ? "C" : "V";
+}
+
+function nmPut(map, key, v) {
+  if (!map.has(key)) map.set(key, v);
+  else if (map.get(key) !== v) map.set(key, null);
+}
+
+function nmLearn(map, ta, conv) {
+  const tw = nmWords(ta), cw = nmWords(conv);
+  if (!tw.length || tw.length !== cw.length) return;
+  tw.forEach((w, k) => {
+    const prev = k ? tw[k - 1] : null;
+    nmPut(map, (prev ?? "^") + "\u0001" + w, cw[k]);
+    nmPut(map, nmKind(prev) + "\u0003" + w, cw[k]);
+  });
+}
+
+// build a converted line from learnt words, or null if any word is unknown
+function nmBuild(map, ta) {
+  const tw = nmWords(ta);
+  if (!tw.length || !map) return null;
+  const out = [];
+  for (let k = 0; k < tw.length; k++) {
+    const prev = k ? tw[k - 1] : null;
+    let v = map.get((prev ?? "^") + "\u0001" + tw[k]);
+    if (v == null) v = map.get(nmKind(prev) + "\u0003" + tw[k]);
+    if (v == null) return null;
+    out.push(v);
+  }
+  return out.join(" ");
+}
+
+// sha256(text)[:16] — the same hash transliterate_db.py keeps in src_hash
+async function nmHash(text) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text ?? "")));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+
+// Statements that carry text_script across a save.
+//   table, col   : text_script src_table / src_col
+//   oldLines     : [{ key, text }]          every line of this pasuram before the save
+//   newLines     : [{ key | keySql, text, old }]   lines after the save; old = the
+//                  matched old line ({key,text}) or null; keySql = [sql, binds] giving
+//                  the key of a row inserted earlier in the same batch
+//   oldTs        : text_script rows of oldLines: { src_key, src_col, script, text, is_locked }
+// Returns { stmts, review: [index into newLines] }
+function nmCarry(env, table, oldLines, newLines, oldTs) {
+  const tsOf = new Map();                         // key|col -> script -> row
+  for (const t of oldTs) {
+    const k = t.src_key + "\u0002" + t.src_col;
+    if (!tsOf.has(k)) tsOf.set(k, new Map());
+    tsOf.get(k).set(t.script, t);
+  }
+  const scripts = [...new Set(oldTs.map(t => t.script))];
+
+  // pairs learnt from every old line of this pasuram, per script
+  const maps = new Map(scripts.map(sc => [sc, new Map()]));
+  for (const l of oldLines) {
+    const ts = tsOf.get(l.key + "\u0002" + l.col);
+    if (!ts) continue;
+    const ta = nmStrip(l.text);
+    for (const [sc, t] of ts) nmLearn(maps.get(sc), ta, nmStrip(t.text));
+  }
+
+  const stmts = [], review = [];
+  newLines.forEach((nl, idx) => {
+    const { plan } = nmSplit(nl.text);
+    const plain = nmStrip(nl.text);
+    const prevRows = nl.old ? (tsOf.get(nl.old.key + "\u0002" + nl.old.col) || new Map()) : new Map();
+    const wordingSame = !!nl.old && nmStrip(nl.old.text) === plain;
+    let flagged = false;
+
+    for (const sc of scripts) {
+      const prev = prevRows.get(sc);
+      let conv = null, needsReview = 0;
+
+      if (prev && (wordingSame || prev.is_locked)) {
+        conv = nmPlace(nmStrip(prev.text), plan);          // same words: keep, marks placed again
+        if (!wordingSame) needsReview = 1;                  // hand-corrected row, wording changed
+      } else {
+        const built = nmBuild(maps.get(sc), plain);
+        if (built != null) conv = nmPlace(built, plan);
+        else if (prev) { conv = nmPlace(nmStrip(prev.text), plan); needsReview = 1; }
+      }
+
+      if (conv == null) { flagged = true; continue; }     // nothing to carry for this script
+      if (needsReview) flagged = true;
+      if (prev && prev.text === conv && !needsReview && nl.old && nl.key === nl.old.key) continue;
+
+      const keyPart = nl.keySql ? `(${nl.keySql[0]})` : "?";
+      const binds = nl.keySql ? [...nl.keySql[1]] : [String(nl.key)];
+      stmts.push(env.db.prepare(`
+        INSERT INTO text_script (src_table, src_key, src_col, script, text, src_hash, needs_review, updated_at)
+        VALUES (?, ${keyPart}, ?, ?, ?, '', ?, datetime('now'))
+        ON CONFLICT(src_table, src_key, src_col, script) DO UPDATE SET
+          text = excluded.text,
+          needs_review = MAX(text_script.needs_review, excluded.needs_review),
+          updated_at = excluded.updated_at
+      `).bind(table, ...binds, nl.col, sc, conv, needsReview));
+    }
+    if (flagged) review.push(idx);
+  });
+  return { stmts, review };
+}
+
+
 // ── Script-aware fallback: batched text_script lookup for one column,
 // falling back to the original Tamil for any row with no converted text
 // yet. No-op (returns rows untouched) when no script is requested. ──
@@ -171,6 +369,9 @@ if (url.pathname.includes("/api/thousand")) {
 }
 if (url.pathname.includes("/api/section")) {
   return handleSection(request, env);
+}
+if (url.pathname.includes("/api/pasuram-notes")) {
+  return handlePasuramNotes(request, env);
 }
 if (url.pathname.includes("/api/pasuram-display")) {
   return handlePasuramDisplay(request, env);
@@ -5821,6 +6022,52 @@ async function handleMunnadiEditor(request, env) {
 
 }
 
+
+// =============================================================
+//  PASURAM NOTES  (pasuram_note) in the reader's script
+//  GET /api/pasuram-notes?script=te  -> { notes: [ { g, n, k, t, raw? } ] }
+//  t is the note in that script (text_script: src_table 'pasuram_note',
+//  src_key "global_no|note_no", src_col 'note_text'). A note with no row yet,
+//  or one edited since it was converted (src_hash differs from the hash of the
+//  Tamil), is sent in Tamil with raw: 1, and js/pasuramNotes.js shows it
+//  letter by letter in the reader's script until transliterate_db.py runs.
+//  Read-only. Before the table exists it returns an empty list.
+// =============================================================
+async function handlePasuramNotes(request, env) {
+  const headers = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "public, max-age=300"
+  };
+  const url = new URL(request.url);
+  let sc = (url.searchParams.get("script") || "").toLowerCase();
+  if (sc === "hi") sc = "deva";
+  try {
+    const r = await env.db.prepare(`
+      SELECT global_no AS g, note_no AS n, note_kind AS k, note_text AS t
+      FROM pasuram_note
+      ORDER BY global_no, note_no
+    `).all();
+    const notes = r.results || [];
+    if (sc && sc !== "ta" && notes.length) {
+      const ts = await env.db.prepare(`
+        SELECT src_key, text, src_hash
+        FROM text_script
+        WHERE src_table = 'pasuram_note' AND src_col = 'note_text' AND script = ?
+      `).bind(sc).all();
+      const conv = new Map((ts.results || []).map(x => [x.src_key, x]));
+      for (const x of notes) {
+        const row = conv.get(x.g + "|" + x.n);
+        if (row && row.src_hash === await nmHash(String(x.t ?? "").trim())) x.t = row.text;
+        else x.raw = 1;
+      }
+    }
+    return new Response(JSON.stringify({ notes }), { headers });
+  } catch (e) {
+    return new Response(JSON.stringify({ notes: [] }), { headers });
+  }
+}
+
 async function handlePasuramLineEditor(request, env) {
 
   const headers = {
@@ -5829,6 +6076,188 @@ async function handlePasuramLineEditor(request, env) {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type"
   };
+
+  const reply = (obj, status = 200) =>
+    new Response(JSON.stringify(obj), { status, headers });
+
+  // -------------------------------------------------------------
+  // Special sections that are NOT in pasuram_line_master:
+  //   2672 Thiruvezhukootrirukkai -> thiruvezhukootrarikkai_master (one row per line)
+  //   2673 / 2674 Thirumadal      -> madal_unit_master (one row per couplet,
+  //                                  lines in line_1 .. line_8), found through
+  //                                  madal_master.canonical_position
+  // These are TEXT-ONLY: lines are updated in place by their own row id,
+  // never deleted or inserted (recital rules and the madal divyadesam map
+  // point at couplet / line positions, and text_script keys on the row id).
+  // -------------------------------------------------------------
+  const MADAL_COLS = ["line_1", "line_2", "line_3", "line_4",
+                      "line_5", "line_6", "line_7", "line_8"];
+
+  async function findSpecial(global_no) {
+
+    const k = await env.db.prepare(`
+      SELECT id, line_no, line_text
+      FROM thiruvezhukootrarikkai_master
+      WHERE global_no = ?
+      ORDER BY line_no
+    `).bind(global_no).all();
+
+    if ((k.results || []).length) {
+      return {
+        kind: "kootrirukkai",
+        title: "திருவெழுகூற்றிருக்கை",
+        lines: k.results.map(r => ({
+          ref_id: r.id,
+          col: "line_text",
+          label: `Line ${r.line_no}`,
+          line_text: r.line_text ?? ""
+        }))
+      };
+    }
+
+    const m = await env.db.prepare(`
+      SELECT madal_id, canonical_name
+      FROM madal_master
+      WHERE canonical_position = ?
+    `).bind(global_no).first();
+
+    if (m) {
+
+      const u = await env.db.prepare(`
+        SELECT id, couplet_no, unit_type,
+               line_1, line_2, line_3, line_4, line_5, line_6, line_7, line_8
+        FROM madal_unit_master
+        WHERE madal_id = ?
+        ORDER BY couplet_no, id
+      `).bind(m.madal_id).all();
+
+      const lines = [];
+
+      for (const r of (u.results || [])) {
+        MADAL_COLS.forEach((col, i) => {
+          const t = r[col];
+          if (t === null || t === undefined || String(t).trim() === "") return;
+          lines.push({
+            ref_id: r.id,
+            col,
+            label: `Couplet ${r.couplet_no}` +
+                   (r.unit_type === "pasuram" ? " (pasuram)" : "") +
+                   ` · line ${i + 1}`,
+            line_text: t
+          });
+        });
+      }
+
+      return {
+        kind: "madal",
+        madal_id: m.madal_id,
+        title: m.canonical_name,
+        lines
+      };
+    }
+
+    return null;
+  }
+
+  // -------------------------------------------------------------
+  // Pasuram notes (pasuram_note): the ¹ ² ³ marks in the text and what each means.
+  // note_kind 'பா' = recital note (பாடாந்தரம்); NULL = information note.
+  // Saved together with the lines in one batch, so both land or neither does.
+  // An old editor that sends no "notes" leaves the notes untouched.
+  // -------------------------------------------------------------
+  async function loadNotes(global_no) {
+    try {
+      const r = await env.db.prepare(`
+        SELECT note_no, note_kind, note_text
+        FROM pasuram_note
+        WHERE global_no = ?
+        ORDER BY note_no
+      `).bind(global_no).all();
+      return r.results || [];
+    } catch (e) {
+      return [];                     // table not created yet
+    }
+  }
+
+  function noteStatements(global_no, notes) {
+    if (!Array.isArray(notes)) return { stmts: [] };
+    const seen = new Set();
+    const stmts = [env.db.prepare(`DELETE FROM pasuram_note WHERE global_no = ?`).bind(global_no)];
+    for (const n of notes) {
+      const no = parseInt(n.note_no);
+      const text = String(n.note_text ?? "").trim();
+      const kind = n.note_kind === "பா" ? "பா" : null;
+      if (!(no >= 1)) return { error: "Bad note number" };
+      if (seen.has(no)) return { error: `Note ${no} is given twice` };
+      if (!text) return { error: `Note ${no} has no text` };
+      seen.add(no);
+      stmts.push(env.db.prepare(`
+        INSERT INTO pasuram_note (global_no, note_no, note_kind, note_text)
+        VALUES (?, ?, ?, ?)
+      `).bind(global_no, no, kind, text));
+    }
+    return { stmts };
+  }
+
+  // -------------------------------------------------------------
+  // Notes in the other scripts: text_script rows with src_table 'pasuram_note',
+  // src_key "global_no|note_no", src_col 'note_text'.
+  //   * a note given a new number with the same text keeps its converted text
+  //   * rows of notes that are gone are removed
+  //   * a new or reworded note keeps no stale row in use: the reading worker
+  //     compares src_hash with the note text and, until transliterate_db.py
+  //     converts it, the page shows it letter by letter in the reader's script.
+  // -------------------------------------------------------------
+  async function noteScriptStatements(global_no, notes) {
+    if (!Array.isArray(notes)) return [];
+    let oldNotes = [], oldTs = [];
+    try {
+      oldNotes = (await env.db.prepare(`
+        SELECT note_no, note_text FROM pasuram_note WHERE global_no = ?
+      `).bind(global_no).all()).results || [];
+      oldTs = (await env.db.prepare(`
+        SELECT src_key, script, text, src_hash, is_locked
+        FROM text_script
+        WHERE src_table = 'pasuram_note' AND src_col = 'note_text' AND src_key LIKE ?
+      `).bind(global_no + "|%").all()).results || [];
+    } catch (e) {
+      return [];
+    }
+    const textOf = new Map(oldNotes.map(n => [global_no + "|" + n.note_no, String(n.note_text ?? "").trim()]));
+    const rowsOf = new Map();
+    for (const t of oldTs) {
+      if (String(t.src_key).split("|")[0] !== String(global_no)) continue;
+      if (!rowsOf.has(t.src_key)) rowsOf.set(t.src_key, []);
+      rowsOf.get(t.src_key).push(t);
+    }
+    const stmts = [];
+    const keep = new Set();
+    for (const n of notes) {
+      const key = global_no + "|" + parseInt(n.note_no);
+      const text = String(n.note_text ?? "").trim();
+      keep.add(key);
+      if (textOf.get(key) === text) continue;            // unchanged
+      const from = [...textOf.entries()].find(([k, t]) => t === text && rowsOf.has(k));
+      if (!from) continue;                               // new / reworded
+      for (const r of rowsOf.get(from[0])) {
+        stmts.push(env.db.prepare(`
+          INSERT INTO text_script (src_table, src_key, src_col, script, text, src_hash, is_locked, needs_review, updated_at)
+          VALUES ('pasuram_note', ?, 'note_text', ?, ?, ?, ?, 0, datetime('now'))
+          ON CONFLICT(src_table, src_key, src_col, script) DO UPDATE SET
+            text = excluded.text, src_hash = excluded.src_hash, is_locked = excluded.is_locked,
+            needs_review = 0, updated_at = excluded.updated_at
+        `).bind(key, r.script, r.text, r.src_hash, r.is_locked || 0));
+      }
+    }
+    for (const k of rowsOf.keys()) {
+      if (keep.has(k)) continue;
+      stmts.push(env.db.prepare(`
+        DELETE FROM text_script
+        WHERE src_table = 'pasuram_note' AND src_col = 'note_text' AND src_key = ?
+      `).bind(k));
+    }
+    return stmts;
+  }
 
   try {
 
@@ -5842,10 +6271,7 @@ async function handlePasuramLineEditor(request, env) {
       const global_no = parseInt(url.searchParams.get("global_no"));
 
       if (!global_no) {
-        return new Response(
-          JSON.stringify({ error: "global_no required" }),
-          { status: 400, headers }
-        );
+        return reply({ error: "global_no required" }, 400);
       }
 
       const result = await env.db.prepare(`
@@ -5860,96 +6286,242 @@ async function handlePasuramLineEditor(request, env) {
       .bind(global_no)
       .all();
 
-      return new Response(
-        JSON.stringify({
-          global_no,
-          lines: result.results || []
-        }),
-        { headers }
-      );
+      const rows = result.results || [];
+
+      if (!rows.length) {
+        const special = await findSpecial(global_no);
+        if (special) {
+          return reply({ global_no, ...special, notes: await loadNotes(global_no) });
+        }
+      }
+
+      return reply({
+        global_no,
+        kind: "pasuram",
+        lines: rows,
+        notes: await loadNotes(global_no)
+      });
 
     }
 
     // =====================================
-// SAVE
-// POST /api/pasuram-line-editor
-// =====================================
-if (request.method === "POST") {
+    // SAVE
+    // POST /api/pasuram-line-editor
+    // =====================================
+    if (request.method === "POST") {
 
-    const body = await request.json();
+      const body = await request.json();
 
-    const global_no = parseInt(body.global_no);
+      const global_no = parseInt(body.global_no);
 
-    if (!global_no) {
-        return new Response(
-            JSON.stringify({ error: "global_no required" }),
-            { status: 400, headers }
-        );
-    }
-
-    // Delete all existing lines for this pasuram
-    await env.db.prepare(`
-        DELETE FROM pasuram_line_master
-        WHERE global_no = ?
-    `)
-    .bind(global_no)
-    .run();
-
-    // Insert all current lines
-    for (const row of body.lines || []) {
-
-        await env.db.prepare(`
-            INSERT INTO pasuram_line_master
-            (
-                global_no,
-                line_no,
-                line_text,
-                recital_group
-            )
-            VALUES (?, ?, ?, ?)
-        `)
-        .bind(
-            global_no,
-            parseInt(row.line_no),
-            row.line_text || "",
-            parseInt(row.recital_group) || 1
-        )
-        .run();
-
-    }
-
-    return new Response(
-        JSON.stringify({
-            success: true,
-            global_no
-        }),
-        { headers }
-    );
-
-}
-
-    return new Response(
-      JSON.stringify({
-        error: "Method not allowed"
-      }),
-      {
-        status: 405,
-        headers
+      if (!global_no) {
+        return reply({ error: "global_no required" }, 400);
       }
-    );
+
+      const noteJob = noteStatements(global_no, body.notes);
+      if (noteJob.error) {
+        return reply({ error: noteJob.error }, 400);
+      }
+
+      // ---------- special sections: text-only, update in place ----------
+      if (body.kind === "kootrirukkai" || body.kind === "madal") {
+
+        const special = await findSpecial(global_no);
+
+        if (!special || special.kind !== body.kind) {
+          return reply({ error: "Not a special section: " + global_no }, 400);
+        }
+
+        // only rows/columns that belong to this section may be changed
+        const allowed = new Set(special.lines.map(l => l.ref_id + "|" + l.col));
+        const stmts = [];
+
+        for (const row of body.lines || []) {
+
+          const ref_id = parseInt(row.ref_id);
+          const col = String(row.col || "");
+          const text = String(row.line_text ?? "").trim();
+
+          if (!allowed.has(ref_id + "|" + col)) {
+            return reply({ error: `Line ${ref_id}/${col} is not part of ${global_no}` }, 400);
+          }
+          if (!text) {
+            return reply({ error: "A line cannot be left empty here (text edits only)." }, 400);
+          }
+
+          if (special.kind === "kootrirukkai") {
+            stmts.push(env.db.prepare(`
+              UPDATE thiruvezhukootrarikkai_master
+              SET line_text = ?
+              WHERE id = ? AND global_no = ?
+            `).bind(text, ref_id, global_no));
+          } else {
+            if (!MADAL_COLS.includes(col)) {
+              return reply({ error: "Bad column " + col }, 400);
+            }
+            stmts.push(env.db.prepare(`
+              UPDATE madal_unit_master
+              SET ${col} = ?
+              WHERE id = ? AND madal_id = ?
+            `).bind(text, ref_id, special.madal_id));
+          }
+        }
+
+        const lineCount = stmts.length;
+
+        // Other scripts (text_script keys on the row id, which stays): carry them
+        // across, marks included - see nmCarry.
+        const tsTable = special.kind === "kootrirukkai" ? "thiruvezhukootrarikkai_master" : "madal_unit_master";
+        const oldLines = special.lines.map(l => ({ key: String(l.ref_id), col: l.col, text: l.line_text ?? "", label: l.label }));
+        const oldTs = await _inQuery(env, [...new Set(oldLines.map(l => l.key))], `
+          SELECT src_key, src_col, script, text, src_hash, is_locked
+          FROM text_script
+          WHERE src_table = ? AND src_key IN (__IN__)
+        `, [tsTable]);
+        const changed = (body.lines || []).map(row => {
+          const key = String(parseInt(row.ref_id));
+          const col = String(row.col || "");
+          return {
+            key, col,
+            text: String(row.line_text ?? "").trim(),
+            old: oldLines.find(l => l.key === key && l.col === col) || null
+          };
+        });
+        const carry = nmCarry(env, tsTable, oldLines, changed, oldTs);
+        stmts.push(...carry.stmts);
+
+        stmts.push(...noteJob.stmts, ...(await noteScriptStatements(global_no, body.notes)));
+
+        if (stmts.length) {
+          await env.db.batch(stmts);
+        }
+
+        return reply({
+          success: true, global_no, updated: lineCount,
+          notes: Math.max(0, noteJob.stmts.length - 1),
+          review: carry.review.map(i => (changed[i].old && changed[i].old.label) || changed[i].col)
+        });
+      }
+
+      // ---------- normal pasurams ----------
+      // Safety: an old copy of the editor must never write 2672 / 2673 / 2674
+      // into pasuram_line_master.
+      const existing = await env.db.prepare(`
+        SELECT COUNT(*) AS n FROM pasuram_line_master WHERE global_no = ?
+      `).bind(global_no).first();
+
+      if (!existing || !existing.n) {
+        const special = await findSpecial(global_no);
+        if (special) {
+          return reply({ error: "This is a special section - reload the editor page (Ctrl+F5) and try again." }, 400);
+        }
+      }
+
+      // Lines, their other scripts and the notes are written in ONE batch, so they
+      // are saved together or not at all.
+      //
+      // Each new line keeps the id of the old line it continues - the same words
+      // (marks aside), else the same line number - because text_script (the other
+      // scripts) is keyed on that id. Deleting and re-inserting with fresh ids is
+      // what once left every edited pasuram showing Tamil in the other scripts.
+      const oldRows = (await env.db.prepare(`
+        SELECT id, line_no, line_text
+        FROM pasuram_line_master
+        WHERE global_no = ?
+        ORDER BY line_no
+      `).bind(global_no).all()).results || [];
+
+      const oldLines = oldRows.map(r => ({
+        key: String(r.id), col: "line_text", text: r.line_text ?? "", line_no: r.line_no
+      }));
+
+      const oldTs = await _inQuery(env, oldLines.map(l => l.key), `
+        SELECT src_key, src_col, script, text, src_hash, is_locked
+        FROM text_script
+        WHERE src_table = 'pasuram_line_master' AND src_col = 'line_text' AND src_key IN (__IN__)
+      `);
+
+      const newLines = (body.lines || []).map(row => ({
+        line_no: parseInt(row.line_no),
+        text: row.line_text || "",
+        group: parseInt(row.recital_group) || 1,
+        col: "line_text",
+        old: null
+      }));
+
+      const used = new Set();
+      // 1) same words (marks aside); the same line number first
+      for (const nl of newLines) {
+        const plain = nmStrip(nl.text);
+        const same = oldLines.filter(o => !used.has(o.key) && nmStrip(o.text) === plain);
+        const pick = same.find(o => o.line_no === nl.line_no) || same[0];
+        if (pick) { nl.old = pick; used.add(pick.key); }
+      }
+      // 2) the same line number (the wording was changed)
+      for (const nl of newLines) {
+        if (nl.old) continue;
+        const pick = oldLines.find(o => !used.has(o.key) && o.line_no === nl.line_no);
+        if (pick) { nl.old = pick; used.add(pick.key); }
+      }
+      for (const nl of newLines) {
+        if (nl.old) nl.key = nl.old.key;
+        else nl.keySql = ["SELECT CAST(id AS TEXT) FROM pasuram_line_master WHERE global_no = ? AND line_no = ?",
+                          [global_no, nl.line_no]];
+      }
+
+      const stmts = [
+        env.db.prepare(`
+            DELETE FROM pasuram_line_master
+            WHERE global_no = ?
+        `).bind(global_no)
+      ];
+
+      for (const nl of newLines) {
+        if (nl.old) {
+          stmts.push(env.db.prepare(`
+              INSERT INTO pasuram_line_master
+              (id, global_no, line_no, line_text, recital_group)
+              VALUES (?, ?, ?, ?, ?)
+          `).bind(parseInt(nl.old.key), global_no, nl.line_no, nl.text, nl.group));
+        } else {
+          stmts.push(env.db.prepare(`
+              INSERT INTO pasuram_line_master
+              (global_no, line_no, line_text, recital_group)
+              VALUES (?, ?, ?, ?)
+          `).bind(global_no, nl.line_no, nl.text, nl.group));
+        }
+      }
+
+      // other-script rows of old lines that no new line continues
+      for (const o of oldLines) {
+        if (used.has(o.key)) continue;
+        stmts.push(env.db.prepare(`
+            DELETE FROM text_script
+            WHERE src_table = 'pasuram_line_master' AND src_col = 'line_text' AND src_key = ?
+        `).bind(o.key));
+      }
+
+      const carry = nmCarry(env, "pasuram_line_master", oldLines, newLines, oldTs);
+      stmts.push(...carry.stmts);
+
+      stmts.push(...noteJob.stmts, ...(await noteScriptStatements(global_no, body.notes)));
+
+      await env.db.batch(stmts);
+
+      return reply({
+        success: true, global_no,
+        notes: Math.max(0, noteJob.stmts.length - 1),
+        review: carry.review.map(i => newLines[i].line_no)
+      });
+
+    }
+
+    return reply({ error: "Method not allowed" }, 405);
 
   }
   catch (err) {
 
-    return new Response(
-      JSON.stringify({
-        error: err.message
-      }),
-      {
-        status: 500,
-        headers
-      }
-    );
+    return reply({ error: err.message }, 500);
 
   }
 

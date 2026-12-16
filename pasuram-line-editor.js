@@ -26,6 +26,19 @@ function setStatus(msg, color = "green") {
     statusBar.style.color = color;
 }
 
+// The other scripts are carried across on every save (worker). A line whose
+// wording changed into words not yet converted keeps its earlier conversion
+// until transliterate_db.py is run: the worker names those lines here.
+function reviewNote(result) {
+    const rv = (result && Array.isArray(result.review)) ? result.review : [];
+    if (!rv.length) return "";
+    return `<br>⚠ Other scripts: ${rv.join(", ")} — new wording, earlier conversion kept. Run transliterate_db.py to convert.`;
+}
+
+function reviewColour(result) {
+    return (result && Array.isArray(result.review) && result.review.length) ? "darkorange" : "green";
+}
+
 function markDirty() {
     dirty = true;
 }
@@ -714,7 +727,8 @@ console.table(lines);
 
         dirty = false;
 
-        setStatus(`✓ Saved Successfully` + (nj.notes.length ? ` · ${nj.notes.length} note(s)` : ""));
+        setStatus(`✓ Saved Successfully` + (nj.notes.length ? ` · ${nj.notes.length} note(s)` : "") + reviewNote(result),
+                  reviewColour(result));
 
     }
     catch (err) {
@@ -805,7 +819,8 @@ async function saveSpecial() {
 
         dirty = false;
 
-        setStatus(`✓ Saved ${result.updated} line(s)` + (nj.notes.length ? ` · ${nj.notes.length} note(s)` : ""));
+        setStatus(`✓ Saved ${result.updated} line(s)` + (nj.notes.length ? ` · ${nj.notes.length} note(s)` : "") + reviewNote(result),
+                  reviewColour(result));
 
     }
     catch (err) {
