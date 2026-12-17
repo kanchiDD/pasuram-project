@@ -4,6 +4,8 @@ import { filmBtn } from "./pasuramFilm.js";
 // globalAudio.js  →  js/render/globalAudio.js
 // v3 (17 Dec 2026): screen stays on while audio plays (released on Pause/Stop/end);
 //   with the screen off, the next file no longer starts silent (fade needed animation frames).
+// v4 (17 Dec 2026): screen off / minimised → the next file plays in the same <audio>
+//   element (switching elements in the background could stop Play All between pasurams).
 // ONE audio design for the whole site:
 //   small round GREEN button, ▶ symbol, "Play" subscript below.
 //   While playing: RED button, ■ symbol, "Stop" subscript.
@@ -505,6 +507,25 @@ function _playQueue(urls, label, startIdx, startTime, autoplay, onDone) {
   // Invariant: _gaState.idx = index of the file to play NEXT (currently playing = idx-1).
   const advance = () => {
     if (_gaState.idx >= list.length) { hideAudioControls(); clearState(); if (typeof onDone === "function") onDone(); return; }
+    // Screen off / browser minimised: stay on the SAME <audio> element and just give it
+    // the next file. Phone browsers keep one element playing in the background, but a
+    // switch to another (idle, preloaded) element there can fail silently — Play All
+    // then stops between pasurams. A tiny gap is the price; on screen it is gapless.
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      const cur = getPlayer();
+      cur.onended = advance;
+      cur.onerror = advance;               // skip a bad file, keep going
+      try { cur.volume = 1; } catch (e) {}
+      cur.src = list[_gaState.idx];
+      cur.play().catch(() => {});          // now playing index _gaState.idx
+      _gaState.idx++;
+      saveState();
+      _gaNotifyNow();
+      // keep the two-ahead lookahead right for when the screen comes back
+      if (_gaState.idx < list.length) preloadInto(_bufferAt(1), list[_gaState.idx]);
+      if (_gaState.idx + 1 < list.length) preloadInto(_bufferAt(2), list[_gaState.idx + 1]);
+      return;
+    }
     const oldActive = getPlayer();
     oldActive.onended = null; oldActive.onerror = null;
     oldActive.onpause = null; oldActive.onplay = null; oldActive.ontimeupdate = null;
