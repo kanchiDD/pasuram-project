@@ -2,6 +2,8 @@ import { t as uiText } from "../utils/uiStrings.js";
 import { filmBtn } from "./pasuramFilm.js";
 // =============================================================
 // globalAudio.js  →  js/render/globalAudio.js
+// v3 (17 Dec 2026): screen stays on while audio plays (released on Pause/Stop/end);
+//   with the screen off, the next file no longer starts silent (fade needed animation frames).
 // ONE audio design for the whole site:
 //   small round GREEN button, ▶ symbol, "Play" subscript below.
 //   While playing: RED button, ■ symbol, "Stop" subscript.
@@ -381,10 +383,42 @@ function ensureControlBar() {
   _gaRebindUI();
   return bar;
 }
+// ── Keep the screen on while audio plays (Screen Wake Lock) ────────
+// A ghoshti reads along with the recital: while anything plays (Play All, a
+// section, one pasuram) the phone's screen stays on, so it never sleeps in the
+// middle. Released on Pause, Stop, or when the queue finishes — then the phone
+// sleeps as usual. The browser drops the lock when the page is hidden, so it is
+// asked for again when the page comes back. Browsers without it: no change.
+let _gaWakeLock = null, _gaWakeWant = false;
+function _gaWake(on) {
+  _gaWakeWant = !!on;
+  if (!("wakeLock" in navigator)) return;
+  if (on) {
+    if (_gaWakeLock || document.visibilityState !== "visible") return;
+    navigator.wakeLock.request("screen").then(l => {
+      if (!_gaWakeWant) { l.release().catch(() => {}); return; }
+      _gaWakeLock = l;
+      l.addEventListener("release", () => { if (_gaWakeLock === l) _gaWakeLock = null; });
+    }).catch(() => {});
+  } else if (_gaWakeLock) {
+    const l = _gaWakeLock; _gaWakeLock = null;
+    l.release().catch(() => {});
+  }
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const p = document.getElementById(_GA_BUFFER_IDS[_gaActiveIdx]);
+    if (p && !p.paused && _gaState.urls.length) _gaWake(true);
+    if (p && !p.paused) { try { p.volume = 1; } catch (e) {} }
+  });
+}
+
 function updatePauseIcon() {
+  const p = getPlayer();
+  _gaWake(!p.paused && _gaState.urls.length > 0);
   const btn = document.getElementById("ga-ctl-pause");
   if (!btn) return;
-  const p = getPlayer();
   btn.textContent = p.paused ? "\u25B6" : "\u2225";
   btn.title = p.paused ? uiText("resume") : uiText("pausePlain");
 }
@@ -396,6 +430,7 @@ function showAudioControls(label) {
   updatePauseIcon();
 }
 function hideAudioControls() {
+  _gaWake(false);                          // finished or stopped: let the screen sleep again
   const bar = document.getElementById("ga-controls");
   if (bar) bar.style.display = "none";
 }
@@ -488,17 +523,25 @@ function _playQueue(urls, label, startIdx, startTime, autoplay, onDone) {
 
     // Short fade-in (~60ms) to soften the onset of the next pasuram so the join
     // isn't abrupt. Harmless no-op on iOS (which locks .volume at 1).
-    try { p.volume = 0; } catch (e) {}
+    // Screen off / page hidden: the browser runs no animation frames, so a fade
+    // that waits for them would leave the next pasuram at volume 0 (silent —
+    // "Play All stops when the phone sleeps"). Then it plays at full volume at once.
+    const _hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+    try { p.volume = _hidden ? 1 : 0; } catch (e) {}
     p.play().catch(() => {});              // now playing index _gaState.idx
-    const _t0 = (typeof performance !== "undefined" ? performance.now() : Date.now());
-    const _fadeIn = () => {
-      const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
-      const k = Math.min(1, (now - _t0) / 60);
-      try { p.volume = k; } catch (e) {}
-      if (k < 1 && getPlayer() === p) requestAnimationFrame(_fadeIn);
-      else { try { p.volume = 1; } catch (e) {} }
-    };
-    requestAnimationFrame(_fadeIn);
+    if (!_hidden) {
+      const _t0 = (typeof performance !== "undefined" ? performance.now() : Date.now());
+      const _fadeIn = () => {
+        const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
+        const k = Math.min(1, (now - _t0) / 60);
+        try { p.volume = k; } catch (e) {}
+        if (k < 1 && getPlayer() === p) requestAnimationFrame(_fadeIn);
+        else { try { p.volume = 1; } catch (e) {} }
+      };
+      requestAnimationFrame(_fadeIn);
+      // safety: if the screen goes off during the 60 ms fade, finish it anyway
+      setTimeout(() => { try { if (p.volume < 1) p.volume = 1; } catch (e) {} }, 300);
+    }
 
     _gaState.idx++;                        // idx now = next-to-play (currently playing = idx-1)
     saveState();
