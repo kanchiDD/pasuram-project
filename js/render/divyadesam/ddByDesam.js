@@ -6,6 +6,7 @@
 // - Thaniyan shown once per azhwar per section group (not per desam)
 // - No adivaravu in divyadesam views
 // - Verified counts (DESAM_TOTAL) only for full 4000
+// - Divyadesam Vaibhavam video (ddVideos.js) between heading and Play All, Tamil only
 // =============================================================
 
 import { playUrls, PASURAM_URL, THANIYAN_SEC_URL } from "../globalAudio.js";
@@ -20,6 +21,7 @@ import {
   sectionTitle
 } from "./ddCore.js";
 import { t as uiText } from "../../utils/uiStrings.js";
+import { ddVideoBlock } from "./ddVideos.js";
 
 
 // ── Fetch lines for special sections 21/22/23 ─────────────────────────────────
@@ -308,6 +310,7 @@ export async function renderDesamDetail(desamId, thousandId) {
     <div class="dd-back" onclick="ddView('desam')">${uiText("backToList")}</div>
     <div class="dd-desam-card">
       <div class="dd-desam-title">${desam.canonical_name}${countLabel}</div>
+      ${ddVideoBlock(desamId)}
       <div style="text-align:center;margin:8px 0 2px;">
         <button onclick="window._ddPlayDesam && window._ddPlayDesam()"
           style="background:linear-gradient(135deg,#2f7d32,#1b5e20);color:#fff;border:none;border-radius:20px;
