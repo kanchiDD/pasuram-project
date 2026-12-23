@@ -25,8 +25,14 @@ async function answer(r, key, page) {
   if (!page && Date.now() - offlineAt < 30000) return saved;
   try {
     const res = await Promise.race([fetch(r), new Promise((ok, no) => setTimeout(() => no(Error("slow")), 5000))]);
-    if (res.ok && !res.redirected) box.put(key, res.clone()).catch(() => {});
+    if (res.ok) {                                         // header.html is answered from /components/header: kept as a plain copy
+      keep(box, key, res.clone());
+    }
     if (res.status >= 500) return saved;
     return res;
   } catch (err) { offlineAt = Date.now(); return saved; }
+}
+
+async function keep(box, key, res) {
+  try { await box.put(key, new Response(await res.arrayBuffer(), { headers: { "content-type": res.headers.get("content-type") || "text/html" } })); } catch (err) {}
 }

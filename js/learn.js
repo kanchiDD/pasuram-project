@@ -145,8 +145,9 @@ async function lrSave(s, data, tamil, sc, tell) {
   const shell = await caches.open("learn-shell");
   for (const p of LEARN_SHELL) {
     const r = await fetch(p, { cache: "no-cache" });
-    if (!r.ok || r.redirected) throw Error(p);
-    await shell.put(p, r);
+    if (!r.ok) throw Error("page file " + p + " " + r.status);
+    // a plain copy: the site answers header.html from /components/header, and a forwarded answer can't be reused
+    await shell.put(p, new Response(await r.arrayBuffer(), { headers: { "content-type": r.headers.get("content-type") || "text/html" } }));
   }
   const t = new Date(), ask = [], old = lrDays(), enough = !tell && old[lrYmd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 45))];
   const days = enough ? old : {};
@@ -177,7 +178,7 @@ function lrOffline(s, data, tamil, sc, kept) {
   b.onclick = async () => {
     if (busy) return; busy = true; b.textContent = "Saving…";
     try { await lrSave(s, data, tamil, sc, n => { b.textContent = `Saving… ${n} of ${UNITS.length}`; }); await lrClean(); show(true); }
-    catch (e) { console.error(e); show(false); b.textContent = e && e.name === "QuotaExceededError" ? "No space on the phone" : "Not saved. Tap to try again"; }
+    catch (e) { console.error(e); show(false); b.textContent = e && e.name === "QuotaExceededError" ? "No space on the phone" : "Not saved. Tap to try again"; lrSay("Not saved: " + String(e && e.message || e).slice(0, 140), "note"); }
     busy = false;
   };
   rm.onclick = async () => {
