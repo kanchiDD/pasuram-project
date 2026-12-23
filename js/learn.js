@@ -5,8 +5,9 @@
 // Everything about a section (marks, words, recordings) is on audio.arulicheyal.org/learn/,
 // put there by santhai_publish.py. A new section needs no change to the site files.
 //
-// The Acharya recites once (orange); then the same length of silence, plus a breath,
-// for each turn of the student (green): twice for a Sanskrit thaniyan, three times for all Tamil.
+// The Acharya recites once (orange). Then the same part sounds again softly, with a breath
+// between, for each turn of the student (green), who recites along with it: twice for a
+// Sanskrit thaniyan, three times for all Tamil. The slider sets how soft; at Off the turns are silent.
 //   Split     = santhai recording, part by part
 //   Full line = our own recording, two lines at a time
 
@@ -21,7 +22,7 @@ const lrEsc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&
 
 let UNITS = [], PAUSE = 0.5;
 let mode = "split", u = 0, k = 0;                       // choice, unit, part
-let ctx = null, src = null, run = 0, playing = "idle", t0 = 0;
+let ctx = null, srcs = [], guide = null, run = 0, playing = "idle", t0 = 0;
 const bufs = new Map();
 
 /* ================= THE READER'S SCRIPT ================= */
@@ -161,6 +162,7 @@ function lrDraw(data) {
   lr$("lrNext").onclick = () => { const on = playing === "on"; if (k + 1 < lrParts().length) lrGo(u, k + 1, on); else if (u + 1 < UNITS.length) lrGo(u + 1, 0, on); };
   lr$("lrPrev").onclick = () => { const on = playing === "on"; if (k) lrGo(u, k - 1, on); else if (u) lrGo(u - 1, Math.max(0, UNITS[u - 1][mode].length - 1), on); else lrGo(0, 0, on); };
   lr$("lrMode").onclick = lrSetMode;
+  lr$("lrSoft").oninput = e => lrSoft(+e.target.value); lrSoft(soft);
   lr$("lrIdx").onclick = e => { const i = e.target.dataset.i; if (i !== undefined) lrGo(+i, 0, playing === "on"); };
   const tap = e => { const p = e.target.closest(".lr-p"); if (p) { e.preventDefault(); lrGo(+p.dataset.u, +p.dataset[mode], true); } };
   lr$("lrTxt").onclick = tap;
@@ -191,7 +193,7 @@ function lrFollow() {
   const e = document.querySelector(`.lr-p[data-u="${u}"][data-${mode}="${k}"]`);
   if (e) {
     const r = e.getBoundingClientRect();
-    if (r.top < 150 || r.bottom > innerHeight - 190)
+    if (r.top < 150 || r.bottom > innerHeight - 235)
       scrollBy({ top: r.top - innerHeight * .36, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   }
   const box = lr$("lrIdx");
@@ -267,7 +269,7 @@ function lrWarm() {                                                // this pasur
   lrLoad(u).then(() => { if (u + 1 < UNITS.length) return lrLoad(u + 1); }).catch(() => {});
   lrAhead();
 }
-function lrSilence() { run++; if (src) { try { src.stop(); } catch (e) {} src = null; } }
+function lrSilence() { run++; srcs.forEach(x => { try { x.stop(); } catch (e) {} }); srcs = []; }
 
 async function lrStart() {
   lrSilence(); const id = run;
@@ -286,8 +288,12 @@ async function lrStart() {
   if (k === 0 || !got) lrWarm();
   if (!lrParts().length) { lrStop(); lrSay("No recording for this choice"); return; }
   const [s, len] = lrParts()[k], n = lrReps();
-  src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
-  t0 = ctx.currentTime + .06; src.start(t0, s, len);
+  if (!guide) { guide = ctx.createGain(); guide.gain.value = lrGain(); guide.connect(ctx.destination); }
+  t0 = ctx.currentTime + .06;
+  for (let i = 0; i <= n; i++) {                                    // 0 = Acharya, then the soft voice for each turn
+    const x = ctx.createBufferSource(); x.buffer = buf; x.connect(i ? guide : ctx.destination);
+    x.start(t0 + i * (len + PAUSE), s, len); srcs.push(x);
+  }
   lrSay("Acharya", "ach"); let shown = 0;
   const bars = lr$("lrTurns").querySelectorAll("b");
   const tick = () => {
@@ -299,6 +305,18 @@ async function lrStart() {
     setTimeout(tick, 40);
   };
   tick();
+}
+/* The soft voice in the student's turns: 0 = off, 50 = as first set (11 dB below the Acharya), 100 = as loud as the Acharya */
+let soft = 50;
+{ const v = parseInt(lrGet("learnSoft"), 10); if (v >= 0 && v <= 100) soft = v; }
+const lrGain = () => soft ? 0.2818 * Math.pow(soft / 50, 1.827) : 0;
+function lrSoft(v) {
+  soft = v; lr$("lrSoft").value = v;
+  const t = v ? v + "%" : "Off";
+  lr$("lrSoftVal").textContent = t; lr$("lrSoft").setAttribute("aria-valuetext", t);
+  lr$("lrSoft").style.setProperty("--v", v + "%");
+  if (guide) guide.gain.setTargetAtTime(lrGain(), ctx.currentTime, .02);
+  try { localStorage.setItem("learnSoft", v); } catch (e) {}
 }
 function lrAdvance() {
   if (k + 1 < lrParts().length) k++;

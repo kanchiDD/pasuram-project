@@ -62,11 +62,19 @@
   .lr-turns i:first-child { background:#ffe3bf; }
   .lr-turns b { display:block; height:100%; width:0; background:#3f9a49; }
   .lr-turns i:first-child b { background:#ee8210; }
+  .lr-soft { display:grid; grid-template-columns:auto 1fr 3em; gap:10px; align-items:center; min-height:44px; margin:-4px 0 6px; font-size:14px; font-weight:700; color:var(--lr-brown); }
+  .lr-soft b { text-align:right; font-variant-numeric:tabular-nums; }
+  .lr-soft input { -webkit-appearance:none; appearance:none; width:100%; height:44px; margin:0; background:none; cursor:pointer; touch-action:pan-y; }
+  .lr-soft input::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(to right,#3f9a49 var(--v,50%),#ddd0b0 var(--v,50%)); }
+  .lr-soft input::-moz-range-track { height:8px; border-radius:4px; background:#ddd0b0; }
+  .lr-soft input::-moz-range-progress { height:8px; border-radius:4px; background:#3f9a49; }
+  .lr-soft input::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:-9px; border-radius:50%; background:#1d6b2a; border:3px solid #fff; box-shadow:0 1px 4px #0006; }
+  .lr-soft input::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:#1d6b2a; border:3px solid #fff; box-shadow:0 1px 4px #0006; }
   .lr-ctl { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:10px; }
   .lr-ctl button { height:50px; border-radius:12px; border:2px solid var(--lr-brown); background:#fff; font-size:16px; font-weight:700; }
   .lr-ctl .main { background:var(--lr-brown); color:#fff; }
 
-  body.lr-on #footer { padding-bottom:170px; }   /* the player covers the bottom of the page */
+  body.lr-on #footer { padding-bottom:215px; }   /* the player covers the bottom of the page */
   html, body { height:auto !important; overflow:visible !important; }   /* lets the Split / Full line bar stay in view */
   .global-mic-btn { position:absolute !important; }  /* the voice button stays at the top instead of covering that bar */
   #pzFab { display:none !important; }             /* the puzzle button would sit on the player */
@@ -96,6 +104,9 @@
 <div class="lr-player" id="lrPlayer" lang="en" hidden><div>
   <p class="lr-say" id="lrSay" aria-live="polite">Press Start, or tap any line</p>
   <div class="lr-turns" id="lrTurns" aria-hidden="true"></div>
+  <label class="lr-soft"><span>Repeat voice</span>
+    <input type="range" id="lrSoft" min="0" max="100" step="5" value="50">
+    <b id="lrSoftVal">50%</b></label>
   <div class="lr-ctl">
     <button type="button" id="lrPrev">Previous</button>
     <button type="button" id="lrPlay" class="main">Start</button>
@@ -106,7 +117,7 @@
 <div id="footer"></div>
 
 <script src="js/layout.js"></script>
-<script src="js/learn.js?v=2"></script>
+<script src="js/learn.js?v=3"></script>
 <script>
 window.addEventListener("DOMContentLoaded", () => {
   if (typeof loadLayout === "function") loadLayout();
