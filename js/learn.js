@@ -120,7 +120,7 @@ async function loadLearn() {
     UNITS = data.units; PAUSE = data.pause == null ? 0.5 : data.pause;
     lrDraw(data);
     const at = p ? UNITS.findIndex(x => x.no === p) : -1;
-    if (at > 0) lrGo(at, 0, false);
+    if (at > 0) lrGo(at, 0, false); else lrWarm();
   } catch (e) {
     console.error(e);
     lr$("lrTxt").innerHTML = '<div class="lr-msg" lang="en">This lesson could not be loaded. Please try again.</div>';
@@ -209,12 +209,63 @@ function lrAwake(on) {                                              // the scree
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && playing === "on") lrAwake(true); });
 
+/* Recordings are fetched ahead, from the moment the page opens, and kept on the phone
+   (Cache Storage), so pressing Start or tapping a line does not wait for the net.
+   A short section is fetched whole; a long one, the next few pasurams at a time. */
+const LEARN_CACHE = "learn-audio", LEARN_WHOLE = 15, LEARN_AHEAD = 5;
+const lrUrl = i => new URL(UNITS[i].src, LEARN_BASE).href;
+const coming = new Map(), held = new Map(), here = new Set();    // on the way / in memory / on the phone
+
+function lrBytes(i) {
+  if (held.has(i)) return Promise.resolve(held.get(i));
+  if (!coming.has(i)) coming.set(i, lrFetch(i).then(b => {
+    here.add(i); if (UNITS.length <= LEARN_WHOLE) held.set(i, b);
+    lrReady(); return b;
+  }).finally(() => coming.delete(i)));
+  return coming.get(i);
+}
+async function lrFetch(i) {
+  const url = lrUrl(i); let box = null;
+  try {
+    box = await caches.open(LEARN_CACHE);
+    const hit = await box.match(url); if (hit) return await hit.arrayBuffer();
+  } catch (e) { box = null; }                                    // private window: simply not kept
+  const r = await fetch(url); if (!r.ok) throw Error(r.status);
+  const b = await r.arrayBuffer();
+  if (box) try {
+    await box.delete(url, { ignoreSearch: true });               // an older cut of the same pasuram
+    await box.put(url, new Response(b.slice(0), { headers: { "content-type": "audio/mpeg" } }));
+  } catch (e) {}
+  return b;
+}
+let aheadRun = 0;
+async function lrAhead() {
+  const id = ++aheadRun, all = UNITS.length <= LEARN_WHOLE, n = all ? UNITS.length : LEARN_AHEAD + 1;
+  const list = [];
+  for (let d = 0; d < n; d++) { const i = all ? (u + d) % UNITS.length : u + d; if (i < UNITS.length && !here.has(i)) list.push(i); }
+  const work = async () => { while (list.length && id === aheadRun) { try { await lrBytes(list.shift()); } catch (e) {} } };
+  await Promise.all([work(), work()]);
+}
+function lrReady() {
+  if (UNITS.length > LEARN_WHOLE) return;
+  const n = here.size, t = UNITS.length;
+  lr$("lrReady").textContent = n < t ? `Getting the recordings ready: ${n} of ${t}` : "All recordings are ready ✓";
+}
+
+const lrDecoder = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);   // needs no tap
 function lrLoad(i) {
-  if (!bufs.has(i)) bufs.set(i, fetch(new URL(UNITS[i].src, LEARN_BASE)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })
-    .then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
-    .catch(e => { bufs.delete(i); throw e; }));
-  for (const j of bufs.keys()) if (j < i - 1 || j > i + 1) bufs.delete(j);     // a phone keeps three at most
-  return bufs.get(i);
+  if (!bufs.has(i)) {
+    const o = { buf: null };
+    o.p = lrBytes(i).then(b => new Promise((ok, no) => lrDecoder().decodeAudioData(b.slice(0), ok, no)))
+      .then(b => (o.buf = b)).catch(e => { bufs.delete(i); throw e; });
+    bufs.set(i, o);
+  }
+  for (const j of [...bufs.keys()]) if (j !== i && (j < u - 1 || j > u + 1)) bufs.delete(j);     // a phone keeps three at most
+  return bufs.get(i).p;
+}
+function lrWarm() {                                                // this pasuram and the next, ready to sound
+  lrLoad(u).then(() => { if (u + 1 < UNITS.length) return lrLoad(u + 1); }).catch(() => {});
+  lrAhead();
 }
 function lrSilence() { run++; if (src) { try { src.stop(); } catch (e) {} src = null; } }
 
@@ -225,12 +276,14 @@ async function lrStart() {
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}   // iPhone: also with the silent switch on
     ctx = new (window.AudioContext || window.webkitAudioContext)();
   }
-  ctx.resume(); playing = "on"; lr$("lrPlay").textContent = "Pause"; lrPaint("ach"); lrFollow(); lrPips(); lrSay("Loading…");
-  let buf;
-  try { buf = await lrLoad(u); }
+  ctx.resume(); playing = "on"; lr$("lrPlay").textContent = "Pause"; lrPaint("ach"); lrFollow(); lrPips();
+  const got = bufs.get(u);
+  let buf = got && got.buf;
+  if (!buf) lrSay("Loading…");
+  try { if (!buf) buf = await lrLoad(u); }
   catch (e) { if (id === run) { lrStop(); lrSay("The recording did not load. Press Start to try again."); } return; }
   if (id !== run) return;
-  if (u + 1 < UNITS.length) lrLoad(u + 1).catch(() => {});
+  if (k === 0 || !got) lrWarm();
   if (!lrParts().length) { lrStop(); lrSay("No recording for this choice"); return; }
   const [s, len] = lrParts()[k], n = lrReps();
   src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
@@ -260,7 +313,7 @@ function lrStop() { lrSilence(); playing = "idle"; lr$("lrPlay").textContent = "
 function lrGo(a, b, play) {
   u = a; k = b;
   if (play) { lrAwake(true); lrStart(); }
-  else { lrSilence(); playing = "idle"; lr$("lrPlay").textContent = "Start"; lrPaint("ach"); lrFollow(); lrPips(); lrSay("Press Start"); }
+  else { lrSilence(); playing = "idle"; lr$("lrPlay").textContent = "Start"; lrPaint("ach"); lrFollow(); lrPips(); lrSay("Press Start"); lrWarm(); }
 }
 function lrPlayPause() {
   if (playing === "on") { ctx.suspend(); playing = "paused"; lr$("lrPlay").textContent = "Continue"; lrAwake(false); }

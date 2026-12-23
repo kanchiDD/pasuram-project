@@ -29,6 +29,7 @@
   .lr-title .ta { font-size:18px; font-weight:800; line-height:1.4; }
   .lr-title .en { font-size:12px; font-weight:700; color:#7a4d00; }
 
+  .lr-ready { font-size:11px; color:#7a5a20; }
   .lr-nav { position:sticky; top:0; z-index:50; background:#fff; border-bottom:1.5px solid #d4a843; padding:8px 0; margin-bottom:14px; }
   .lr-mode { display:grid; grid-template-columns:1fr 1fr; border:2px solid var(--lr-brown); border-radius:12px; overflow:hidden; }
   .lr-mode button { border:0; background:#fff; min-height:44px; font-size:16px; font-weight:700; padding:5px; }
@@ -81,7 +82,7 @@
     <button type="button" id="lrBack">⬅ Back</button>
     <button type="button" id="lrHome">🏠 Home</button>
   </div>
-  <div class="lr-title"><div class="ta" id="lrName"></div><div class="en" lang="en">Learn (Santhai)</div></div>
+  <div class="lr-title"><div class="ta" id="lrName"></div><div class="en" lang="en">Learn (Santhai)</div><div class="lr-ready" id="lrReady" lang="en"></div></div>
   <div class="lr-nav" id="lrNav" hidden>
     <div class="lr-mode" id="lrMode" lang="en">
       <button type="button" data-m="split" aria-pressed="true">Split</button>
@@ -105,7 +106,7 @@
 <div id="footer"></div>
 
 <script src="js/layout.js"></script>
-<script src="js/learn.js?v=1"></script>
+<script src="js/learn.js?v=2"></script>
 <script>
 window.addEventListener("DOMContentLoaded", () => {
   if (typeof loadLayout === "function") loadLayout();
