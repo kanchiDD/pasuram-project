@@ -34,13 +34,33 @@ function lrScript() {
 const lrPlain = s => String(s || "").replace(/[\u200b-\u200d\ufeff⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "").replace(/\s+/g, " ").trim();
 const lrShown = s => String(s || "").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "").replace(/\s+/g, " ").trim();
 
+// The eight scripts of the site, each shown by a letter of its own.
+const LEARN_SCRIPTS = [["ta", "த", "தமிழ்"], ["te", "తె", "తెలుగు"], ["kn", "ಕ", "ಕನ್ನಡ"], ["ml", "മ", "മലയാളം"],
+                       ["deva", "अ", "देवनागरी"], ["gu", "ગુ", "ગુજરાતી"], ["bn", "বা", "বাংলা"], ["iast", "Aa", "Roman"]];
+let LESSON = null;                                                 // the lesson in Tamil, as published
+let TEXTS = {};                                                    // its words in the other scripts, as they are fetched
+let tamilText = null;                                              // the site's Tamil texts, fetched once
+
+const lrJson = url => fetch(url).then(r => { if (!r.ok) throw Error("text " + r.status); return r.json(); });
+async function lrText(script) {
+  if (TEXTS[script]) return TEXTS[script];
+  const d = JSON.parse(JSON.stringify(LESSON));
+  await lrConvert(d, script);
+  return TEXTS[script] = { name: d.name, units: d.units.map(x => ({ lines: x.lines, heads: x.heads, title: x.title })) };
+}
+// puts the words of one script on the lesson; marks and recordings stay the same
+function lrDress(t) {
+  t = t || LESSON;
+  UNITS.forEach((x, i) => { x.lines = t.units[i].lines; x.heads = t.units[i].heads; x.title = t.units[i].title; });
+  return t.name;
+}
+
 // Tamil line → the same line in the reader's script, taken from the site's own texts.
 async function lrConvert(data, script) {
   const q = "section_id=" + data.section;
-  const j = url => fetch(url).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
-  const [pt, tt, px, tx] = await Promise.all([
-    j(LEARN_API + "pasuram?" + q), j(LEARN_API + "thaniyan?" + q),
-    j(LEARN_I18N + "pasuram?" + q + "&script=" + script), j(LEARN_I18N + "thaniyan?" + q + "&script=" + script)]);
+  if (!tamilText) tamilText = Promise.all([lrJson(LEARN_API + "pasuram?" + q), lrJson(LEARN_API + "thaniyan?" + q)]).catch(e => { tamilText = null; throw e; });
+  const [[pt, tt], px, tx] = await Promise.all([tamilText,
+    lrJson(LEARN_I18N + "pasuram?" + q + "&script=" + script), lrJson(LEARN_I18N + "thaniyan?" + q + "&script=" + script)]);
   const map = new Map();
   pt.forEach((p, i) => {
     const x = px[i]; if (!x || x.global_no !== p.global_no) return;
@@ -121,6 +141,7 @@ function lrNet(url, opt, ms) {                                     // a fetch th
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 6000);
   return fetch(url, Object.assign({ signal: c.signal }, opt)).finally(() => clearTimeout(t));
 }
+const lrSame = kept => JSON.stringify(kept.tamil) === JSON.stringify(LESSON);
 const lrKeptUrl = s => LEARN_BASE + "saved/" + s;
 async function lrKept(s) {
   try { const r = await (await caches.open(LEARN_KEPT)).match(lrKeptUrl(s)); return r ? await r.json() : null; } catch (e) { return null; }
@@ -128,7 +149,7 @@ async function lrKept(s) {
 async function lrAllKept() {
   try {
     const box = await caches.open(LEARN_KEPT), all = [];
-    for (const q of await box.keys()) { const d = await (await box.match(q)).json(); all.push({ id: d.tamil.section, name: d.shown.name }); }
+    for (const q of await box.keys()) { const d = await (await box.match(q)).json(); const t = (d.texts || {})[lrScript()] || d.tamil; all.push({ id: d.tamil.section, name: t.name }); }
     return all.sort((a, b) => a.id - b.id);
   } catch (e) { return []; }
 }
@@ -139,7 +160,7 @@ async function lrClean() {
     for (const q of await box.keys()) if (!now.has(q.url) && mine.has(q.url.split("?")[0])) await box.delete(q);
   } catch (e) {}
 }
-async function lrSave(s, data, tamil, sc, tell) {
+async function lrSave(s, tell) {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await navigator.serviceWorker.register("/learn-sw.js", { scope: "/learn" });
   const shell = await caches.open("learn-shell");
@@ -166,18 +187,23 @@ async function lrSave(s, data, tamil, sc, tell) {
     }
   }));
   // the lesson goes in last: it counts as saved only when all the rest is there
-  await (await caches.open(LEARN_KEPT)).put(lrKeptUrl(s), new Response(JSON.stringify({ script: sc, shown: data, tamil })));
+  // with its words in all the scripts, so that the language can be changed without internet too.
+  TEXTS = Object.assign({}, tell ? TEXTS : {});
+  for (const x of LEARN_SCRIPTS) if (x[0] !== "ta") await lrText(x[0]);
+  await (await caches.open(LEARN_KEPT)).put(lrKeptUrl(s), new Response(JSON.stringify({ v: 2, at: Date.now(), tamil: LESSON, texts: TEXTS })));
 }
-function lrOffline(s, data, tamil, sc, kept) {
+function lrOffline(s, kept) {
   if (!("serviceWorker" in navigator) || !window.caches || !window.isSecureContext) return;
   const b = lr$("lrSave"), rm = lr$("lrUnsave"); let busy = false;
   const show = on => { b.hidden = false; b.disabled = on; rm.hidden = !on; b.textContent = on ? "Saved for offline ✓" : "⬇ Save for offline"; };
   show(!!kept);
-  if (kept && !fromPhone) lrSave(s, data, tamil, sc).then(lrClean).catch(() => {});       // renew the saved copy quietly
+  if (kept && !fromPhone) {                                        // renew the saved copy quietly: when the lesson changed, or once a week
+    if (kept.v !== 2 || !lrSame(kept) || Date.now() - kept.at > 7 * 864e5) lrSave(s).then(lrClean).catch(() => {});
+  }
   else if (!kept) lrClean();
   b.onclick = async () => {
     if (busy) return; busy = true; b.textContent = "Saving…";
-    try { await lrSave(s, data, tamil, sc, n => { b.textContent = `Saving… ${n} of ${UNITS.length}`; }); await lrClean(); show(true); }
+    try { await lrSave(s, n => { b.textContent = `Saving… ${n} of ${UNITS.length}`; }); await lrClean(); show(true); }
     catch (e) { console.error(e); show(false); b.textContent = e && e.name === "QuotaExceededError" ? "No space on the phone" : "Not saved. Tap to try again"; lrSay("Not saved: " + String(e && e.message || e).slice(0, 140), "note"); }
     busy = false;
   };
@@ -202,17 +228,16 @@ async function loadLearn() {
   try {
     if (!s) { await lrList(); return; }
     const kept = await lrKept(s), sc = lrScript();
-    let data = null;
     try {
       const res = await lrNet(LEARN_BASE + s + "/data.json", { cache: "no-cache" }, kept ? 6000 : 0);
       if (!res.ok) throw Error(res.status);
-      data = await res.json();
-    } catch (e) { if (!kept) throw e; data = kept.script === sc ? kept.shown : kept.tamil; fromPhone = true; }
-    const tamil = JSON.stringify(data);
-    await Promise.all([lrLoadDay(), sc && !fromPhone ? lrConvert(data, sc)
-      .catch(e => { console.warn("Learn: text stays in Tamil", e); if (kept && kept.script === sc && JSON.stringify(kept.tamil) === tamil) data = kept.shown; }) : null]);
-    UNITS = data.units; PAUSE = data.pause == null ? 0.5 : data.pause;
-    lrDraw(data); lrOffline(s, data, JSON.parse(tamil), sc, kept);
+      LESSON = await res.json();
+    } catch (e) { if (!kept) throw e; LESSON = kept.tamil; fromPhone = true; }
+    if (kept && kept.texts && lrSame(kept)) TEXTS = kept.texts;
+    const [, text] = await Promise.all([lrLoadDay(), sc ? lrText(sc).catch(e => { console.warn("Learn: text stays in Tamil", e); return null; }) : null]);
+    UNITS = LESSON.units.map(x => Object.assign({}, x)); PAUSE = LESSON.pause == null ? 0.5 : LESSON.pause;
+    const name = lrDress(text);
+    lrDraw(name, sc && !text ? "" : sc); lrLangs(sc && !text ? "" : sc); lrOffline(s, kept);
     const at = p ? UNITS.findIndex(x => x.no === p) : -1;
     if (at > 0) lrGo(at, 0, false); else lrWarm();
   } catch (e) {
@@ -239,9 +264,11 @@ const lrParts  = () => UNITS[u][mode];
 const lrLineOf = (q, m, i) => Math.max(0, m === "full" ? q.fullOf.indexOf(i) : q.lines.findIndex(l => l.some(w => w[1] === i)));
 const lrReps   = () => UNITS[u].reps[lrLineOf(UNITS[u], mode, k)];
 
-function lrDraw(data) {
-  lr$("lrName").textContent = data.name;
-  document.title = data.name + " – Learn";
+// the words only: also used when the language is changed, in the middle of playing too
+function lrWords(name, sc) {
+  lr$("lrName").textContent = name;
+  document.title = name + " – Learn";
+  lr$("lrTxt").lang = lr$("lrName").lang = { deva: "sa", iast: "ta-Latn" }[sc] || sc || "ta";
   const span = (ui, li, w) => `<span class="lr-p" role="button" tabindex="0" data-u="${ui}" data-split="${w[1]}" data-full="${UNITS[ui].fullOf[li]}">${lrEsc(w[0])}</span>`;
   lr$("lrTxt").innerHTML = UNITS.map((q, ui) => {
     const L = q.lines.map((l, li) => {
@@ -253,7 +280,35 @@ function lrDraw(data) {
     const top = q.no ? `<div class="lr-no"><span>${q.no}</span><span>${lrEsc(q.local)}</span></div>` : `<div class="lr-c lr-t">${lrEsc(q.title)}</div>`;
     return `<section class="lr-box${q.no ? "" : " th"}">${top}${L}</section>`;
   }).join("");
-  lr$("lrIdx").innerHTML = UNITS.map((q, i) => `<button type="button" data-i="${i}">${q.no ? lrEsc(q.local || q.no) : lrScript() ? "Thaniyan" : "தனியன்"}</button>`).join("");
+  lr$("lrIdx").innerHTML = UNITS.map((q, i) => `<button type="button" data-i="${i}">${q.no ? lrEsc(q.local || q.no) : sc ? "Thaniyan" : "தனியன்"}</button>`).join("");
+  lr$("lrIdx").children[u].classList.add("on");
+  lrPaint(painted); lrFit();
+}
+
+function lrLangs(sc) {
+  const box = lr$("lrLang"), cur = sc || "ta";
+  box.innerHTML = LEARN_SCRIPTS.map(x => `<button type="button" data-sc="${x[0]}" aria-pressed="${x[0] === cur}" aria-label="${x[2]}" title="${x[2]}">${x[1]}</button>`).join("");
+  box.hidden = false;
+  box.onclick = async e => {
+    const b = e.target.closest("button"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    const c = b.dataset.sc === "ta" ? "" : b.dataset.sc;
+    box.dataset.want = b.dataset.sc; b.classList.add("wait");
+    let t = null;
+    try { t = c ? await lrText(c) : LESSON; } catch (err) { console.warn(err); }
+    b.classList.remove("wait");
+    if (box.dataset.want !== b.dataset.sc) return;                    // another one was tapped meanwhile
+    if (!t) { lrSay("This language needs internet", "note"); return; }
+    try { if (c) localStorage.setItem("script", c); else localStorage.removeItem("script"); } catch (err) {}   // the same choice as the Tree page
+    [...box.children].forEach(x => x.setAttribute("aria-pressed", x === b));
+    const mid = document.querySelector(`.lr-p[data-u="${u}"][data-${mode}="${k}"]`), was = mid && mid.getBoundingClientRect().top;
+    lrWords(lrDress(t), c);
+    const now = document.querySelector(`.lr-p[data-u="${u}"][data-${mode}="${k}"]`);
+    if (painted && now && was > 0 && was < innerHeight - 235) scrollBy(0, now.getBoundingClientRect().top - was);     // the line being recited stays where it was
+  };
+}
+
+function lrDraw(name, sc) {
+  lrWords(name, sc);
   lr$("lrNav").hidden = false; lr$("lrPlayer").hidden = false; document.body.classList.add("lr-on");
 
   lr$("lrPlay").onclick = lrPlayPause;
@@ -270,7 +325,7 @@ function lrDraw(data) {
   addEventListener("load", lrFit);
   if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(lrFit)).observe(lr$("lrTxt"));   // phone turned, or the Tamil font arrived late
   addEventListener("pagehide", lrStop);
-  lrPips(); lr$("lrIdx").children[0].classList.add("on");
+  lrPips();
 }
 
 // one line of the text per row: all lines shrink together until the longest fits the phone
@@ -283,7 +338,9 @@ function lrFit() {
   box.classList.toggle("wrap", f < 13.5);
 }
 
+let painted;
 function lrPaint(who) {
+  painted = who;
   document.querySelectorAll(".lr-p.ach,.lr-p.you").forEach(e => e.classList.remove("ach", "you"));
   if (who) document.querySelectorAll(`.lr-p[data-u="${u}"][data-${mode}="${k}"]`).forEach(e => e.classList.add(who));
 }

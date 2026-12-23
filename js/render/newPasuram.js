@@ -12,6 +12,7 @@ import { renderMadal, renderKootrirukkai } from "./newSpecial.js";
 import { isAdivaravu } from "../utils/displayTags.js";
 import { sectionTitle } from "../utils/contentStrings.js";
 import { lifeStorySlot, fillLifeStoryCards } from "./lifeStoryCards.js";
+import { learnSlot } from "./learnButton.js";
 
 
 export function renderPasuram(displayMapOverride, sectionClosingOverride) {
@@ -141,9 +142,12 @@ if (state.kootrirukkaiData) {
       if (p.has_audio) queue.push(PASURAM_URL(p.global_no));
     }
 
+    // Learn (santhai) sits beside Play All, only where a lesson has been published
+    html += '<div style="display:flex;justify-content:center;align-items:center">';
     if (queue.length > 0) {
       html += sectionQueueBtn("ga-sec-" + (state.selectedSectionId || "x"), queue);
     }
+    html += learnSlot(state.selectedSectionId, state.pasuramData, !state.selectedThirumozhiId && !_singlePasuram) + '</div>';
   }
 
   /* ================= SECTION DISPLAY ================= */
