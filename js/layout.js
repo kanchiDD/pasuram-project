@@ -187,3 +187,93 @@ function initPuzzleFab() {
   s.setAttribute('data-pasuram-notes', '1');
   document.head.appendChild(s);
 })();
+
+/* ================= AUTO REFRESH AFTER A PUSH ================= */
+/* A page left open in the background never sees a new push. When the      */
+/* reader comes back, the files this page is made of are compared with the */
+/* site's (only their fingerprints travel, not the files). If one changed: */
+/*   away 3 hours or more, and nothing going on  → the page refreshes      */
+/*   otherwise                                   → a small "Refresh" bar   */
+/* Never while sound plays, a lesson runs, the microphone was used or      */
+/* something is typed; and only the bar on pages where a place could be    */
+/* lost (recital, ghoshti, puzzle ...). No push step or setting is needed. */
+(function autoRefresh() {
+  const AWAY = 3 * 3600e3, GAP = 10 * 60e3, ONLY_BAR = /^\/(recital|recital-setup|ghoshti|puzzle|ramanama|register|spinner|update-acharya)/i;
+  if (window.top !== window || !window.fetch) return;
+
+  /* what is going on in the page */
+  const sounds = new Set(); let mic = false;
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { sounds.add(this); return play.apply(this, arguments); };
+  const md = navigator.mediaDevices;
+  if (md && md.getUserMedia) { const g = md.getUserMedia.bind(md); md.getUserMedia = c => { mic = true; return g(c); }; }
+  function busy() {
+    for (const a of sounds) { if (a.paused || a.ended) sounds.delete(a); else return true; }
+    if (mic) return true;
+    try { if (typeof lrStop === "function" && playing !== "idle") return true; } catch (e) {}     /* the Learn page */
+    return [...document.querySelectorAll("textarea, input")].some(i =>
+      !/^(range|checkbox|radio|hidden|button|submit|color)$/.test(i.type) && i.value !== i.defaultValue);
+  }
+
+  /* fingerprints: file → mark, as this page was loaded */
+  let marks = null, last = 0, awayFrom = 0, looking = false, found = false;
+  async function mark(url, cache) {
+    const r = await fetch(url, { cache: cache });
+    if (!r.ok) return null;
+    const tag = r.headers.get("etag");
+    if (tag) return tag.replace(/^W\//, "");
+    if (/\.(js|css)$/.test(url.split("?")[0])) return null;
+    const t = await r.text(); let h = 0;
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return t.length + ":" + h;
+  }
+  async function marksOf(urls, cache) {
+    const out = new Map(), q = [...urls];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (q.length) { const u = q.shift(); try { const m = await mark(u, cache); if (m) out.set(u, m); } catch (e) {} }
+    }));
+    return out;
+  }
+  function files() {
+    const own = performance.getEntriesByType("resource").map(r => r.name)
+      .filter(u => u.startsWith(location.origin + "/") && /\.(js|css|html)$/.test(u.split("?")[0]) && !/service-worker|-sw\.js/.test(u));
+    return new Set([location.href.split("#")[0], ...own]);
+  }
+  window.addEventListener("load", () => setTimeout(async () => { marks = await marksOf(files(), "force-cache"); last = Date.now(); }, 5000));
+
+  async function look(away) {
+    if (found) { act(away); return; }
+    if (!marks || looking || Date.now() - last < GAP || navigator.onLine === false) return;
+    looking = true; last = Date.now();
+    try {
+      const now = await marksOf(marks.keys(), "no-cache");
+      for (const [u, m] of now) if (marks.get(u) !== m) { found = true; break; }
+    } finally { looking = false; }
+    if (found) act(away);
+  }
+  function act(away) {
+    if (busy()) { setTimeout(() => act(0), 60e3); return; }          /* wait till it is over, then only the bar */
+    if (away >= AWAY && !ONLY_BAR.test(location.pathname)) {
+      let t = 0; try { t = +sessionStorage.getItem("arRefreshed") || 0; } catch (e) {}
+      if (Date.now() - t > GAP) { try { sessionStorage.setItem("arRefreshed", Date.now()); } catch (e) {} location.reload(); return; }
+    }
+    bar();
+  }
+  function bar() {
+    if (document.getElementById("arBar")) return;
+    const b = document.createElement("div");
+    b.id = "arBar"; b.lang = "en"; b.setAttribute("role", "status");
+    b.style.cssText = "position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:8px;width:max-content;max-width:94vw;box-sizing:border-box;background:#4a2c00;color:#fff;border-radius:12px;padding:6px 6px 6px 14px;font:600 14px Arial,sans-serif;box-shadow:0 3px 14px #0006";
+    b.innerHTML = '<span style="white-space:nowrap">New version is ready</span><button type="button" style="min-height:40px;border:0;border-radius:9px;background:#f5c242;color:#2a1a00;font:700 14px Arial,sans-serif;padding:0 16px;cursor:pointer">Refresh</button><button type="button" aria-label="Later" style="min-width:40px;min-height:40px;border:0;background:none;color:#fff;font-size:18px;cursor:pointer">\u2715</button>';
+    b.children[1].onclick = () => location.reload();
+    b.children[2].onclick = () => b.remove();
+    document.body.appendChild(b);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { awayFrom = Date.now(); return; }
+    look(awayFrom ? Date.now() - awayFrom : 0);
+  });
+  window.addEventListener("pageshow", e => { if (e.persisted) look(awayFrom ? Date.now() - awayFrom : 0); });
+  setInterval(() => { if (!document.hidden && !document.getElementById("arBar")) look(0); }, 30 * 60e3);
+})();
