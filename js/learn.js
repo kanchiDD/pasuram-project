@@ -74,21 +74,26 @@ async function lrConvert(data, script) {
    The same rule as the site's Play buttons (js/render/globalAudio.js):
    thaniyans always; pasurams of the 4000 only outside Anadhyayana, except
    Thiruppavai and Thiruppalliyezhuchi in Margazhi; Ithara Prabandham by sect. */
-let lrDay = { active: false, margazhi: false };
-function lrLoadDay() {
+let lrDay = { active: false, margazhi: false, unknown: false };
+const lrYmd = n => n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+async function lrLoadDay() {
   let d = "";
   try { d = new URLSearchParams(location.search).get("anadhi_test") || ""; } catch (e) {}
-  d = d || lrGet("anadhi_test");
-  if (!d) {
-    const n = new Date();
-    d = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
-  }
-  return fetch(LEARN_CAL + d).then(r => r.ok ? r.json() : null)
-    .then(p => { if (p) lrDay = { active: p.is_anadhyayana === 1, margazhi: p.is_margazhi === 1 }; })
-    .catch(() => {});
+  d = d || lrGet("anadhi_test") || lrYmd(new Date());
+  let v = null;
+  try { v = await lrAskDay(d); } catch (e) { v = lrDays()[d] || null; }       // no net: the dates saved with the lesson
+  lrDay = v ? { active: v[0] === 1, margazhi: v[1] === 1, unknown: false } : { active: false, margazhi: false, unknown: fromPhone };
 }
+async function lrAskDay(d) {
+  const r = await lrNet(LEARN_CAL + d);
+  if (r.status === 404) return [0, 0];
+  if (!r.ok) throw Error(r.status);
+  const p = await r.json(); return [p.is_anadhyayana === 1 ? 1 : 0, p.is_margazhi === 1 ? 1 : 0];
+}
+function lrDays() { try { return JSON.parse(lrGet("learnDays")) || {}; } catch (e) { return {}; } }
 function lrAllowed(un) {
   const no = un.no;
+  if (no && lrDay.unknown) return false;
   if (!no || !lrDay.active) return true;
   if (lrDay.margazhi && ((no >= 474 && no <= 503) || (no >= 917 && no <= 926))) return true;
   if (no < 25001) return false;
@@ -96,9 +101,91 @@ function lrAllowed(un) {
   if ((lrGet("sect") || "T").toUpperCase() !== "V") return p === "T";
   return p === "V" || (p === "VM" && lrGet("subsect").toLowerCase() === "madam");
 }
-const lrNotice = () => lrDay.margazhi
+const lrNotice = () => lrDay.unknown
+  ? "🙏 Adiyen, please open this page once with internet, to check the Anadhyayana Kalam dates."
+  : lrDay.margazhi
   ? "🙏 Adiyen, during Anadhyayana Kalam we can play Ithara Prabandham, and in Margazhi, Thiruppavai and Thiruppalliyezhuchi."
   : "🙏 Adiyen, during Anadhyayana Kalam we can play only Ithara Prabandham.";
+
+/* ================= SAVED FOR OFFLINE =================
+   "Save for offline" keeps on the phone: the lesson, all its recordings, the page itself
+   (learn-sw.js opens it without internet) and the Anadhyayana dates of the next 60 days.
+   With internet, the newest lesson is always fetched and the saved copy is renewed. */
+const LEARN_KEPT = "learn-lessons", LEARN_DAYS = 60;
+const LEARN_SHELL = ["/learn", "/css/main.css", "/js/layout.js", "/js/learn.js", "/js/pasuramNotes.js",
+                     "/components/header.html", "/components/footer.html", "/assets/images/vaishnava_transparent.png"];
+let fromPhone = false;                                             // this time the lesson came from the phone
+
+function lrNet(url, opt, ms) {                                     // a fetch that does not wait for ever
+  if (ms === 0) return fetch(url, opt);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 6000);
+  return fetch(url, Object.assign({ signal: c.signal }, opt)).finally(() => clearTimeout(t));
+}
+const lrKeptUrl = s => LEARN_BASE + "saved/" + s;
+async function lrKept(s) {
+  try { const r = await (await caches.open(LEARN_KEPT)).match(lrKeptUrl(s)); return r ? await r.json() : null; } catch (e) { return null; }
+}
+async function lrAllKept() {
+  try {
+    const box = await caches.open(LEARN_KEPT), all = [];
+    for (const q of await box.keys()) { const d = await (await box.match(q)).json(); all.push({ id: d.tamil.section, name: d.shown.name }); }
+    return all.sort((a, b) => a.id - b.id);
+  } catch (e) { return []; }
+}
+// throws away recordings of this section that the lesson no longer uses
+async function lrClean() {
+  try {
+    const box = await caches.open("learn-audio"), now = new Set(UNITS.map((_, i) => lrUrl(i))), mine = new Set([...now].map(x => x.split("?")[0]));
+    for (const q of await box.keys()) if (!now.has(q.url) && mine.has(q.url.split("?")[0])) await box.delete(q);
+  } catch (e) {}
+}
+async function lrSave(s, data, tamil, sc, tell) {
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  await navigator.serviceWorker.register("/learn-sw.js", { scope: "/learn" });
+  const shell = await caches.open("learn-shell");
+  for (const p of LEARN_SHELL) {
+    const r = await fetch(p, { cache: "no-cache" });
+    if (!r.ok || r.redirected) throw Error(p);
+    await shell.put(p, r);
+  }
+  const t = new Date(), ask = [], old = lrDays(), enough = !tell && old[lrYmd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 45))];
+  const days = enough ? old : {};
+  for (let i = 0; !enough && i < LEARN_DAYS; i++) ask.push(lrYmd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)));
+  await Promise.all(Array.from({ length: 6 }, async () => { while (ask.length) { const d = ask.shift(); days[d] = await lrAskDay(d).catch(() => lrAskDay(d)); } }));
+  localStorage.setItem("learnDays", JSON.stringify(days));
+  const box = await caches.open("learn-audio"), todo = UNITS.map((_, i) => i); let n = 0;
+  await Promise.all([0, 1].map(async () => {
+    while (todo.length) {
+      const i = todo.shift(), url = lrUrl(i);
+      if (!await box.match(url)) {
+        const r = await fetch(url); if (!r.ok) throw Error(r.status);
+        await box.put(url, new Response(await r.arrayBuffer(), { headers: { "content-type": "audio/mpeg" } }));   // fails when the phone is full
+      }
+      n++; if (tell) tell(n);
+    }
+  }));
+  // the lesson goes in last: it counts as saved only when all the rest is there
+  await (await caches.open(LEARN_KEPT)).put(lrKeptUrl(s), new Response(JSON.stringify({ script: sc, shown: data, tamil })));
+}
+function lrOffline(s, data, tamil, sc, kept) {
+  if (!("serviceWorker" in navigator) || !window.caches || !window.isSecureContext) return;
+  const b = lr$("lrSave"), rm = lr$("lrUnsave"); let busy = false;
+  const show = on => { b.hidden = false; b.disabled = on; rm.hidden = !on; b.textContent = on ? "Saved for offline ✓" : "⬇ Save for offline"; };
+  show(!!kept);
+  if (kept && !fromPhone) lrSave(s, data, tamil, sc).then(lrClean).catch(() => {});       // renew the saved copy quietly
+  else if (!kept) lrClean();
+  b.onclick = async () => {
+    if (busy) return; busy = true; b.textContent = "Saving…";
+    try { await lrSave(s, data, tamil, sc, n => { b.textContent = `Saving… ${n} of ${UNITS.length}`; }); await lrClean(); show(true); }
+    catch (e) { console.error(e); show(false); b.textContent = e && e.name === "QuotaExceededError" ? "No space on the phone" : "Not saved. Tap to try again"; }
+    busy = false;
+  };
+  rm.onclick = async () => {
+    if (!confirm("Remove this lesson from the phone?")) return;
+    try { await (await caches.open(LEARN_KEPT)).delete(lrKeptUrl(s)); const box = await caches.open("learn-audio"); for (let i = 0; i < UNITS.length; i++) await box.delete(lrUrl(i)); } catch (e) {}
+    show(false);
+  };
+}
 
 /* ================= PAGE ================= */
 async function loadLearn() {
@@ -113,13 +200,18 @@ async function loadLearn() {
   };
   try {
     if (!s) { await lrList(); return; }
-    const res = await fetch(LEARN_BASE + s + "/data.json", { cache: "no-cache" });
-    if (!res.ok) throw Error(res.status);
-    const data = await res.json();
-    const sc = lrScript();
-    await Promise.all([lrLoadDay(), sc ? lrConvert(data, sc).catch(e => console.warn("Learn: text stays in Tamil", e)) : null]);
+    const kept = await lrKept(s), sc = lrScript();
+    let data = null;
+    try {
+      const res = await lrNet(LEARN_BASE + s + "/data.json", { cache: "no-cache" }, kept ? 6000 : 0);
+      if (!res.ok) throw Error(res.status);
+      data = await res.json();
+    } catch (e) { if (!kept) throw e; data = kept.script === sc ? kept.shown : kept.tamil; fromPhone = true; }
+    const tamil = JSON.stringify(data);
+    await Promise.all([lrLoadDay(), sc && !fromPhone ? lrConvert(data, sc)
+      .catch(e => { console.warn("Learn: text stays in Tamil", e); if (kept && kept.script === sc && JSON.stringify(kept.tamil) === tamil) data = kept.shown; }) : null]);
     UNITS = data.units; PAUSE = data.pause == null ? 0.5 : data.pause;
-    lrDraw(data);
+    lrDraw(data); lrOffline(s, data, JSON.parse(tamil), sc, kept);
     const at = p ? UNITS.findIndex(x => x.no === p) : -1;
     if (at > 0) lrGo(at, 0, false); else lrWarm();
   } catch (e) {
@@ -129,9 +221,14 @@ async function loadLearn() {
 }
 
 async function lrList() {
-  const res = await fetch(LEARN_BASE + "index.json", { cache: "no-cache" });
-  if (!res.ok) throw Error(res.status);
-  const list = (await res.json()).sections || [];
+  let list;
+  try {
+    const res = await lrNet(LEARN_BASE + "index.json", { cache: "no-cache" });
+    if (!res.ok) throw Error(res.status);
+    list = (await res.json()).sections || [];
+  } catch (e) {                                                   // no net: the lessons saved on this phone
+    list = await lrAllKept(); if (!list.length) throw e;
+  }
   lr$("lrName").textContent = "arulicheyal.org";
   lr$("lrTxt").innerHTML = '<div class="lr-list">' + list.map(x =>
     `<a href="learn.html?s=${Number(x.id)}"><span>${lrEsc(x.name)}</span><span>›</span></a>`).join("") + "</div>";
@@ -235,7 +332,6 @@ async function lrFetch(i) {
   const r = await fetch(url); if (!r.ok) throw Error(r.status);
   const b = await r.arrayBuffer();
   if (box) try {
-    await box.delete(url, { ignoreSearch: true });               // an older cut of the same pasuram
     await box.put(url, new Response(b.slice(0), { headers: { "content-type": "audio/mpeg" } }));
   } catch (e) {}
   return b;

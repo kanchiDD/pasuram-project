@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#f5c242">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,6 +28,10 @@
   .lr-title .ta { font-size:18px; font-weight:800; line-height:1.4; }
   .lr-title .en { font-size:12px; font-weight:700; color:#7a4d00; }
 
+  .lr-keep { display:flex; justify-content:center; gap:8px; margin-top:6px; }
+  .lr-keep button { min-height:40px; border:1.5px solid var(--lr-brown); border-radius:20px; background:#fff; color:var(--lr-brown); font-size:14px; font-weight:700; padding:4px 16px; }
+  .lr-keep button:disabled { border-color:#3f9a49; color:var(--lr-youd); opacity:1; cursor:default; }
+  .lr-keep #lrUnsave { border-color:transparent; font-weight:400; text-decoration:underline; padding:4px 8px; }
   .lr-ready { font-size:11px; color:#7a5a20; }
   .lr-nav { position:sticky; top:0; z-index:50; background:#fff; border-bottom:1.5px solid #d4a843; padding:8px 0; margin-bottom:14px; }
   .lr-mode { display:grid; grid-template-columns:1fr 1fr; border:2px solid var(--lr-brown); border-radius:12px; overflow:hidden; }
@@ -90,7 +93,8 @@
     <button type="button" id="lrBack">⬅ Back</button>
     <button type="button" id="lrHome">🏠 Home</button>
   </div>
-  <div class="lr-title"><div class="ta" id="lrName"></div><div class="en" lang="en">Learn (Santhai)</div><div class="lr-ready" id="lrReady" lang="en"></div></div>
+  <div class="lr-title"><div class="ta" id="lrName"></div><div class="en" lang="en">Learn (Santhai)</div><div class="lr-ready" id="lrReady" lang="en"></div>
+    <div class="lr-keep" lang="en"><button type="button" id="lrSave" hidden></button><button type="button" id="lrUnsave" hidden>Remove</button></div></div>
   <div class="lr-nav" id="lrNav" hidden>
     <div class="lr-mode" id="lrMode" lang="en">
       <button type="button" data-m="split" aria-pressed="true">Split</button>
@@ -117,7 +121,7 @@
 <div id="footer"></div>
 
 <script src="js/layout.js"></script>
-<script src="js/learn.js?v=3"></script>
+<script src="js/learn.js?v=4"></script>
 <script>
 window.addEventListener("DOMContentLoaded", () => {
   if (typeof loadLayout === "function") loadLayout();
