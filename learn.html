@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f5c242">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arulicheyal">
+<link rel="apple-touch-icon" href="/assets/icons/icon-152x152.png">
+<title>Learn (Santhai)</title>
+
+<link rel="stylesheet" href="/css/main.css?v=861">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root { --lr-brown:#4a2c00; --lr-gold:#b38b2e; --lr-ach:#ffb557; --lr-achd:#a84c00; --lr-you:#b9e6ad; --lr-youd:#1d6b2a; }
+  body { background:#fff; color:#2a1a00; font-family:"Noto Sans Tamil",Latha,sans-serif; }
+  .lr-wrap, .lr-wrap *, .lr-player, .lr-player * { box-sizing:border-box; min-width:0; }
+  .lr-wrap button, .lr-player button { font-family:inherit; color:inherit; cursor:pointer; }
+  .lr-wrap [hidden], .lr-player[hidden] { display:none !important; }
+  .lr-wrap :focus-visible, .lr-player :focus-visible { outline:3px solid #1d5fd0; outline-offset:2px; }
+
+  .lr-wrap { max-width:680px; margin:0 auto; padding:8px 12px 24px; }
+  .lr-topbar { display:flex; justify-content:space-between; align-items:center; padding:6px 2px 10px; }
+  .lr-topbar button { background:none; border:1px solid #c8a84b; color:#7a4d00; border-radius:16px; padding:6px 14px; font-size:13px; }
+  .lr-title { text-align:center; color:var(--lr-brown); padding:8px 4px 10px; border-top:2px solid #C9A84C; border-bottom:2px solid #C9A84C; }
+  .lr-title .ta { font-size:18px; font-weight:800; line-height:1.4; }
+  .lr-title .en { font-size:12px; font-weight:700; color:#7a4d00; }
+
+  .lr-nav { position:sticky; top:0; z-index:50; background:#fff; border-bottom:1.5px solid #d4a843; padding:8px 0; margin-bottom:14px; }
+  .lr-mode { display:grid; grid-template-columns:1fr 1fr; border:2px solid var(--lr-brown); border-radius:12px; overflow:hidden; }
+  .lr-mode button { border:0; background:#fff; min-height:44px; font-size:16px; font-weight:700; padding:5px; }
+  .lr-mode button[aria-pressed=true] { background:var(--lr-brown); color:#fff; }
+  .lr-idx { display:flex; gap:6px; overflow-x:auto; padding:8px 2px 2px; scrollbar-width:none; position:relative; }
+  .lr-idx::-webkit-scrollbar { display:none; }
+  .lr-idx button { flex:1 0 auto; min-width:44px; height:44px; border:1.5px solid #d4a843; border-radius:10px; background:#fffdf7; font-size:15px; font-weight:700; padding:0 8px; white-space:nowrap; }
+  .lr-idx button.on { background:#f5c242; }
+
+  .lr-box { border:3px double var(--lr-gold); border-radius:8px; padding:10px 12px; margin:0 0 14px; }
+  .lr-box.th { background:#fffdf7; }
+  .lr-c { text-align:center; } .lr-t { font-weight:700; color:var(--lr-brown); font-size:16px; } .lr-s { color:#7a5a20; font-size:14px; line-height:1.7; }
+  .lr-no { display:flex; justify-content:space-between; font-weight:700; color:var(--lr-brown); font-size:15px; }
+  .lr-ln { font-size:var(--lf,16px); line-height:2.1; white-space:nowrap; text-align:left; }
+  .lr-txt.wrap .lr-ln { white-space:normal; }
+  .lr-gap { height:10px; }
+  .lr-p { border-radius:6px; padding:3px 2px; cursor:pointer; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .lr-p.ach { background:var(--lr-ach); } .lr-p.you { background:var(--lr-you); }
+  .lr-dual { color:var(--lr-gold); font-weight:700; }
+
+  .lr-list a { display:flex; justify-content:space-between; gap:8px; margin:10px 0; padding:12px 14px; background:#FFF4D6; border:1px solid #C9A84C; border-radius:10px; color:#4a2c00; font-weight:700; text-decoration:none; }
+  .lr-msg { text-align:center; padding:30px 10px; color:#7a4d00; font-size:15px; line-height:1.7; }
+
+  .lr-player { position:fixed; left:0; right:0; bottom:0; z-index:400; background:#fffdf7; border-top:2px solid var(--lr-gold); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow:0 -4px 16px #4a2c0022; }
+  .lr-player > div { max-width:680px; margin:0 auto; }
+  .lr-say { margin:0 0 6px; text-align:center; font-weight:700; font-size:17px; line-height:1.4; min-height:1.4em; }
+  .lr-say.ach { color:var(--lr-achd); } .lr-say.you { color:var(--lr-youd); } .lr-say.note { font-size:14px; color:#7a4d00; }
+  .lr-turns { display:flex; gap:6px; margin-bottom:10px; }
+  .lr-turns i { flex:1; height:14px; border-radius:7px; background:#ddf0d8; overflow:hidden; }
+  .lr-turns i:first-child { background:#ffe3bf; }
+  .lr-turns b { display:block; height:100%; width:0; background:#3f9a49; }
+  .lr-turns i:first-child b { background:#ee8210; }
+  .lr-ctl { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:10px; }
+  .lr-ctl button { height:50px; border-radius:12px; border:2px solid var(--lr-brown); background:#fff; font-size:16px; font-weight:700; }
+  .lr-ctl .main { background:var(--lr-brown); color:#fff; }
+
+  body.lr-on #footer { padding-bottom:170px; }   /* the player covers the bottom of the page */
+  html, body { height:auto !important; overflow:visible !important; }   /* lets the Split / Full line bar stay in view */
+  .global-mic-btn { position:absolute !important; }  /* the voice button stays at the top instead of covering that bar */
+  #pzFab { display:none !important; }             /* the puzzle button would sit on the player */
+  @media (prefers-reduced-motion:reduce) { .lr-wrap *, .lr-player * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+
+<div id="header"></div>
+
+<div class="lr-wrap">
+  <div class="lr-topbar" lang="en">
+    <button type="button" id="lrBack">⬅ Back</button>
+    <button type="button" id="lrHome">🏠 Home</button>
+  </div>
+  <div class="lr-title"><div class="ta" id="lrName"></div><div class="en" lang="en">Learn (Santhai)</div></div>
+  <div class="lr-nav" id="lrNav" hidden>
+    <div class="lr-mode" id="lrMode" lang="en">
+      <button type="button" data-m="split" aria-pressed="true">Split</button>
+      <button type="button" data-m="full" aria-pressed="false">Full line</button>
+    </div>
+    <div class="lr-idx" id="lrIdx"></div>
+  </div>
+  <div class="lr-txt" id="lrTxt"><div class="lr-msg" lang="en">Loading…</div></div>
+</div>
+
+<div class="lr-player" id="lrPlayer" lang="en" hidden><div>
+  <p class="lr-say" id="lrSay" aria-live="polite">Press Start, or tap any line</p>
+  <div class="lr-turns" id="lrTurns" aria-hidden="true"></div>
+  <div class="lr-ctl">
+    <button type="button" id="lrPrev">Previous</button>
+    <button type="button" id="lrPlay" class="main">Start</button>
+    <button type="button" id="lrNext">Next</button>
+  </div>
+</div></div>
+
+<div id="footer"></div>
+
+<script src="js/layout.js"></script>
+<script src="js/learn.js?v=1"></script>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  if (typeof loadLayout === "function") loadLayout();
+  loadLearn();
+});
+</script>
+
+</body>
+</html>
