@@ -218,6 +218,9 @@ function initPuzzleFab() {
   /* fingerprints: file → mark, as this page was loaded */
   let marks = null, last = 0, awayFrom = 0, looking = false, found = false;
   async function mark(url, cache) {
+    /* Cloudflare adds its own counter line to a page when it is opened, not when it is
+       fetched: so a page's text is always fetched, never taken as it was opened. */
+    if (!/\.(js|css)$/.test(url.split("?")[0])) cache = "no-cache";
     const r = await fetch(url, { cache: cache });
     if (!r.ok) return null;
     const tag = r.headers.get("etag");
