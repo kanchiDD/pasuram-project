@@ -1,4 +1,5 @@
-// learnButton.js — the orange "Learn" button beside a section's Play All.
+// learnButton.js — the orange "Learn" button beside a section's Play All
+// (section page, each thousand, and the full 4000).
 // It shows by itself only where santhai_publish.py has put a lesson on
 // audio.arulicheyal.org/learn/ (index.json lists them), so a new section
 // needs no change here. Tapping opens learn.html?s=<section>[&p=<pasuram>].
@@ -19,10 +20,22 @@ function lbLoad() {
 // HTML placeholder, filled in after the page is drawn.
 // rows = the pasurams on screen; whole = true when that is the whole section.
 export function learnSlot(sectionId, rows, whole) {
+  if (!Array.isArray(rows)) return "";
   const id = Number(sectionId || (rows[0] && rows[0].section_id));
   if (!id || !rows.length) return "";
   setTimeout(lbFill, 0);
   return `<span class="learn-slot" data-s="${id}" data-a="${Number(rows[0].global_no)}" data-b="${Number(rows[rows.length - 1].global_no)}" data-w="${whole ? 1 : 0}"></span>`;
+}
+
+// The full 4000 is built as one long text and put on screen only at the end:
+// wait for it to be there, then fill all its places together.
+export function fillLearnButtons() {
+  let n = 0;
+  const wait = () => {
+    if (document.querySelector(".learn-slot:not([data-done])")) lbFill();
+    else if (n++ < 40) setTimeout(wait, 250);
+  };
+  setTimeout(wait, 0);
 }
 
 async function lbFill() {

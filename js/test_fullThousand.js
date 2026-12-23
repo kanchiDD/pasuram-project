@@ -14,6 +14,7 @@ import { sectionPlayAll, sectionAudioUrls, thousandPlayAll, specialSectionUrls, 
 import { renderMadal, renderKootrirukkai } from "./render/special.js";
 import { getThaniyanHTML } from "./thaniyanController.js";
 import { lifeStorySlot, fillLifeStoryCards } from "./render/lifeStoryCards.js";
+import { learnSlot, fillLearnButtons } from "./render/learnButton.js";
 import { renderIndex } from "./index.js";
 import { renderThaniyan } from "./render/thaniyan.js";
 import { sectionAllowedForSect, thousandAllowedForSect, SECTION_SECT } from "./utils/sectUtils.js";
@@ -353,7 +354,10 @@ if (hasPasuram) {
         ${secTitle}
       </div>
 
+      <div style="display:flex;justify-content:center;align-items:center">
       ${sectionPlayAll(sec.id, state.thaniyanData, state.pasuramData)}
+      ${learnSlot(sec.id, state.pasuramData, true)}
+      </div>
 
       ${renderPasuram(currentDisplayMap, currentSectionClosing)}
 
@@ -520,6 +524,8 @@ if (isFullMode) {
 state.isFullRender = false;
 // Fill the vaibhavam cards once the page is on screen
 fillLifeStoryCards();
+// Learn buttons, only at the sections that have a published lesson
+fillLearnButtons();
 // 🔥 REMOVE accidental duplicates (safety)
 setTimeout(() => {
   const all = document.querySelectorAll("#main-4000-heading");
