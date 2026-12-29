@@ -2,6 +2,8 @@
 // Play button for each part of the Munnadi Pinnadi page.
 // v2 (29 Dec 2026): speed choice (Normal / 1.25x / 1.5x) beside every Play button, one
 //   choice for the whole page, remembered on the phone. The last lines stay at normal speed.
+// v3 (29 Dec 2026): Play All for a pathu and for a full section. The button shows only when
+//   every recording in it is ready. Marking and speed follow all through a Play All.
 //
 // A button shows by itself only where munnadi_publish.py has put a recording on
 // audio.arulicheyal.org/munnadi/ (index.json lists them), so new works need no
@@ -13,6 +15,7 @@
 // first pasuram is added after a "#" (that piece is never sent to the server).
 
 import { audioBtn, audioRulesReady } from "./globalAudio.js";
+import { t as uiText } from "../utils/uiStrings.js";
 
 const MP_BASE = "https://audio.arulicheyal.org/munnadi/";
 let mpList = null;                 // promise of the list, asked for once
@@ -58,6 +61,15 @@ export function mpAudioSlot(sectionId, groupId, label) {
   return `<div class="mp-au-slot" data-k="${key}" data-l="${esc(label)}"></div>`;
 }
 
+// Play All place: groupIds = every part in it, in recital order.
+export function mpAudioAllSlot(sectionId, groupIds, name, label) {
+  if (!groupIds || groupIds.length < 2) return "";
+  if (!mpFilling) { mpFilling = true; setTimeout(mpFill, 0); }
+  return `<div class="mp-au-slot mp-au-all" data-k="${groupIds.map(g => `${sectionId}-${g}`).join(" ")}" data-n="${esc(name)}" data-l="${esc(label)}"></div>`;
+}
+
+const mpUrl = it => `${MP_BASE}${it.f}.mp3?v=${it.v}#/pasurams/pasuram_${Number(it.no)}.mp3`;
+
 async function mpFill() {
   // the whole page is built as one text and put on screen at the end: wait for it
   for (let n = 0; n < 80 && !document.querySelector(".mp-au-slot:not([data-done])"); n++) {
@@ -68,10 +80,11 @@ async function mpFill() {
   mpStyle();
   document.querySelectorAll(".mp-au-slot:not([data-done])").forEach(el => {
     el.setAttribute("data-done", "1");
-    const it = items[el.dataset.k];
-    if (!it) return;
-    const url = `${MP_BASE}${it.f}.mp3?v=${it.v}#/pasurams/pasuram_${Number(it.no)}.mp3`;
-    el.innerHTML = audioBtn("mpau-" + el.dataset.k, url, "lg") + mpSpeedHtml();
+    const keys = el.dataset.k.split(" "), its = keys.map(k => items[k]);
+    if (!its.every(Boolean)) return;               // Play All waits until every part is ready
+    el.innerHTML = el.classList.contains("mp-au-all")
+      ? `<span class="mp-au-name">${esc(el.dataset.n)}</span>` + audioBtn(`mpall-${keys[0]}-${keys.length}`, its.map(mpUrl), "lg", uiText("playAllPlain")) + mpSpeedHtml()
+      : audioBtn("mpau-" + keys[0], mpUrl(its[0]), "lg") + mpSpeedHtml();
     const b = el.querySelector(".ga-btn");
     if (b) b.setAttribute("data-ga-label", el.dataset.l);
   });
@@ -83,6 +96,8 @@ function mpStyle() {
   s.id = "mp-au-style";
   s.textContent = `
     .mp-au-slot:not(:empty) { display:flex; justify-content:center; align-items:flex-start; gap:12px; padding:6px 0 7px; }
+    .mp-au-all:not(:empty) { flex-wrap:wrap; background:#f6ecd0; border-radius:8px; margin:6px 8px; }
+    .mp-au-name { align-self:center; color:#4a2c00; font-weight:700; font-size:14px; }
     .mp-spw { display:inline-flex; gap:6px; }
     .mp-sp { min-width:52px; height:36px; padding:0 10px; border-radius:18px; border:1px solid #b38b2e; background:#fffdf5; color:#4a2c00; font:700 13px Arial,sans-serif; cursor:pointer; }
     .mp-sp[aria-pressed="true"] { background:#4a2c00; color:#fef0c0; }
@@ -92,29 +107,34 @@ function mpStyle() {
 }
 
 // ── Mark the munnadi / pinnadi being recited ──
-let mpTimer = null, mpRow = null;
+let mpTimer = null, mpRow = null, mpNow = "";
+// The site's player uses three <audio> elements in turn: in a Play All each part
+// may sound from a different one, so take the one that holds this recording.
+const mpPlayers = () => ["ga-player", "ga-player-2", "ga-player-3"].map(id => document.getElementById(id)).filter(Boolean);
+const mpPlayer = url => mpPlayers().find(p => p.src === url);
 function mpClear() {
   document.querySelectorAll(".mp-au-now").forEach(e => e.classList.remove("mp-au-now"));
 }
 function mpEnd() {
   if (mpTimer) clearInterval(mpTimer);
   mpTimer = null; mpRow = null; mpClear();
-  mpRate(document.getElementById("ga-player"), 1);    // everything else on the site plays at normal speed
+  mpPlayers().forEach(p => mpRate(p, 1));             // everything else on the site plays at normal speed
 }
 window.addEventListener("ga-now-playing", async e => {
   mpEnd();
   const url = (e.detail && e.detail.url) || "";
+  mpNow = url;
   const m = url.match(/\/munnadi\/([^?#]+)\.mp3(\?v=[0-9a-z]+)?/);
   if (!m) return;
-  mpRate(document.getElementById("ga-player"), mpSpeed);
+  mpRate(mpPlayer(url), mpSpeed);
   if (!mpLines.has(m[0])) {
     mpLines.set(m[0], fetch(MP_BASE + m[1] + ".json" + (m[2] || ""))
       .then(r => { if (!r.ok) throw Error(r.status); return r.json(); })
       .catch(() => { mpLines.delete(m[0]); return null; }));
   }
   const lines = await mpLines.get(m[0]);          // [[seconds, global_no, "M" | "P"], …]
-  const p = document.getElementById("ga-player");
-  if (!lines || !p || p.src !== url || mpTimer) return;
+  const p = mpPlayer(url);
+  if (!lines || !p || mpNow !== url || mpTimer) return;
   let last = -1;
   mpTimer = setInterval(() => {
     if (p.src !== url || p.ended) { mpEnd(); return; }

@@ -4,7 +4,7 @@ import { injectMunnadiCSS } from "./munnadiCSS.js";
 import { t as uiText } from "../utils/uiStrings.js";
 import { c, sectionTitle, isTamilScript, ensureContentStrings } from "../utils/contentStrings.js";
 import { buildMunnadiIndex, registerMunnadiIndexHandlers } from "./munnadiIndex.js";
-import { mpAudioSlot } from "./munnadiAudio.js";
+import { mpAudioSlot, mpAudioAllSlot } from "./munnadiAudio.js";
 
 const API_BASE = "https://cdnaalayiram-api.kanchitrust.workers.dev/api";
 
@@ -193,7 +193,7 @@ function buildPage(data, globalThaniyan) {
   }
 
   for (const sec of (data.sections || [])) {
-    parts.push(buildSection(sec));
+    parts.push(buildSection(sec, (data.index || []).find(x => x.section_id === sec.section_id)));
   }
   const finalClosing = c("mp.final.closing") || "முன்னடி -பின்னடி முற்றிற்று";
   parts.push(`<div class="mp-final-closing">— ${finalClosing} 🙏 —</div>`);
@@ -204,7 +204,7 @@ function buildPage(data, globalThaniyan) {
 }
 
 // ── Build one section ──
-function buildSection(sec) {
+function buildSection(sec, idx) {
   const parts       = [];
   // sec.closing_text arrives only on the script path; Tamil keeps the table.
   const closingText = sec.closing_text || SECTION_CLOSING[sec.section_id] || '';
@@ -255,6 +255,13 @@ function buildSection(sec) {
   parts.push(`<div class="mp-section-inner">`);
 
   const secType = sec.section_type || 'simple';
+  // Play All for the full section, and one before the first part of each pathu
+  if (secType !== 'simple') {
+    const ids = (sec.groups || []).map(g => secType === 'pathu' ? g.pathu_id : g.thirumozhi_id);
+    parts.push(mpAudioAllSlot(sec.section_id, ids, sec.section_name || heading, heading));
+  }
+  const pathuAt = new Map(((idx && idx.groups) || [])
+    .filter(g => g.type === 'pathu' && (g.children || []).length > 1).map(g => [g.children[0].id, g]));
   if (secType === 'pathu') {
     const groups = sec.groups || [];
     for (let gi = 0; gi < groups.length; gi++) {
@@ -263,6 +270,8 @@ function buildSection(sec) {
       const sub  = grp.subunit_name       || '';
       const tmh  = grp.thirumozhi_heading || '';
       const isLast = gi === groups.length - 1;
+      const all = pathuAt.get(pid);
+      if (all) parts.push(mpAudioAllSlot(sec.section_id, all.children.map(x => x.id), all.label, `${all.label} · ${heading}`));
       parts.push(`<div class="mp-pathu-group" id="mp-grp-${pid}">`);
       parts.push(`<div class="mp-pathu-heading">${grp.pathu_name || ''}</div>`);
       if (sub || tmh) parts.push(`<div class="mp-subunit-heading">${[sub, tmh].filter(Boolean).join(' — ')}</div>`);
