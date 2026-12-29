@@ -1,5 +1,7 @@
 // munnadiAudio.js  →  js/render/munnadiAudio.js
 // Play button for each part of the Munnadi Pinnadi page.
+// v2 (29 Dec 2026): speed choice (Normal / 1.25x / 1.5x) beside every Play button, one
+//   choice for the whole page, remembered on the phone. The last lines stay at normal speed.
 //
 // A button shows by itself only where munnadi_publish.py has put a recording on
 // audio.arulicheyal.org/munnadi/ (index.json lists them), so new works need no
@@ -27,6 +29,25 @@ function mpLoad() {
   return mpList;
 }
 
+// ── Speed: the reader's choice, for munnadi pinnadi recordings only ──
+const MP_SPEEDS = [1, 1.25, 1.5];
+let mpSpeed = 1;
+try { const v = Number(localStorage.getItem("mpSpeed")); if (MP_SPEEDS.includes(v)) mpSpeed = v; } catch (e) {}
+function mpRate(p, v) {
+  if (!p || p.playbackRate === v) return;
+  try { p.preservesPitch = true; p.webkitPreservesPitch = true; p.playbackRate = v; } catch (e) {}
+}
+window._mpSpeed = function (v) {
+  mpSpeed = v;
+  try { localStorage.setItem("mpSpeed", String(v)); } catch (e) {}
+  mpMarkSpeed();                                   // a playing recital follows at the next tick
+};
+function mpMarkSpeed() {
+  document.querySelectorAll(".mp-sp").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === mpSpeed)));
+}
+const mpSpeedHtml = () => `<span class="mp-spw" role="group" aria-label="Speed">` + MP_SPEEDS.map(v =>
+  `<button type="button" class="mp-sp" data-v="${v}" aria-pressed="${v === mpSpeed}" onclick="_mpSpeed(${v})">${v === 1 ? "Normal" : v + "x"}</button>`).join("") + `</span>`;
+
 const esc = s => String(s || "").replace(/<[^>]*>/g, "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 // Empty place, filled after the page is on screen.
@@ -50,8 +71,8 @@ async function mpFill() {
     const it = items[el.dataset.k];
     if (!it) return;
     const url = `${MP_BASE}${it.f}.mp3?v=${it.v}#/pasurams/pasuram_${Number(it.no)}.mp3`;
-    el.innerHTML = audioBtn("mpau-" + el.dataset.k, url, "lg");
-    const b = el.querySelector("button");
+    el.innerHTML = audioBtn("mpau-" + el.dataset.k, url, "lg") + mpSpeedHtml();
+    const b = el.querySelector(".ga-btn");
     if (b) b.setAttribute("data-ga-label", el.dataset.l);
   });
 }
@@ -61,7 +82,10 @@ function mpStyle() {
   const s = document.createElement("style");
   s.id = "mp-au-style";
   s.textContent = `
-    .mp-au-slot:not(:empty) { display:flex; justify-content:center; padding:6px 0 7px; }
+    .mp-au-slot:not(:empty) { display:flex; justify-content:center; align-items:flex-start; gap:12px; padding:6px 0 7px; }
+    .mp-spw { display:inline-flex; gap:6px; }
+    .mp-sp { min-width:52px; height:36px; padding:0 10px; border-radius:18px; border:1px solid #b38b2e; background:#fffdf5; color:#4a2c00; font:700 13px Arial,sans-serif; cursor:pointer; }
+    .mp-sp[aria-pressed="true"] { background:#4a2c00; color:#fef0c0; }
     .mp-au-slot .ga-btn { width:36px !important; height:36px !important; font-size:14px !important; }
     .mp-page .mp-pasuram-row .mp-au-now { background:#d9f2d9 !important; }`;
   document.head.appendChild(s);
@@ -75,12 +99,14 @@ function mpClear() {
 function mpEnd() {
   if (mpTimer) clearInterval(mpTimer);
   mpTimer = null; mpRow = null; mpClear();
+  mpRate(document.getElementById("ga-player"), 1);    // everything else on the site plays at normal speed
 }
 window.addEventListener("ga-now-playing", async e => {
   mpEnd();
   const url = (e.detail && e.detail.url) || "";
   const m = url.match(/\/munnadi\/([^?#]+)\.mp3(\?v=[0-9a-z]+)?/);
   if (!m) return;
+  mpRate(document.getElementById("ga-player"), mpSpeed);
   if (!mpLines.has(m[0])) {
     mpLines.set(m[0], fetch(MP_BASE + m[1] + ".json" + (m[2] || ""))
       .then(r => { if (!r.ok) throw Error(r.status); return r.json(); })
@@ -92,6 +118,7 @@ window.addEventListener("ga-now-playing", async e => {
   let last = -1;
   mpTimer = setInterval(() => {
     if (p.src !== url || p.ended) { mpEnd(); return; }
+    mpRate(p, p.currentTime >= lines[lines.length - 1][0] - 0.05 ? 1 : mpSpeed);   // last lines: normal
     let i = -1;
     while (i + 1 < lines.length && lines[i + 1][0] <= p.currentTime + 0.05) i++;
     if (i === last || i < 0) return;
