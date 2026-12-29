@@ -4,6 +4,7 @@ import { injectMunnadiCSS } from "./munnadiCSS.js";
 import { t as uiText } from "../utils/uiStrings.js";
 import { c, sectionTitle, isTamilScript, ensureContentStrings } from "../utils/contentStrings.js";
 import { buildMunnadiIndex, registerMunnadiIndexHandlers } from "./munnadiIndex.js";
+import { mpAudioSlot } from "./munnadiAudio.js";
 
 const API_BASE = "https://cdnaalayiram-api.kanchitrust.workers.dev/api";
 
@@ -265,6 +266,7 @@ function buildSection(sec) {
       parts.push(`<div class="mp-pathu-group" id="mp-grp-${pid}">`);
       parts.push(`<div class="mp-pathu-heading">${grp.pathu_name || ''}</div>`);
       if (sub || tmh) parts.push(`<div class="mp-subunit-heading">${[sub, tmh].filter(Boolean).join(' — ')}</div>`);
+      parts.push(mpAudioSlot(sec.section_id, pid, `${tmh || sub} · ${heading}`));
       parts.push(buildPasurams(grp.pasurams || []));
       // closing after every pathu group; last group closing is the section closing styled differently
       if (closingText) {
@@ -285,6 +287,7 @@ function buildSection(sec) {
       parts.push(`<div class="mp-thirumozhi-group" id="mp-grp-tm-${tid}">`);
       parts.push(`<div class="mp-thirumozhi-heading">${grp.thirumozhi_name || ''}</div>`);
       if (tmh) parts.push(`<div class="mp-subunit-heading">${tmh}</div>`);
+      parts.push(mpAudioSlot(sec.section_id, tid, `${tmh || grp.thirumozhi_name || ''} · ${heading}`));
       parts.push(buildPasurams(grp.pasurams || []));
       if (closingText) {
         parts.push(isLast
@@ -296,6 +299,7 @@ function buildSection(sec) {
 
   } else {
     // simple — direct pasurams, single closing at end
+    parts.push(mpAudioSlot(sec.section_id, null, heading));
     parts.push(buildPasurams(sec.pasurams || []));
     if (closingText) parts.push(`<div class="mp-section-closing">${closingText}</div>`);
   }
