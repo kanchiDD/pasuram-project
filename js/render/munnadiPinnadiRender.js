@@ -162,6 +162,16 @@ function buildPage(data, globalThaniyan) {
   parts.push(`<div class="mp-page-header">Munnadi Pinnadi<div class="mp-page-header-sub">${data.thousand_name || ''}</div></div>`);
   parts.push(buildMunnadiIndex(data));
   parts.push(`<div id="mp-content">`);
+  // v4 (31 Dec 2026): Play All for the full thousand. munnadiAudio.js fills this place,
+  // and only when every recording in it is ready (so the other thousands get it by themselves).
+  const allKeys = (data.sections || []).flatMap(sec =>
+    (sec.groups || []).length
+      ? sec.groups.map(g => `${sec.section_id}-${sec.section_type === "pathu" ? g.pathu_id : g.thirumozhi_id}`)
+      : (sec.pasurams || []).length ? [String(sec.section_id)] : []);
+  const allName = String(data.thousand_name || "").replace(/[<>"&]/g, "");
+  if (allName && allKeys.length > 1) {
+    parts.push(`<div class="mp-au-slot mp-au-all" data-k="${allKeys.join(" ")}" data-n="${allName}" data-l="${allName}"></div>`);
+  }
 
   // ── Global thaniyan block at top ──
   if (globalThaniyan && globalThaniyan.lines && globalThaniyan.lines.length > 0) {
