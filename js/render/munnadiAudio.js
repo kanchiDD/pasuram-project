@@ -4,6 +4,9 @@
 //   choice for the whole page, remembered on the phone. The last lines stay at normal speed.
 // v3 (29 Dec 2026): Play All for a pathu and for a full section. The button shows only when
 //   every recording in it is ready. Marking and speed follow all through a Play All.
+// v4 (31 Dec 2026): thaniyans. Every Play begins with the thaniyan of its prabandham; the
+//   Play All of a full thousand begins with the pothu thaniyan (by sect), then each
+//   prabandham with its own thaniyan, as in the site's full-thousand play.
 //
 // A button shows by itself only where munnadi_publish.py has put a recording on
 // audio.arulicheyal.org/munnadi/ (index.json lists them), so new works need no
@@ -14,7 +17,7 @@
 // know a recording by "/pasurams/pasuram_<no>.mp3" in its address, so the part's
 // first pasuram is added after a "#" (that piece is never sent to the server).
 
-import { audioBtn, audioRulesReady } from "./globalAudio.js";
+import { audioBtn, audioRulesReady, thaniyanFileUrl, globalThaniyanUrls } from "./globalAudio.js";
 import { t as uiText } from "../utils/uiStrings.js";
 
 const MP_BASE = "https://audio.arulicheyal.org/munnadi/";
@@ -70,6 +73,23 @@ export function mpAudioAllSlot(sectionId, groupIds, name, label) {
 
 const mpUrl = it => `${MP_BASE}${it.f}.mp3?v=${it.v}#/pasurams/pasuram_${Number(it.no)}.mp3`;
 
+// Recordings with their thaniyans. keys = "section" or "section-group", in recital order.
+const MP_SAME_THANIYAN = [2, 12, 13];   // no thaniyan of their own inside a full thousand (as on the site)
+function mpQueue(keys, items) {
+  const secs = keys.map(k => Number(k.split("-")[0]));
+  const many = new Set(secs).size > 1, q = [];
+  if (many) {
+    let sect = "T", sub = "";
+    try { sect = localStorage.getItem("sect") || "T"; sub = localStorage.getItem("subsect") || ""; } catch (e) {}
+    q.push(...globalThaniyanUrls(sect, sub));
+  }
+  keys.forEach((k, i) => {
+    if (secs[i] !== secs[i - 1] && !(many && MP_SAME_THANIYAN.includes(secs[i]))) q.push(thaniyanFileUrl(secs[i]));
+    q.push(mpUrl(items[k]));
+  });
+  return q;
+}
+
 async function mpFill() {
   // the whole page is built as one text and put on screen at the end: wait for it
   for (let n = 0; n < 80 && !document.querySelector(".mp-au-slot:not([data-done])"); n++) {
@@ -83,8 +103,8 @@ async function mpFill() {
     const keys = el.dataset.k.split(" "), its = keys.map(k => items[k]);
     if (!its.every(Boolean)) return;               // Play All waits until every part is ready
     el.innerHTML = el.classList.contains("mp-au-all")
-      ? `<span class="mp-au-name">${esc(el.dataset.n)}</span>` + audioBtn(`mpall-${keys[0]}-${keys.length}`, its.map(mpUrl), "lg", uiText("playAllPlain")) + mpSpeedHtml()
-      : audioBtn("mpau-" + keys[0], mpUrl(its[0]), "lg") + mpSpeedHtml();
+      ? `<span class="mp-au-name">${esc(el.dataset.n)}</span>` + audioBtn(`mpall-${keys[0]}-${keys.length}`, mpQueue(keys, items), "lg", uiText("playAllPlain")) + mpSpeedHtml()
+      : audioBtn("mpau-" + keys[0], mpQueue(keys, items), "lg") + mpSpeedHtml();
     const b = el.querySelector(".ga-btn");
     if (b) b.setAttribute("data-ga-label", el.dataset.l);
   });
