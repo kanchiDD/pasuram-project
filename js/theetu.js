@@ -55,7 +55,7 @@ window.THEETU_RULES = [
 ["M","D","","kids","பேத்தி (பெண்ணின் பெண்)","Daughter's daughter","P","",""],
 ["M","D","","kids","பேத்தி (பிள்ளையின் பெண்)","Son's daughter","P","",""],
 ["M","D","","step","சிற்றன்னையின் சகோதரன், சகோதரி, பெண்","Step-mother's brother, sister or daughter","1","",""],
-["M","D","","step","அந்த மூவரின் பிள்ளை / பெண்","Children of those three","1","",""],
+["M","D","","step","சிற்றன்னையின் சகோதரன், சகோதரி, பெண் — இவர்களின் பிள்ளை / பெண்","Children of your step-mother's brother, sister or daughter","1","",""],
 ["M","D","","step","சிற்றன்னையின் அப்பா / அம்மா","Step-mother's father or mother","1","",""],
 ["M","D","","step","அம்மாவின் சக்களத்தியின் பெண்; அப்பாவின் ஒன்றுவிட்ட சகோதரர்களின் பெண்","Daughter of your mother's co-wife; daughter of your father's half-brothers","1","",""],
 ["M","D","","adopt","பெற்ற அம்மா (நீங்கள் வேறு கோத்ரத்திற்கு ஸ்வீகாரம் சென்றிருந்தால்)","Birth mother (you were adopted into another gotram)","3","",""],
@@ -97,7 +97,7 @@ window.THEETU_RULES = [
 ["FW","D","","birth","சித்தி / பெரியம்மா","Your mother's sister","P","",""],
 ["FW","D","","birth","மாமா","Your maternal uncle","P","",""],
 ["FW","D","","birth","அத்தை","Your father's sister","P","",""],
-["FW","D","","birth","அந்த நால்வரின் பிள்ளை / பெண்","Children of those four","P","",""],
+["FW","D","","birth","பெரியப்பா / சித்தப்பா, சித்தி / பெரியம்மா, மாமா, அத்தை — இவர்களின் பிள்ளை / பெண்","Son or daughter of your father's brother, mother's sister, maternal uncle or father's sister","P","",""],
 ["FW","D","","birth","தாத்தா / பாட்டி (அப்பாவின் பெற்றோர்)","Your father's parents","P","",""],
 ["FW","D","","birth","தாத்தா / பாட்டி (அம்மாவின் பெற்றோர்)","Your mother's parents","P","",""],
 ["FW","D","","birth","சிற்றன்னையின் பெண், சகோதரி, சகோதரன்","Step-mother's daughter, sister or brother","1","இறந்தவர் கல்யாணமான பெண் அல்லது உபநயனமான பிள்ளை என்றால் மட்டும்.","Only if the person who died was a married woman or a boy with upanayanam."],
@@ -144,7 +144,7 @@ const T = {
    disc:"இங்குள்ள விவரங்கள் பொதுவானவை. குடும்ப வழக்கம், ஸம்ப்ரதாயத்திற்கேற்ப மாறுபடலாம். எப்போதும் உங்கள் குடும்ப வாத்தியாரிடம் கேட்டு உறுதி செய்துகொள்ளவும்.",
    ev:"1. நிகழ்வு", D:"மரணம்", B:"பிறப்பு", obs:"2. தீட்டு காப்பவர் (நீங்கள்)", nb:"3. பிறந்த குழந்தை", b:"ஆண் குழந்தை", g:"பெண் குழந்தை",
    relD:"இறந்தவர் உங்களுக்கு", relB:"குழந்தை உங்களுக்கு", choose:"— தேர்ந்தெடுக்கவும் —",
-   tbl:"முழு அட்டவணை", qa:"துக்கம் விசாரித்தலும் அனுசரிப்புகளும் (கேள்வி – பதில்)", doc:"முழு விளக்கம் (படிக்க)",
+   tbl:"முழு அட்டவணை", qa:"துக்கம் விசாரித்தலும் அனுசரிப்புகளும் (கேள்வி – பதில்)", gen:"சில பொதுவானவை (பொது விதிகள்)", doc:"முழு விளக்கம் (படிக்க)",
    O:{M:"விவாஹமான புருஷன்",F:"விவாஹமான ஸ்த்ரீ",W:"கைம்பெண் (விதவை)",B:"ப்ரஹ்மசாரி (உபநயனமானவன்)",U:"உபநயனமாகாத பையன்",G:"கல்யாணமாகாத பெண் (கன்யா)",S:"ஸன்யாஸி"},
    G:{own:"தன் குடும்பம் / தாயாதிகள் (பங்காளிகள்)",children:"உங்கள் குழந்தைகள்",hus:"கணவரின் குடும்பம்",mother:"அம்மா வழி",father:"அத்தை வழி",wife:"மனைவி வழி",kids:"சகோதரி / பெண் / பிள்ளை வழிக் குழந்தைகள்",step:"சிற்றன்னை வழி",adopt:"ஸ்வீகாரம்",acharya:"ஆசார்யன்",birth:"பிறந்த வீடு",house:"வீட்டில் பிரஸவம்"},
    R:{"10":"10 நாள்","3":"3 நாள்","P":"பக்ஷிணீ (1½ நாள்)","PS":"பக்ஷிணீ (1½ நாள்)","1":"1 நாள்","0":"தீட்டு இல்லை","S":"ஸ்நானம் மட்டும்","SN":"தீட்டு இல்லை (ஸ்நானமும் இல்லை)","NONE10":"தனித் தீட்டு இல்லை","H":"கணவர் காப்பது போலவே","K":"தீட்டு இல்லை","NS":"இதற்கு வாத்தியாரிடம் கேட்கவும்","30":"30 நாள்","40":"40 நாள்","3040":"30 / 40 நாள்"},
@@ -159,7 +159,7 @@ const T = {
    disc:"These details are general. Family custom and sampradayam can differ. Always check with your family vadhyar.",
    ev:"1. Event", D:"Death", B:"Birth", obs:"2. Who is keeping theetu (you)", nb:"3. The newborn", b:"Boy", g:"Girl",
    relD:"The person who died is your", relB:"The baby is your", choose:"— choose —",
-   tbl:"Full table", qa:"Condolence visits and observances (Q & A)", doc:"Full explanation (to read)",
+   tbl:"Full table", qa:"Condolence visits and observances (Q & A)", gen:"General guidelines", doc:"Full explanation (to read)",
    O:{M:"Man (married)",F:"Woman (married)",W:"Widow",B:"Brahmachari (upanayanam done)",U:"Boy before upanayanam",G:"Unmarried girl",S:"Sanyasi"},
    G:{own:"Own family and dayadhis (pangalis)",children:"Your children",hus:"Your late husband's family",mother:"Mother's side",father:"Father's sister's side",wife:"Wife's side",kids:"Sister's, daughter's and son's children",step:"Step-mother's side",adopt:"Adoption",acharya:"Acharya",birth:"Your birth family",house:"Delivery in your house"},
    R:{"10":"10 days","3":"3 days","P":"Pakshini (1½ days)","PS":"Pakshini (1½ days)","1":"1 day","0":"No theetu","S":"A bath only","SN":"No theetu (not even a bath)","NONE10":"No separate theetu","H":"Same as your husband","K":"No theetu","NS":"Ask your vadhyar","30":"30 days","40":"40 days","3040":"30 / 40 days"},
@@ -192,9 +192,11 @@ function setLang(l) {
   $("t_title").textContent = t.title; $("t_sub").textContent = t.sub; $("t_disc").textContent = t.disc;
   $("t_ev").textContent = t.ev; $("b_D").textContent = t.D; $("b_B").textContent = t.B;
   $("t_obs").textContent = t.obs; $("t_nb").textContent = t.nb; $("b_boy").textContent = t.b; $("b_girl").textContent = t.g;
-  $("t_tbl").textContent = t.tbl; $("t_doc").textContent = t.doc; $("t_qa").textContent = t.qa;
+  $("t_tbl").textContent = t.tbl; $("t_doc").textContent = t.doc; $("t_gen").textContent = t.gen; $("t_qa").textContent = t.qa;
   obsPick.set(OBS.map(o => ({v:o, label:t.O[o]})), st.obs);
   $("doc").innerHTML = $("doc_" + L).innerHTML;
+  // the general guidelines box shows the same text as the full explanation (.gen-src)
+  $("gen").innerHTML = $("doc").querySelector(".gen-src").innerHTML;
   $("qa").innerHTML = $("qa_" + L).innerHTML;
   table(); refresh();
 }
