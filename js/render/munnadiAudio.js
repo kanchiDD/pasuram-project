@@ -4,7 +4,8 @@
 //   choice for the whole page, remembered on the phone. The last lines stay at normal speed.
 // v3 (29 Dec 2026): Play All for a pathu and for a full section. The button shows only when
 //   every recording in it is ready. Marking and speed follow all through a Play All.
-// v4 (31 Dec 2026): thaniyans. Every Play begins with the thaniyan of its prabandham; the
+// v5 (31 Dec 2026): thaniyans. A full section or a pathu begins with the thaniyan of its
+//   prabandham; one thirumozhi alone starts straight with munnadi pinnadi. The
 //   Play All of a full thousand begins with the pothu thaniyan (by sect), then each
 //   prabandham with its own thaniyan, as in the site's full-thousand play.
 //
@@ -104,7 +105,7 @@ async function mpFill() {
     if (!its.every(Boolean)) return;               // Play All waits until every part is ready
     el.innerHTML = el.classList.contains("mp-au-all")
       ? `<span class="mp-au-name">${esc(el.dataset.n)}</span>` + audioBtn(`mpall-${keys[0]}-${keys.length}`, mpQueue(keys, items), "lg", uiText("playAllPlain")) + mpSpeedHtml()
-      : audioBtn("mpau-" + keys[0], mpQueue(keys, items), "lg") + mpSpeedHtml();
+      : audioBtn("mpau-" + keys[0], keys[0].includes("-") ? mpUrl(its[0]) : mpQueue(keys, items), "lg") + mpSpeedHtml();   // one thirumozhi: no thaniyan
     const b = el.querySelector(".ga-btn");
     if (b) b.setAttribute("data-ga-label", el.dataset.l);
   });
