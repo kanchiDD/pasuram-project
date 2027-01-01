@@ -8,6 +8,9 @@
 //   prabandham; one thirumozhi alone starts straight with munnadi pinnadi. The
 //   Play All of a full thousand begins with the pothu thaniyan (by sect), then each
 //   prabandham with its own thaniyan, as in the site's full-thousand play.
+// v6 (1 Jan 2027): every full thousand and the full 4000 begin with the pothu thaniyan,
+//   once, also where the thousand has one prabandham only (4th thousand). Its button no
+//   longer shares its id with the Play All of Thiruvaimozhi.
 //
 // A button shows by itself only where munnadi_publish.py has put a recording on
 // audio.arulicheyal.org/munnadi/ (index.json lists them), so new works need no
@@ -76,10 +79,10 @@ const mpUrl = it => `${MP_BASE}${it.f}.mp3?v=${it.v}#/pasurams/pasuram_${Number(
 
 // Recordings with their thaniyans. keys = "section" or "section-group", in recital order.
 const MP_SAME_THANIYAN = [2, 12, 13];   // no thaniyan of their own inside a full thousand (as on the site)
-function mpQueue(keys, items) {
+function mpQueue(keys, items, full) {   // full = Play All of a full thousand / full 4000
   const secs = keys.map(k => Number(k.split("-")[0]));
   const many = new Set(secs).size > 1, q = [];
-  if (many) {
+  if (full) {
     let sect = "T", sub = "";
     try { sect = localStorage.getItem("sect") || "T"; sub = localStorage.getItem("subsect") || ""; } catch (e) {}
     q.push(...globalThaniyanUrls(sect, sub));
@@ -103,8 +106,9 @@ async function mpFill() {
     el.setAttribute("data-done", "1");
     const keys = el.dataset.k.split(" "), its = keys.map(k => items[k]);
     if (!its.every(Boolean)) return;               // Play All waits until every part is ready
+    const full = !!el.parentElement && el.parentElement.id === "mp-content";   // the button at the top of the page
     el.innerHTML = el.classList.contains("mp-au-all")
-      ? `<span class="mp-au-name">${esc(el.dataset.n)}</span>` + audioBtn(`mpall-${keys[0]}-${keys.length}`, mpQueue(keys, items), "lg", uiText("playAllPlain")) + mpSpeedHtml()
+      ? `<span class="mp-au-name">${esc(el.dataset.n)}</span>` + audioBtn(`${full ? "mpfull" : "mpall"}-${keys[0]}-${keys.length}`, mpQueue(keys, items, full), "lg", uiText("playAllPlain")) + mpSpeedHtml()
       : audioBtn("mpau-" + keys[0], keys[0].includes("-") ? mpUrl(its[0]) : mpQueue(keys, items), "lg") + mpSpeedHtml();   // one thirumozhi: no thaniyan
     const b = el.querySelector(".ga-btn");
     if (b) b.setAttribute("data-ga-label", el.dataset.l);
